@@ -197,6 +197,7 @@ _split_tokens ()
 #
 # 索引 token 转物理 token（如 '[0]' -> '<n>'）。
 # @in  $1=树名  $2=token  $3=父节点 ID
+#      $4=1 时静默负索引越界（由调用方决定是否幂等处理）
 # @out REPLY=物理 token
 # @ret 0=OK  5=X_RET_ENUM_KEY_OUT_OF_INDEX
 tr_resolve_index_token ()
@@ -204,9 +205,10 @@ tr_resolve_index_token ()
     REPLY=
     local -n tr_t=$1
     local tr_token=$2 tr_node=$3
+    local -i tr_quiet=${4:-0}
     if [[ "${tr_token:0:1}${tr_token: -1}" == '[]' ]] ; then
         local -a "tr_child_ids=(${tr_t[$tr_node.s]})"
-        _negative_token_to_positive "$tr_token" "${#tr_child_ids[@]}" "$tr_node" || {
+        _negative_token_to_positive "$tr_token" "${#tr_child_ids[@]}" "$tr_node" "$tr_quiet" || {
             return $?
         }
         tr_token=${tr_child_ids[${REPLY:1:-1}]} REPLY=
@@ -249,7 +251,7 @@ tr_resolve_physical_token ()
 # a=(1 2 3 4) index=-1 -> index=3
 #                         index=(($len+index))
 # 负索引归一化：'[-1]' -> '[(len-1)]'。
-# @in  $1=token  $2=数组长度  $3=父节点 ID
+# @in  $1=token  $2=数组长度  $3=父节点 ID  $4=1 时不打印越界错误
 # @out REPLY=归一化后的 token
 # @ret 0=OK  5=X_RET_ENUM_KEY_OUT_OF_INDEX
 _negative_token_to_positive ()
@@ -264,7 +266,7 @@ _negative_token_to_positive ()
     local -i n=${1:1:-1}
     (( -n > $2 )) && {
         REPLY=
-        die ERR "node:$3(token:${1@Q}) index:${n} is out of index."
+        (( ${4:-0} )) || die ERR "node:$3(token:${1@Q}) index:${n} is out of index."
         return $X_RET_ENUM_KEY_OUT_OF_INDEX
     }
     REPLY="[$(( $2 + n ))]"
@@ -1401,8 +1403,9 @@ _x_token_to_node_id_fast ()
 # @in  $1=树名  $2=物理全 key（空=清空树）
 #      $3=输出数组名（可空；空=不收集被删除的子树根）
 # @out $3=列表 "node_id physical_key"（$3 非空时）
-# @ret 0=OK  4=X_RET_ENUM_KEY_IS_INVALID
-x_delete () 
+# @ret 0=OK  4=token 非法  7=key 为空/分隔符非法
+#      不存在、正索引越界、负索引越界均按幂等删除处理：返回 0 且不修改树。
+x_delete ()
 {
     # local - ; set +x
     local -n tr_t=$1
@@ -1432,7 +1435,12 @@ x_delete ()
 
     local tr_token tr_child_id tr_index
     for tr_token in "${w_x_delete__tr_tokens[@]}"; do
-        tr_resolve_index_token "$1" "$tr_token" "$tr_node" || return $?
+        tr_resolve_index_token "$1" "$tr_token" "$tr_node" 1 || {
+            local tr_resolve_rc=$?
+            (( tr_resolve_rc == X_RET_ENUM_KEY_OUT_OF_INDEX )) && \
+                return $X_RET_ENUM_OK
+            return $tr_resolve_rc
+        }
         tr_token=$REPLY REPLY=
         [[ -z "$tr_token" ]] && return $X_RET_ENUM_OK
 
