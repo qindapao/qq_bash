@@ -29,6 +29,7 @@ declare -gi XO_DATA_CLASS_IDX=0
 # @out REPLY=handle
 xo_data_born ()
 {
+    REPLY=
     local kind=$1 h
     case "$kind" in
         ARR|ASSOC|DTREE|ATREE) ;;

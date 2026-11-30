@@ -79,7 +79,7 @@ x_bjson_key_escape ()
 
     if ((${#bjsonKeyEscapeR_ekey}>6666)) ; then
         _xj_capture_stdout _xj_gobolt_escape_key "$bjsonKeyEscapeR_ekey" || return $?
-        bjsonKeyEscapeR_ekey=$REPLY REPLY=
+        bjsonKeyEscapeR_ekey=$REPLY
         bjsonKeyEscapeR_ekey=${bjsonKeyEscapeR_ekey%?}
     else
         if ((BASH_GRAMMAR[patsub_replacement])) ; then
@@ -182,7 +182,7 @@ x_to_json_slow ()
         _xj_capture_stdout _xj_gobolt_write_slow \
             "$tr_jstr" "$write_jstr_param" "$tr_temp_file" \
             "${bjson_params[@]}" || return $?
-        tr_jstr=$REPLY REPLY=
+        tr_jstr=$REPLY
 
         return $X_RET_ENUM_OK
     }
@@ -285,7 +285,7 @@ x_to_json ()
 
     for((tr_i=0;tr_i<${#tr_gobolt_params[@]};tr_i+=2)) ; do
         str_bytes "${tr_gobolt_params[tr_i]}"
-        local -i tr_key_len=$REPLY ; REPLY=
+        local -i tr_key_len=$REPLY
 
         ((  tr_key_len>=${w_x_to_json__system_limits[MAX_ARG_STRLEN]} )) && {
             die ERR "Command line parameters exceed limit"
@@ -294,7 +294,7 @@ x_to_json ()
     done
 
     str_bytes "${tr_gobolt_params[*]}"
-    local -i tr_all_param_byte_len=$REPLY ; REPLY=
+    local -i tr_all_param_byte_len=$REPLY
 
     if ((tr_all_param_byte_len>=${w_x_to_json__system_limits[AVAILABLE]})) ; then
         x_to_json_slow "$tr_name" "$tr_full_key" ; return $?
@@ -329,7 +329,7 @@ x_from_json ()
     _xj_capture_stdout _xj_gobolt_read_trie \
         "$tr_json_str" "${tr_bjson_keys[@]}"
     tr_json_ret=$?
-    tr_assoc=$REPLY REPLY=
+    tr_assoc=$REPLY
     case "$tr_json_ret" in
     $X_GOBOLT_JSONTYPEARRAY|$X_GOBOLT_JSONTYPEOBJECT)
         local -A "tr_assoc=($tr_assoc)" ;;&
@@ -382,7 +382,7 @@ x_get_arg_limits ()
         local -i env_bytes
         _xj_capture_stdout export -p || return $?
         str_bytes "$REPLY"
-        env_bytes=$REPLY REPLY=
+        env_bytes=$REPLY
         # 扣除指针数组开销, 64位系统每个指针 8 字节
         local -i ptr_overhead=$((argc_cnt * 8))
         # 128k MAX_ARG_STRLEN 内核头文件中

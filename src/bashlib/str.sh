@@ -318,14 +318,14 @@ str_cut ()
 
     local transformed=$str
     if ((cnt>0)) ; then
-        str_repeat '*"$sep"' "$cnt" ; local repeat_str=$REPLY ; REPLY=
+        str_repeat '*"$sep"' "$cnt" ; local repeat_str=$REPLY
         eval -- "transformed=\${str#$repeat_str}"
         # Length comparison takes much less time than direct string comparison
         ((${#transformed}==${#str})) && transformed=
         REPLY=${transformed%%"$sep"*}
     elif ((cnt<0)) ; then
         ((cnt!=-1)) && {
-            str_repeat '"$sep"*' "$((-cnt-1))" ; local repeat_str=$REPLY ; REPLY=
+            str_repeat '"$sep"*' "$((-cnt-1))" ; local repeat_str=$REPLY
             eval -- "transformed=\${str%$repeat_str}"
             (("${#transformed}"=="${#str}")) && transformed=
         }
@@ -390,7 +390,7 @@ function str_index_of
         awk_str_index_of "$@" ; return $?
     }
     
-    str_repeat '*"$needle"' "$count" ; local repeat_str=$REPLY ; REPLY=
+    str_repeat '*"$needle"' "$count" ; local repeat_str=$REPLY
     eval -- "local transformed=\${haystack#$repeat_str}"
     ((REPLY=${#haystack}-${#transformed}-${#needle},
     REPLY<0&&(REPLY=-1),REPLY>=0))
@@ -407,7 +407,7 @@ str_cuts ()
     for((i=2;i<$#;i++)) ; do
         sep=${!i} ; ((i++)) ; cnt=${!i}
         str_cut "$str" "$sep" "$cnt" || return $?
-        str=$REPLY REPLY=
+        str=$REPLY
     done
     REPLY=$str
 }

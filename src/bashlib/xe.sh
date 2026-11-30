@@ -51,7 +51,7 @@ x_graft ()
 
             if ((tr_graft_is_first_insert)) ; then
                 tr_graft_is_first_insert=0
-                _tokens_insert_to_overwrite "$tr_graft_prefix" ; tr_graft_prefix=$REPLY REPLY=
+                _tokens_insert_to_overwrite "$tr_graft_prefix" ; tr_graft_prefix=$REPLY
                 local -A w_x_graft__ninfo=()
                 _x_token_to_node_id w_x_graft__ninfo \
                                     "$tr_target_name" "$tr_graft_prefix" || return $?
@@ -350,7 +350,7 @@ x_id_rebuild ()
         local new_parent_id=${tr_id_map[$parent_old_id]}
 
         # 重建 full_key（内部 <old_id> 换成 <new_id>）
-        _x_id_rebuild_key "$full_key" ; local new_full_key=$REPLY ; REPLY=
+        _x_id_rebuild_key "$full_key" ; local new_full_key=$REPLY
 
         # 重建 token（数组是 <old_id> 换成 <new_id>，对象是 {key} 不变）
         local new_token
@@ -554,7 +554,7 @@ _x_array_write ()
 
     local tr_next_key
     _x_array_next_key "$tr_name" "$tr_up_key" "$tr_mode" || return $?
-    tr_next_key=$REPLY REPLY=
+    tr_next_key=$REPLY
 
     case "$tr_write" in
     leaf)
@@ -604,13 +604,13 @@ _x_array_get ()
 
     local tr_next_key
     _x_array_next_key "$tr_name" "$tr_up_key" "$tr_mode" || return $?
-    tr_next_key=$REPLY REPLY=
+    tr_next_key=$REPLY
 
     case "$tr_read" in
     leaf)
         local tr_leaf=''
         x_get_leaf "$tr_name" "$tr_next_key" || return $?
-        tr_leaf=$REPLY REPLY=
+        tr_leaf=$REPLY
         local -n tr_w_leaf=$tr_out_name
         tr_w_leaf=$tr_leaf
         ;;
@@ -721,7 +721,7 @@ x_layer_get_flat ()
         }
         local tr_iter_str
         x_iter "$2" '' $((2#11111)) "$tr_node_id" || return $?
-        tr_iter_str=$REPLY REPLY=
+        tr_iter_str=$REPLY
 
         local tr_line
         if [[ -n "$tr_iter_str" ]] ; then
@@ -742,7 +742,7 @@ x_layer_get_flat ()
         }
         local tr_iter_str
         x_iter "$2" '' $((2#11111)) "$tr_node_id" || return $?
-        tr_iter_str=$REPLY REPLY=
+        tr_iter_str=$REPLY
         local tr_line
         if [[ -n "$tr_iter_str" ]] ; then
             while IFS= read -r tr_line ; do
@@ -882,7 +882,7 @@ _x_flat_insert ()
     # local - ; set +x
     local tr_next_key
     _x_array_next_key "$1" "$2" "$3" || return $?
-    tr_next_key=$REPLY REPLY=
+    tr_next_key=$REPLY
 
     local -a tr_params=()
     local tr_index tr_token

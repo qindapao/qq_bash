@@ -457,7 +457,7 @@ x_qinserts ()
     # The subsequent insertion prefix uses the physical key and brings the node id for acceleration.
     local tr_k_index=2 tr_v_index=3
 
-    _tokens_insert_to_overwrite "$tr_common_prefix" ; tr_common_prefix=$REPLY REPLY=
+    _tokens_insert_to_overwrite "$tr_common_prefix" ; tr_common_prefix=$REPLY
     local -A w_x_qinserts__prefix_token_info=()
     _x_token_to_node_id w_x_qinserts__prefix_token_info \
                         "$tr_t_name" "$tr_common_prefix" || return $?
@@ -924,7 +924,7 @@ x_insert ()
             local -a tr_add_token=()
 
             _negative_token_to_positive "$tr_token" "$tr_array_len" "$tr_node" || return $?
-            tr_token=$REPLY REPLY=
+            tr_token=$REPLY
 
             for((tr_i=tr_array_len;tr_i<${tr_token:1:-1};tr_i++)) ; do
                 local tr_new_id=${tr_t[max_index]} ; ((tr_t[max_index]++))
@@ -1097,7 +1097,7 @@ x_dump ()
     _x_token_to_node_id w_x_dump__ninfo "$tr_t_name" "$tr_full_key" || return $?
 
     tr_node=${w_x_dump__ninfo[node_id]}
-    str_repeat ' ' "$tr_indent_cnt" ; local tr_indent=$REPLY ; REPLY=
+    str_repeat ' ' "$tr_indent_cnt" ; local tr_indent=$REPLY
 
     printf '%s(%s) -> %s\n' "$tr_t_name" "$tr_node" "${w_x_dump__ninfo[physical_full_key]}"
 
@@ -1133,7 +1133,7 @@ _x_dump ()
           tr_id_need_print=$5 tr_value_need_print=$6
     local tr_print_array_index=$7
     
-    str_repeat ' ' "$tr_indent_cnt" ; local tr_indent_new=$REPLY ; REPLY=
+    str_repeat ' ' "$tr_indent_cnt" ; local tr_indent_new=$REPLY
     tr_indent_new+="$tr_indent"
 
     # Traverse children
@@ -1302,7 +1302,7 @@ _x_token_to_node_id ()
         tr_token_raw=$tr_token
 
         tr_resolve_index_token "$2" "$tr_token" "$tr_node" || return $?
-        tr_token=$REPLY REPLY=
+        tr_token=$REPLY
         [[ -z "$tr_token" ]] && {
             die ERR "node:${tr_node}(token:${tr_token_raw@Q}) is not found physical token!"
             return $X_RET_ENUM_KEY_IS_NOTFOUND
@@ -1311,7 +1311,7 @@ _x_token_to_node_id ()
 
         ((tr_need_index_full_key)) && {
             # 树默认合法：<id> 不应缺失；这里不接 4=KEY_IS_INVALID，统一按空值返回 3=NOTFOUND。
-            tr_resolve_physical_token "$2" "$tr_token" "$tr_node" ; tr_token_index=$REPLY REPLY=
+            tr_resolve_physical_token "$2" "$tr_token" "$tr_node" ; tr_token_index=$REPLY
             [[ -z "$tr_token_index" ]] && {
                 die ERR "node:${tr_node}(token:${tr_token_raw@Q}) is not found index token!"
                 return $X_RET_ENUM_KEY_IS_NOTFOUND
@@ -1441,7 +1441,7 @@ x_delete ()
                 return $X_RET_ENUM_OK
             return $tr_resolve_rc
         }
-        tr_token=$REPLY REPLY=
+        tr_token=$REPLY
         [[ -z "$tr_token" ]] && return $X_RET_ENUM_OK
 
         if [[ "$tr_token" == '<'*'>' ]] ;then
@@ -2114,7 +2114,7 @@ _x_rebuild_from_dump_get_dict_kv ()
     fi
 
     if [[ "$tr_out" == *\\* ]] ; then
-        str_unescape "$tr_out" ; tr_out=$REPLY REPLY=
+        str_unescape "$tr_out" ; tr_out=$REPLY
     fi
 
     tr_key[tr_i]="{$tr_out}$X"
@@ -2132,7 +2132,7 @@ _x_rebuild_from_dump_get_dict_kv ()
         # 把值写了
         tr_out=${tr_rest_after#*'=> '}
         if [[ "$tr_out" == *\\* ]] ; then
-            str_unescape "$tr_out" ; tr_out=$REPLY REPLY=
+            str_unescape "$tr_out" ; tr_out=$REPLY
         fi
         tr_value[tr_i]=$tr_out
         return 0
@@ -2151,7 +2151,7 @@ _x_rebuild_from_dump_get_array ()
     if [[ "$tr_out" == *'='* ]] ; then
         tr_out=${tr_out#*'= '}
         if [[ "$tr_out" == *\\* ]] ; then
-            str_unescape "$tr_out" ; tr_out=$REPLY REPLY=
+            str_unescape "$tr_out" ; tr_out=$REPLY
         fi
         tr_value[tr_i]=$tr_out
         return 0

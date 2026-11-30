@@ -527,7 +527,7 @@ _xo_init_get_class_inher_chain ()
         cls=${var_name%StaticTemplate}
 
         str_grep_first_line "${!var_name}" "$re" 2
-        super=$REPLY REPLY=
+        super=$REPLY
 
         # 契约：除 Base 外，所有类的 SUPER 非空
         if [[ -z "$super" ]] ; then
@@ -994,7 +994,7 @@ _xo_init_class ()
             eval -- 'declare -g ${cls}ObjStr="${c_obj[*]@K}"'
         else
             array_to_kv_q_str "${cls}Obj"
-            declare -g "${cls}ObjStr=$REPLY" ; REPLY=
+            declare -g "${cls}ObjStr=$REPLY"
         fi
 
         XO_INIT_DONE=$(( XO_INIT_DONE + 1 ))
@@ -1093,6 +1093,7 @@ _xo_check_statement_match ()
     }
 
     _xo_words_has_duplicate () {
+        REPLY=
         local -A seen=()
         local w
         for w in $1 ; do
