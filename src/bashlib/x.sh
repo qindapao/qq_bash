@@ -2124,7 +2124,7 @@ _x_rebuild_from_dump_get_dict_kv ()
             die ERR "malformed dict key (missing unescaped }): ${tr_dump_list[tr_i]@Q}"
             return $X_RET_ENUM_TREE_IS_INVALID
         fi
-    elif [[ "$tr_after_key" == *'}'* ]] ; then
+    else
         tr_rest_after=${tr_after_key#*'}'}
     fi
 
@@ -2194,7 +2194,7 @@ x_rebuild_from_dump ()
                 tr_line1_indent=${tr_line%%[! ]*}
                 tr_line1_enter=1
             }
-            tr_dump_list[${#tr_dump_list[@]}]="${tr_line#$tr_line1_indent}"
+            tr_dump_list+=("${tr_line#$tr_line1_indent}")
         fi
     done
 
@@ -2235,8 +2235,12 @@ x_rebuild_from_dump ()
             unset -v IFS
         fi
         local -i tr_extglob=0
+        # extglob 写在变量里：函数解析时不会把 *( )| 当成 shell 语法。
+        # 运行时先开 shopt，再让参数替换按 extglob 语义解释这个变量。
+        # 替换串是字面量 \n，不是 $'\n'：多行 dump 要拼回一个逻辑行。
+        local tr_multi_re=$'\n*( )|'
         shopt -q extglob || { shopt -s extglob ; tr_extglob=1 ; }
-        mapfile -t tr_dump_list <<<"${tr_dump_str//$'\n'*( )|/'\n'}"
+        mapfile -t tr_dump_list <<<"${tr_dump_str//$tr_multi_re/'\n'}"
         ((tr_extglob)) && shopt -u extglob
     fi
 
