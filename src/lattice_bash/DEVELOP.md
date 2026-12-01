@@ -467,9 +467,13 @@ lattice_command '@ssh' 'dir' 'pane' 'ssh ' '打开 SSH 骨架'
 ```
 
 The registry stores a `submit` mode. `run` means paste + Enter; `insert` means
-paste only, then focus the executor. Insert-only commands are not written to
-history. This is the supported escape hatch for interactive programs (SSH,
-REPLs, prompts): the TUI delivers a skeleton and the user finishes it.
+no Enter, then focus the executor. An `@` skeleton uses insert mode and
+**appends** to the current input line, so pipes can be composed from several
+skeletons without losing the partial command. A preview forced by an explicit
+quoted/raw parameter also uses insert mode, but replaces the line instead of
+appending. Insert-only commands are not written to history. This is the supported
+escape hatch for interactive programs (SSH, REPLs, prompts): the TUI delivers a
+skeleton and the user finishes it.
 
 Each parameter is one separate argument. The default is everything after the
 first `=`, kept verbatim. Spaces need config-level quoting; `B=$'a\tb'` can be

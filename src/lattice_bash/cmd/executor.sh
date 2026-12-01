@@ -47,14 +47,14 @@ lattice_executor_open_file ()
 
 lattice_executor_send ()
 {
-    local cmd=$1 target_spec=${2:-pane} submit=${3:-run} target
+    local cmd=$1 target_spec=${2:-pane} submit=${3:-run} mode=${4:-replace} target
     target=$(lattice_executor_target "$target_spec") || {
         lattice_status 'no executor pane; start via lattice.sh' error
         return 1
     }
 
     # The command is pasted verbatim. No wrapper, no env prefix, no marker.
-    lattice_tmux_send "$target" "$cmd" "$submit" || {
+    lattice_tmux_send "$target" "$cmd" "$submit" "$mode" || {
         lattice_status "failed sending to $target" error
         return 1
     }

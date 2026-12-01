@@ -369,13 +369,20 @@ lattice_tmux_mark_role ()
 
 lattice_tmux_send ()
 {
-    local target=$1 cmd=$2 submit=${3:-run}
+    local target=$1 cmd=$2 submit=${3:-run} mode=${4:-replace}
     # If the executor is in copy/view mode, paste would be consumed by that
     # mode instead of reaching the shell prompt. Leave the mode first.
     lattice_tmux_quick copy-mode -q -t "$target" 2>/dev/null || true
-    # A previous send or a manual line edit may have left text in the readline
-    # buffer. A TUI command must replace that line, not append to it.
-    lattice_tmux_quick send-keys -t "$target" C-a C-k 2>/dev/null || true
+    # A normal command replaces the current readline line. An insert-only
+    # skeleton appends to it instead: users often compose pipes with one
+    # skeleton, then add another one without losing the partial command.
+    if [[ "$mode" == 'append' ]] ; then
+        lattice_tmux_quick send-keys -t "$target" C-e 2>/dev/null || true
+    else
+        # A previous send or a manual line edit may have left text in the
+        # readline buffer. A TUI command must replace that line, not append.
+        lattice_tmux_quick send-keys -t "$target" C-a C-k 2>/dev/null || true
+    fi
     # set-buffer + paste-buffer preserves special characters and avoids
     # send-keys interpreting them as key names. Bracketed paste is only needed
     # for embedded newlines; using it for ordinary one-line commands makes the
@@ -392,7 +399,7 @@ lattice_tmux_send ()
     [[ "$submit" == 'insert' ]] && return 0
     # paste-buffer writes through the tmux server asynchronously; give the
     # executor pty one scheduling tick to consume the line before Enter.
-    sleep 0.03
+    sleep 0.05
     lattice_tmux_quick send-keys -t "$target" Enter || return 1
     return 0
 }

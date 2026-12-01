@@ -604,8 +604,9 @@ JSON `[{"a":1}]`, remains literal.
 
 Snapshot text is display-only and is never placeholder-expanded.
 
-A command name starting with `@` is **insert-only**. Lattice pastes the command
-skeleton without pressing Enter and does not add it to history:
+A command name starting with `@` is **insert-only**. Lattice appends the command
+skeleton to the executor's current input line without pressing Enter and does not
+add it to history:
 
 ```bash
 lattice_command '@ssh' 'dir' 'pane' 'ssh ' '插入 SSH 骨架；不会自动执行。'

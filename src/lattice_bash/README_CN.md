@@ -500,7 +500,7 @@ lattice_command 'brace range' 'dir' 'pane' \
 
 快照文本仅用于显示，永远不会做占位符展开。
 
-以 `@` 开头的命令名是**仅插入**命令。Lattice 会粘贴命令骨架但不按 Enter，也不会把它加入历史：
+以 `@` 开头的命令名是**仅插入**命令。Lattice 会把命令骨架追加到执行器当前输入行末尾，不按 Enter，也不会把它加入历史：
 
 ```bash
 lattice_command '@ssh' 'dir' 'pane' 'ssh ' '插入 SSH 骨架；不会自动执行。'

@@ -706,7 +706,7 @@ lattice_registry_dispatch_index ()
 
 lattice_registry_run_index ()
 {
-    local idx=$1 raw cmd submit
+    local idx=$1 raw cmd submit mode
     local -i preview quoted_ok raw_ok
     shift
     raw=${LATTICE_CMD_COMMANDS[idx]:-}
@@ -718,6 +718,12 @@ lattice_registry_run_index ()
     quoted_ok=${LATTICE_EXPAND_QUOTED_OK:-0}
     raw_ok=${LATTICE_EXPAND_RAW:-0}
     (( preview )) && submit=insert
+
+    # @ commands are skeletons and append to the current input line. A
+    # preview triggered by an explicit quoted/raw parameter is still a full
+    # command replacement, even though both use insert mode.
+    mode=replace
+    [[ "${LATTICE_CMD_NAMES[idx]:-}" == @* ]] && mode=append
 
     # For insert-only commands, move focus to the executor before sending.
     # Otherwise a fast Enter can still be consumed by the still-active TUI and
@@ -734,7 +740,7 @@ lattice_registry_run_index ()
         # must be discarded, not just a command dispatch.
         [[ -n "${TMUX_PANE:-}" ]] && LATTICE_INPUT_BLOCKED=1
     fi
-    lattice_executor_send "$cmd" "${LATTICE_CMD_TARGETS[idx]:-pane}" "$submit" || return $?
+    lattice_executor_send "$cmd" "${LATTICE_CMD_TARGETS[idx]:-pane}" "$submit" "$mode" || return $?
     if [[ "$submit" == 'insert' ]] ; then
         local now=${EPOCHREALTIME:-0}
         now=${now//[!0-9]/}
