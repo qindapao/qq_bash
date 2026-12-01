@@ -617,6 +617,45 @@ to the executor automatically; use `Ctrl-b ←` to return to the TUI. Press Ente
 yourself when the command is ready. This is the intended mode for interactive
 commands such as SSH, REPLs, and prompts.
 
+### Composing pipelines with @ skeletons
+
+Because `@` appends to the current executor line, pipeline stages can be added
+one at a time. The stage commands carry their own leading `|`:
+
+```bash
+lattice_command '@pipe'  'dir' 'pane' '| '           'Append a bare pipe'
+lattice_command '@grep'  'dir' 'pane' '| grep -n '   'Append a grep stage'
+lattice_command '@awk'   'dir' 'pane' '| awk '       'Append an awk stage; finish the program in the executor'
+lattice_command '@xargs' 'dir' 'pane' '| xargs -r ' 'Append an xargs stage'
+lattice_command '@sort'  'dir' 'pane' '| sort '      'Append a sort stage'
+lattice_command '@uniq'  'dir' 'pane' '| uniq -c '   'Append a uniq -c stage'
+lattice_command '@jq'    'dir' 'pane' '| jq '        'Append a jq stage'
+```
+
+Use them after the first command, not instead of the first command:
+
+```text
+cat access.log
+@grep        -> cat access.log| grep -n 
+500          -> cat access.log| grep -n 500
+@awk         -> cat access.log| grep -n 500| awk 
+'{print $7}' -> cat access.log| grep -n 500| awk '{print $7}'
+@sort        -> ... | sort 
+@uniq        -> ... | uniq -c 
+```
+
+More useful combinations:
+
+```text
+find . -type f -name '*.sh' | @xargs | @sort | @uniq
+curl -s https://example.com/data.json | @jq
+git log --format='%aN' | @sort | @uniq
+```
+
+`@pipe` is the escape hatch for stages you have not predefined. Do not manually
+type `|` before an `@` stage that already starts with `|`; that would produce
+`||`.
+
 An empty fifth argument means there is no snapshot. Parameters can still
 follow it:
 

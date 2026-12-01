@@ -508,6 +508,42 @@ lattice_command '@ssh' 'dir' 'pane' 'ssh ' '插入 SSH 骨架；不会自动执�
 
 状态行会报告骨架已插入。Lattice 会自动把焦点切换到执行器；使用 `Ctrl-b ←` 返回 TUI。命令准备好后由你自己按 Enter。这是 SSH、REPL 和提示符等交互式命令的预期模式。
 
+### 用 @ 骨架组合管道
+
+`@` 是追加到执行器当前行，所以可以一段一段搭管道。阶段命令自己带前导 `|`：
+
+```bash
+lattice_command '@pipe'  'dir' 'pane' '| '           '追加一个裸管道'
+lattice_command '@grep'  'dir' 'pane' '| grep -n '   '追加 grep 阶段'
+lattice_command '@awk'   'dir' 'pane' '| awk '       '追加 awk 阶段；程序在执行器里补完'
+lattice_command '@xargs' 'dir' 'pane' '| xargs -r ' '追加 xargs 阶段'
+lattice_command '@sort'  'dir' 'pane' '| sort '      '追加 sort 阶段'
+lattice_command '@uniq'  'dir' 'pane' '| uniq -c '   '追加 uniq -c 阶段'
+lattice_command '@jq'    'dir' 'pane' '| jq '        '追加 jq 阶段'
+```
+
+先输入第一条命令，再用 `@` 阶段往后接：
+
+```text
+cat access.log
+@grep        -> cat access.log| grep -n 
+500          -> cat access.log| grep -n 500
+@awk         -> cat access.log| grep -n 500| awk 
+'{print $7}' -> cat access.log| grep -n 500| awk '{print $7}'
+@sort        -> ... | sort 
+@uniq        -> ... | uniq -c 
+```
+
+更实用的组合：
+
+```text
+find . -type f -name '*.sh' | @xargs | @sort | @uniq
+curl -s https://example.com/data.json | @jq
+git log --format='%aN' | @sort | @uniq
+```
+
+`@pipe` 是没预定义阶段时的兜底。不要在已经以 `|` 开头的 `@` 阶段前再手输 `|`，否则会变成 `||`。
+
 第五个参数为空表示没有快照。参数仍然可以跟在它后面：
 
 ```bash
