@@ -6,6 +6,8 @@ declare -a BULLETS=() ENEMIES=() DROPS=() MISSILES=() MISSILE_TRAIL_CLEAR=()
 declare -a BOMB_FX_POS=()
 declare -a HIT_FX=()
 declare -a BOSS_DEATH_POS=()
+declare -a BOSS_DEATH_PREV=()
+declare -a BOSS_DEATH_CELLS=()
 declare -i CLEAR_BANNER_TICK=0
 declare -i CLEAR_BANNER_FRAME=0
 declare CLEAR_BANNER_TEXT=''

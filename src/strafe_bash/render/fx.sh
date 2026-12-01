@@ -96,15 +96,16 @@ render_boss_death () {
         return 0
     fi
 
-    _n=${#BOSS_DEATH_POS[@]}
+    _n=${#BOSS_DEATH_CELLS[@]}
     local _cy _cx _ch _ci
     for (( i=0; i<_n; i+=2 )) ; do
-        _cy=${BOSS_DEATH_POS[i]} \
-        _cx=${BOSS_DEATH_POS[i+1]} \
+        _cy=${BOSS_DEATH_CELLS[i]} \
+        _cx=${BOSS_DEATH_CELLS[i+1]} \
         _ch=${_chars:RANDOM % ${#_chars}:1} \
         _ci=$(( RANDOM % 4 ))
         printf -v _t '\033[%d;%dH%s%s%s' "$_cy" "$_cx" "${_colors[_ci]}" "$_ch" "$C_RESET"
         FRAME_BUF+="$_t"
+        BOSS_DEATH_POS+=("$_cy" "$_cx")
     done
 }
 

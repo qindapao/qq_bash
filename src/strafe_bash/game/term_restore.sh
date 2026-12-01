@@ -19,9 +19,11 @@ term_restore () {
 
     # 丢弃退出瞬间还排在输入队列里的鼠标报文：回到 shell 后终端会 echo 它们，
     # 在提示符后面留下一串 "35;54;41M" 之类的乱码。此刻仍是 raw 模式，读不阻塞。
+    # 先等终端处理完上面的关闭指令，否则清完队列后旧事件还会继续到达。
     local _junk _i
-    for (( _i=0 ; _i<64 ; _i++ )) ; do
-        IFS= read -r -t 0.01 -n 512 _junk 2>/dev/null || break
+    sleep 0.05
+    for (( _i=0 ; _i<256 ; _i++ )) ; do
+        IFS= read -r -t 0.01 -n 4096 _junk 2>/dev/null || break
         [[ -n "$_junk" ]] || break
     done
 

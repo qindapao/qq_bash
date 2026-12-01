@@ -68,6 +68,12 @@ _mouse_off () {
     printf '\033[?1000l\033[?1002l\033[?1003l\033[?1006l'
     G_MOUSE_ON=0
 }
+_mouse_flush () {
+    # 关闭鼠标上报只会阻止终端产生新事件，pty 里已经排队的旧报文还在。
+    # 暂停/恢复时把它们读掉，避免恢复后把暂停前的位置重新应用，看起来像"飘"。
+    local _mf
+    while IFS= read -rsn1 -t 0.01 _mf ; do :; done
+}
 _mouse_assert () {
     # 有些终端在失焦/切换后会悄悄丢掉鼠标上报；定期重新声明一次
     if (( G_MOUSE_ON )) ; then
@@ -350,6 +356,7 @@ _boss_on_death () {
         _fb_touch_cell "${BOSS_DEATH_POS[_i]}" "${BOSS_DEATH_POS[_i+1]}"
     done
     BOSS_DEATH_POS=() \
+    BOSS_DEATH_CELLS=() \
     BOSS_DEATH_STYLE=$_style \
     BOSS_DEATH_CX=$(( ex + ew / 2 )) \
     BOSS_DEATH_CY=$(( ey + eh / 2 )) \
@@ -367,7 +374,7 @@ _boss_on_death () {
             local _dc=0 _dlen=${#_dl}
             while (( _dc < _dlen )) ; do
                 local _dch=${_dl:_dc:1}
-                [[ "$_dch" != " " ]] && BOSS_DEATH_POS+=($((ey + _dr)) $((ex + _dc)))
+                [[ "$_dch" != " " ]] && BOSS_DEATH_CELLS+=($((ey + _dr)) $((ex + _dc)))
                 ((_dc++))
             done
             ((_dr++))
@@ -1380,7 +1387,7 @@ play_game () {
             case "$key" in
                 $'\e')
                     local _mseq='' _mc
-                    while IFS= read -rsn1 -t 0.05 _mc ; do
+                    while IFS= read -rsn1 -t 0.01 _mc ; do
                         _mseq+=$_mc
                         [[ "$_mc" == M || "$_mc" == m ]] && break
                     done
@@ -1403,6 +1410,7 @@ play_game () {
                         msg="" ; msg_tick=0
                         need_render=1
                         # 恢复鼠标上报（暂停时关掉了，见下面的 else 分支）
+                        _mouse_flush
                         (( G_MOUSE_ON )) || _mouse_on
                     else
                         paused=1
@@ -1411,6 +1419,7 @@ play_game () {
                         # 既不用逐字节解析（Windows 上每条序列要几十毫秒），
                         # 也不会在恢复时把暂停期间积压的旧位置一次性应用 → 飞机乱飘。
                         (( G_MOUSE_ON )) && _mouse_off
+                        _mouse_flush
                     fi
                     paused_changed=1
                     ;;
@@ -1430,6 +1439,7 @@ play_game () {
                             paused=0
                             paused_drawn=0
                             # 暂停时关掉过鼠标上报，这里要和 p 恢复一样重新打开
+                            _mouse_flush
                             (( G_MOUSE_ON )) || _mouse_on
                             msg="" ; msg_tick=0
                             screen_clear
@@ -1464,7 +1474,7 @@ play_game () {
                     ;;
             esac
         done
-        if (( _mq_pending )) ; then
+        if (( _mq_pending && !paused )) ; then
             _mq_pending=0
             _mouse_move_to "$_mq_x" "$_mq_y"
         fi
@@ -1589,7 +1599,11 @@ play_game () {
                 # 对象（尤其玩家）永远最后画，任何特效都不会盖住/擦掉它们；
                 # 否则每帧一个洞，表现为飞机"飘"。
                 fx_clear_pending BOMB_FX_POS
-                fx_clear_pending BOSS_DEATH_POS
+                # BOSS_DEATH_POS 是本帧要画的特效格；上一帧的格先搬到 PREV
+                # 再统一擦除，不能让 fx_clear_pending 直接清空本帧的数据源。
+                BOSS_DEATH_PREV=("${BOSS_DEATH_POS[@]}")
+                fx_clear_pending BOSS_DEATH_PREV
+                BOSS_DEATH_POS=()
                 # 横幅每帧会先清自己那块矩形再画，同样必须在对象之前。
                 (( CLEAR_BANNER_TICK > 0 )) && render_clear_banner
                 if (( bomb_fx_tick > 0 )) ; then

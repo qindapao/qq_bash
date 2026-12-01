@@ -66,7 +66,7 @@ init_game () {
     for w in "${WORDS[@]}" ; do [[ -n "${XO_OBJ_POOL[$w]+_}" ]] && xo_obj_bury "$w" ; done
     BULLETS=() ENEMIES=() DROPS=() MISSILES=() MISSILE_TRAIL_CLEAR=()
     eb_reset
-    BOMB_FX_POS=() HIT_FX=() BOSS_DEATH_POS=() CLEAR_BATCH=() WORDS=()
+    BOMB_FX_POS=() HIT_FX=() BOSS_DEATH_POS=() BOSS_DEATH_PREV=() BOSS_DEATH_CELLS=() CLEAR_BATCH=() WORDS=()
     BOSS_DEATH_TICK=0
     BOSS_DEATH_STYLE=0
     BOSS_DEATH_CX=0
