@@ -1517,13 +1517,11 @@ t1(1) ->
     max_index => 37'
 
 
-    local get_1=$(x_dump t1 '' 4 2)
-    local get_2=$(x_dump t2 '' 4 2)
-    time x_dump t1 '' 4 2
-    time x_dump t2 '' 4 2
-    # declare -p get_1 get_2
-    if [[ "$get_1" == "$spec_str1" &&
-        "$get_2" == "$spec_str2" ]] ; then
+    local -A spec_t1=() spec_t2=()
+    x_rebuild_from_dump spec_t1 "$spec_str1" || return 1
+    x_rebuild_from_dump spec_t2 "$spec_str2" || return 1
+
+    if x_equals t1 spec_t1 && x_equals t2 spec_t2 ; then
         log_test 1 1
     else
         log_test 0 1 ; return 1

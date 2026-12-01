@@ -1860,7 +1860,7 @@ x_walk_dict_tree ()
             [[ -n "$tr_child_id" ]] || continue
 
             tr_child_path="$tr_node_path$tr_tk$X" tr_value=
-            if [[ ${tr_t[$tr_child_id.k]+_} ]] ; then
+            if [[ -n "${tr_t[$tr_child_id.k]+_}" ]] ; then
                 tr_child_key=${tr_t["$tr_child_id.k"]} \
                 tr_value=${tr_t["$tr_child_key"]}
                 if [[ "$tr_value" == "$X_VALUE_NULL" ]] ; then
@@ -2082,32 +2082,47 @@ _x_rebuild_from_dump_get_dict_kv ()
 {
     # key 结束位置 = 第一个未转义的 '}'。
     # 绝大多数行没有转义：直接两次参数展开（去 '{' 前缀、截到第一个 '}'），
-    # 避免逐字符切片；只有 key 里出现 '\' 时才走慢路径逐字符扫描。
-    local tr_rest=${tr_dump_list[tr_i]} tr_out= tr_after_key tr_rest_after='' tr_ch
-    tr_after_key=${tr_rest#*'{'} tr_out=${tr_after_key%%'}'*}
+    # 避免逐字符切片；只有 key 里出现 '\' 时才走慢路径，用 ERE 匹配。
+    local tr_rest=${tr_dump_list[tr_i]} tr_out= tr_after_key tr_rest_after=''
+    tr_after_key=${tr_rest#*'{'}
+    if [[ "$tr_after_key" != *'}'* ]] ; then
+        # key 没有结束符。多行 key 会先被规范化成完整行，这里仍没有
+        # 未转义的 }，说明 dump 已经坏了；不能静默当成字典树。
+        die ERR "malformed dict key (missing unescaped }): ${tr_dump_list[tr_i]@Q}"
+        return $X_RET_ENUM_TREE_IS_INVALID
+    fi
+    tr_out=${tr_after_key%%'}'*}
     if [[ "$tr_out" == *\\* ]] ; then
-        # 慢路径：key 里有转义，逐字符找第一个未转义的 '}'
-        local -i tr_begin=-1 tr_pos=0 tr_len=${#tr_rest} tr_end=-1
-        while ((tr_pos < tr_len)) ; do
-            tr_ch=${tr_rest:tr_pos:1}
-            ((tr_pos++))
-            if ((tr_begin < 0)) ; then
-                [[ "$tr_ch" == '{' ]] && tr_begin=$tr_pos
-                continue
-            fi
-            if [[ "$tr_ch" == '\' ]] ; then
-                ((tr_pos++))
-                continue
-            fi
-            [[ "$tr_ch" == '}' ]] && { tr_end=$((tr_pos-1)) ; break ; }
-        done
-        if ((tr_begin < 0)) ; then
-            tr_out=''
-            tr_rest_after=$tr_rest
+        # 慢路径：key 里有反斜杠，普通参数展开无法表达“未转义”。
+        # 这里用 ERE 一次匹配，把逐字符状态机交给 C 正则引擎：
+        #   普通字符（不能是 \ 或 }）
+        #   或反斜杠 + 任意字符（跳过 \}、\\ 这类转义对）
+        # 直到第一个未转义的 }。
+        # -------------------------------------------------------------
+        # * 号表示“重复尽可能多次”， 不是“吃掉任意字符”。
+        # -------------------------------------------------------------
+        # ^[^{]*                第一个 { 之前的内容
+        # \{                    左花括号
+        # (([^\\}]|\\.)*)       key：普通字符，或 \ + 任意字符
+        #                           while true:
+        #                               if 当前字符不是 \，也不是 }
+        #                                   吃掉一个
+        #                               else if 当前字符是 \，并且后面还有字符
+        #                                   吃掉两个（\ 和它后面的字符）
+        #                               else
+        #                                   停止
+        # \}                    第一个未转义的右花括号
+        # (.*)$                 剩余部分
+        # -------------------------------------------------------------
+        local tr_key_re='^[^{]*\{(([^\\}]|\\.)*)\}(.*)$'
+        if [[ "$tr_rest" =~ $tr_key_re ]] ; then
+            tr_out=${BASH_REMATCH[1]}
+            tr_rest_after=${BASH_REMATCH[3]}
         else
-            ((tr_end < 0)) && tr_end=$tr_len
-            tr_out=${tr_rest:tr_begin:tr_end-tr_begin}
-            tr_rest_after=${tr_rest:tr_end+1}
+            # 正则失败说明 key 没有合法的结束 }，属于格式错误。
+            # 不能静默降级成空 key/字典树，否则会重建出一棵缺枝的树。
+            die ERR "malformed dict key (missing unescaped }): ${tr_dump_list[tr_i]@Q}"
+            return $X_RET_ENUM_TREE_IS_INVALID
         fi
     elif [[ "$tr_after_key" == *'}'* ]] ; then
         tr_rest_after=${tr_after_key#*'}'}
@@ -2172,16 +2187,15 @@ x_rebuild_from_dump ()
     local -a tr_dump_list=() tr_raw_lines=()
     mapfile -t tr_raw_lines <<< "$tr_dump_str"
     for tr_line in "${tr_raw_lines[@]}" ; do
-        [[ $tr_line == *[![:space:]]* ]] || continue
-        # 注释行：去掉前导空白后以 # 开头
-        local tr_nonws=${tr_line#"${tr_line%%[![:space:]]*}"}
-        [[ $tr_nonws == '#'* ]] && continue
-
-        ((tr_line1_enter)) || {
-            tr_line1_indent=${tr_line%%[! ]*}
-            tr_line1_enter=1
-        }
-        tr_dump_list[${#tr_dump_list[@]}]="${tr_line#$tr_line1_indent}"
+        # 注释行：前导空白之后是 #；extglob 在 [[ ]] 中自 Bash 4.1 起可用。
+        if [[ $tr_line == *[![:space:]]* &&
+              $tr_line != *([[:space:]])'#'* ]] ; then
+            ((tr_line1_enter)) || {
+                tr_line1_indent=${tr_line%%[! ]*}
+                tr_line1_enter=1
+            }
+            tr_dump_list[${#tr_dump_list[@]}]="${tr_line#$tr_line1_indent}"
+        fi
     done
 
     # 如果数组的最后一个元素是 max_index => 那么剔除它
@@ -2213,19 +2227,17 @@ x_rebuild_from_dump ()
     # [[ ]] 中 extglob 自 4.1 起默认可用；但下面的 pattern 在参数替换里，
     # 参数替换的 extglob 仍需要 shopt -s extglob。
     if [[ $tr_dump_str == *'|'* ]]; then
-        local tr_ifs_was_set=${IFS+x} tr_old_ifs=${IFS-}
-        local IFS=$'\n'
+        local tr_ifs_was_set=${IFS+x} tr_old_ifs=${IFS-} IFS=$'\n'
         tr_dump_str=${tr_dump_list[*]}
         if [[ -n "$tr_ifs_was_set" ]] ; then
             IFS=$tr_old_ifs
         else
             unset -v IFS
         fi
-        local tr_extglob=0
+        local -i tr_extglob=0
         shopt -q extglob || { shopt -s extglob ; tr_extglob=1 ; }
-        tr_dump_str=${tr_dump_str//$'\n'*( )|/'\n'}
+        mapfile -t tr_dump_list <<<"${tr_dump_str//$'\n'*( )|/'\n'}"
         ((tr_extglob)) && shopt -u extglob
-        mapfile -t tr_dump_list <<<"$tr_dump_str"
     fi
 
     local -a tr_path_stack=("$X") tr_leafs=() tr_qinfo=()
@@ -2262,12 +2274,10 @@ x_rebuild_from_dump ()
     done
 
     # 先创建根节点
-    if [[   "${tr_type[1]}" == a_leaf ||
-            "${tr_type[1]}" == a_tree ]] ; then
-        x_init "$1" "$X_TYPE_ARR"
-    else
-        x_init "$1" "$X_TYPE_OBJ"
-    fi
+    case "${tr_type[1]}" in
+        a_leaf|a_tree)  x_init "$1" "$X_TYPE_ARR" ;;
+        *)              x_init "$1" "$X_TYPE_OBJ" ;;
+    esac
 
     # local i
     # for ((i=1;i<${#tr_dump_list[@]}; i++)) ; do
