@@ -10,6 +10,7 @@ readonly X_FLAT_IS_NOT_MATCH=1
 readonly X_FLAT_ARRAY_NULL=2
 readonly X_FLAT_ASSOC_NULL=3
 
+# ===== 公开 API：挂载 / 快速写入 =====
 
 #-------------------------------------------------------------------------------
 
@@ -35,7 +36,7 @@ x_graft ()
     _x_tree_is_valid "$3" || return $?
 
     # 3. Use the x_walk function to traverse a subtree
-    x_graft_walk_cb ()
+    _x_graft_walk_cb ()
     {
         # local tr_node_kind=$1 tr_index_full_key=$3 tr_value=$4
         local tr_prefix=$tr_graft_prefix
@@ -64,7 +65,7 @@ x_graft ()
         return 0
     }
 
-    x_walk "$tr_sub_name" "" x_graft_walk_cb || return $?
+    x_walk "$tr_sub_name" "" _x_graft_walk_cb || return $?
     [[ -n "$tr_out_name" ]] && tr_w_graft=("$tr_graft_start_token_id" "$tr_graft_start_path_token")
 }
 
@@ -121,308 +122,7 @@ x_push_leaf_fast ()
     tr_t[$tr_node.s]=${tr_children[*]@Q}
 }
 
-#-------------------------------------------------------------------------------
-
-# 判断节点是否"扁平"（叶/空容器）。用于 x_layer_get_flat。
-# @in  $1=X_NODE_KIND_*
-# @ret 0=扁平  1=非扁平
-x_layer_child_is_flat ()
-{
-    case "$1" in
-    "$X_NODE_KIND_OBJ_EMPTY"|"$X_NODE_KIND_ARR_EMPTY"|"$X_NODE_KIND_LEAF_NULL"|"$X_NODE_KIND_LEAF")
-        return 0
-        ;;
-    esac
-
-    return 1
-}
-
-#-------------------------------------------------------------------------------
-
-# 重建节点 ID（紧凑化），默认 DFS 序重新编号。
-# @in  $1=树名  $2=输出关联数组名（调用方先声明 local -A）
-# @out $2=新树（关联数组 KV 格式）
-# @ret 0=OK
-x_id_rebuild ()
-{
-    # local - ; set +x
-    local -n tr_old=$1
-    local -n tr_w_new=$2
-    tr_w_new=()
-    local -a tr_id_list=()
-
-    x_id_rebuild_collect_ids_cb ()
-    {
-        local old_id=$7
-        tr_id_list+=("$old_id")
-    }
-    x_walk "$1" '' x_id_rebuild_collect_ids_cb
-
-    # There is absolutely no need to waste time sorting here.
-    # array_qsort tr_id_list '-gt'
-    local -A tr_id_map=()
-    local tr_new_id=$((X_ROOT_ID+1))
-    local tr_old_id
-    for tr_old_id in "${tr_id_list[@]}" ; do
-        tr_id_map[$tr_old_id]=$tr_new_id
-        ((tr_new_id++))
-    done
-
-    tr_id_map[$X_ROOT_ID]=1
-
-    # Create a new tree
-    x_init "$2" "${tr_old[$X_ROOT_ID.t]}"
-
-    # 辅助函数：用 tr_id_map 重建物理全 key（把 <old_id> 换成 <new_id>）
-    _x_id_rebuild_key ()
-    {
-        REPLY=
-        local old_key=$1
-        local new_key=''
-        local tk
-        local -a w__x_id_rebuild_key__tokens=()
-
-        if [[ -n "$old_key" ]] ; then
-            _x_split_tokens w__x_id_rebuild_key__tokens "$old_key" || return $?
-        fi
-
-        for tk in "${w__x_id_rebuild_key__tokens[@]}" ; do
-            if [[ "$tk" == '<'*'>' ]] ; then
-                local old_id=${tk:1:-1}
-                local new_id=${tr_id_map[$old_id]:-$old_id}
-                new_key+="<$new_id>$X"
-            else
-                new_key+="$tk$X"
-            fi
-        done
-        REPLY=$new_key
-    }
-
-    x_id_rebuild_cb ()
-    {
-        local type=$1 value=$4 token=$5 full_key=$6 old_id=$7 parent_old_id=$8
-        # index_token $2 本次不需要
-
-        local new_id=${tr_id_map[$old_id]}
-        local new_parent_id=${tr_id_map[$parent_old_id]}
-
-        # 重建 full_key（内部 <old_id> 换成 <new_id>）
-        _x_id_rebuild_key "$full_key" ; local new_full_key=$REPLY
-
-        # 重建 token（数组是 <old_id> 换成 <new_id>，对象是 {key} 不变）
-        local new_token
-        if [[ "$token" == '<'*'>' ]] ; then
-            new_token="<$new_id>"
-        else
-            new_token=$token
-        fi
-
-        # write type tag
-        case "$type" in
-        "$X_NODE_KIND_OBJ"|"$X_NODE_KIND_OBJ_EMPTY")
-            tr_w_new[$new_id.t]=$X_TYPE_OBJ   ;;
-        "$X_NODE_KIND_ARR"|"$X_NODE_KIND_ARR_EMPTY")
-            tr_w_new[$new_id.t]=$X_TYPE_ARR   ;;
-        # Other leaf keys need to write values
-        *)  tr_w_new[$new_id.k]="$new_full_key"
-            tr_w_new["$new_full_key"]="$value"
-            ;;
-        esac
-
-        # 父节点的 children 和 child 映射，统一使用新 token
-        if [[ "$new_token" != '<'*'>' ]] ; then
-            tr_w_new["$new_parent_id.c.$new_token"]="$new_id"
-        fi
-        tr_w_new[$new_parent_id.s]+=" ${new_token@Q}"
-    }
-    x_walk $1 '' x_id_rebuild_cb
-
-    tr_w_new[max_index]=$tr_new_id
-
-    return ${X_RET_ENUM_OK}
-}
-
-#-------------------------------------------------------------------------------
-
-# 比较两棵树是否完全等价（结构、路径、值全部一致）。
-# @in  $1=树 1 名  $2=树 2 名
-# @ret 0=OK  53=X_RET_ENUM_TREE_IS_NOT_SAME
-x_equals ()
-{
-    # local - ; set +x
-    local -n tr_x_equals_1=$1 tr_x_equals_2=$2
-    local tr_x_equals_1_name=$1 tr_x_equals_2_name=$2
-    local tr_ok=1
-    local -A tr_x_equals_1_check=()
-    local -A tr_x_equals_2_check=()
-    local tr_key
-
-    _x_equals_fail ()
-    {
-        die ERR "$tr_x_equals_1_name $tr_x_equals_2_name is not the same!"
-        return $X_RET_ENUM_TREE_IS_NOT_SAME
-    }
-
-    [[ "${tr_x_equals_1[$X_ROOT_ID.t]}" == "${tr_x_equals_2[$X_ROOT_ID.t]}" ]] || {
-        _x_equals_fail ; return $?
-    }
-
-    [[ "${#tr_x_equals_1[@]}" == "${#tr_x_equals_2[@]}" ]] || {
-        _x_equals_fail ; return $?
-    }
-
-    # Iterate over tr_1, check tr_2
-    x_equals_check_ab ()
-    {
-        local kind=$1 index_full_key=$3 value=$4
-        tr_x_equals_1_check["$index_full_key"]="$kind$X$value$X"
-
-        return $X_RET_ENUM_OK
-    }
-
-    x_walk "$tr_x_equals_1_name" '' x_equals_check_ab || return $?
-
-    # Iterate over tr_2, check tr_1
-    x_equals_check_ba ()
-    {
-        local kind=$1 index_full_key=$3 value=$4
-
-        tr_x_equals_2_check["$index_full_key"]="$kind$X$value$X"
-
-        return $X_RET_ENUM_OK
-    }
-
-    x_walk "$tr_x_equals_2_name" '' x_equals_check_ba || return $?
-
-    [[ "${#tr_x_equals_1_check[@]}" == "${#tr_x_equals_2_check[@]}" ]] || {
-        _x_equals_fail ; return $?
-    }
-
-    for tr_key in "${!tr_x_equals_1_check[@]}" ; do
-        [[ ${tr_x_equals_2_check[$tr_key]+_} ]] || {
-            _x_equals_fail ; return $?
-        }
-        [[ "${tr_x_equals_1_check[$tr_key]}" == "${tr_x_equals_2_check[$tr_key]}" ]] || {
-            _x_equals_fail ; return $?
-        }
-    done
-
-    for tr_key in "${!tr_x_equals_2_check[@]}" ; do
-        [[ ${tr_x_equals_1_check[$tr_key]+_} ]] || {
-            _x_equals_fail ; return $?
-        }
-        [[ "${tr_x_equals_1_check[$tr_key]}" == "${tr_x_equals_2_check[$tr_key]}" ]] || {
-            _x_equals_fail ; return $?
-        }
-    done
-
-    return $X_RET_ENUM_OK
-}
-
-#-------------------------------------------------------------------------------
-
-# 数组操作目标位置计算：push/unshift/pop/shift 通用。
-# @in  $1=树名  $2=父路径物理全 key  $3=模式 push|unshift|pop|shift
-# @out REPLY=目标位置物理全 key
-# @ret 0=OK  9=X_RET_ENUM_KEY_CHILD_CNT_IS_ZERO
-#      8=X_RET_ENUM_KEY_UP_LEV_TYPE_MISMATCH
-_x_array_next_key ()
-{
-    REPLY=
-    local tr_name=$1
-    local tr_up_key=$2
-    # push/unshift/pop/shift
-    local tr_mode=$3
-    local tr_child_cnt
-
-    # Get the up node type, if it exists, it must be an array or null
-    # If it does not exist create an array and write position 0
-    local tr_node_info_ret
-    local -A w__x_array_next_key__ninfo=()
-    _x_token_to_node_id w__x_array_next_key__ninfo \
-                        "$tr_name" "$tr_up_key" 0 1 1 2>/dev/null
-    tr_node_info_ret=$?
-
-    case "$tr_node_info_ret" in
-    "$X_RET_ENUM_KEY_IS_NOTFOUND")
-        case "$tr_mode" in
-        push)   REPLY="$tr_up_key[0]$X" ;;
-        unshift)
-                REPLY="$tr_up_key(0)$X" ;;
-        pop|shift)
-                return $tr_node_info_ret ;;
-        esac
-        ;;
-    "$X_RET_ENUM_OK")
-        # Get the up node type
-        if  [[ "${w__x_array_next_key__ninfo[type]}" == "$X_TYPE_ARR" ]] ||
-            [[ "${w__x_array_next_key__ninfo[value]}" == "$X_VALUE_NULL" ]] ; then
-            tr_child_cnt=${w__x_array_next_key__ninfo[child_cnt]}
-            case "$tr_mode" in
-            push)   REPLY="${w__x_array_next_key__ninfo[physical_full_key]}[$tr_child_cnt]$X" ;;
-            unshift)
-                    REPLY="${w__x_array_next_key__ninfo[physical_full_key]}(0)$X" ;;
-            pop|shift)
-                # First check if the child is empty
-                ((tr_child_cnt)) || {
-                    die ERR "node:${w__x_array_next_key__ninfo[node_id]} child cnt is 0."
-                    return $X_RET_ENUM_KEY_CHILD_CNT_IS_ZERO
-                }
-                ;;&
-            pop)    REPLY="${w__x_array_next_key__ninfo[physical_full_key]}[$((tr_child_cnt-1))]$X" ;;
-            shift)  REPLY="${w__x_array_next_key__ninfo[physical_full_key]}[0]$X" ;;
-            esac
-        else
-            die ERR "node:${w__x_array_next_key__ninfo[node_id]} type is not array or null."
-            return $X_RET_ENUM_KEY_UP_LEV_TYPE_MISMATCH
-        fi
-        ;;
-    *)
-        return $tr_node_info_ret
-        ;;
-    esac
-
-    return ${X_RET_ENUM_OK}
-}
-
-#-------------------------------------------------------------------------------
-
-# 数组写入：push/unshift 叶或子树。
-# @in  $1=树名  $2=父路径物理全 key  $3=push|unshift
-#      $4=leaf|tree  $5=值/子树名  $6=输出数组名（可空；空=不收集）
-# @out $6=插入节点 "node_id physical_key"（$6 非空时）
-# @ret 0=OK  其他=透传 x_insert/x_graft
-_x_array_write ()
-{
-    # local - ; set +x
-    local tr_name=$1 tr_up_key=$2
-    # push / unshift
-    local tr_mode=$3
-    # leaf / tree
-    local tr_write=$4
-    # leaf value or subtree name
-    local tr_value=$5
-    local tr_out_name=${6:-""}
-
-    if [[ -n "$tr_out_name" ]] ; then
-        local -n tr_w_out=$tr_out_name
-        tr_w_out=()
-    fi
-
-    local tr_next_key
-    _x_array_next_key "$tr_name" "$tr_up_key" "$tr_mode" || return $?
-    tr_next_key=$REPLY
-
-    case "$tr_write" in
-    leaf)
-        x_insert "$tr_name" "$tr_next_key" "$tr_value" \
-                 "" "" "$tr_out_name"
-        ;;
-    tree)
-        x_graft "$tr_name" "$tr_next_key" "$tr_value" "$tr_out_name"
-        ;;
-    esac
-}
+# ===== 公开 API：有序数组写入 =====
 
 #-------------------------------------------------------------------------------
 
@@ -437,45 +137,7 @@ x_push_tree () { _x_array_write "$1" "$2" push tree "$3" "${4:-}" ; }
 x_unshift_leaf () { _x_array_write "$1" "$2" unshift leaf "$3" "${4:-}" ; }
 x_unshift_tree () { _x_array_write "$1" "$2" unshift tree "$3" "${4:-}" ; }
 
-#-------------------------------------------------------------------------------
-
-# 数组 pop/shift 前的定位（内部）。
-# @in  $1=树名  $2=父路径物理全 key  $3=pop|shift  $4=leaf|tree
-#      $5=输出变量名（leaf=标量，tree=关联数组；必填）
-# @out $5=叶值 或 子树
-# @ret 0=OK  其他=透传 x_get_leaf/x_get_tree
-_x_array_get ()
-{
-    # local - ; set +x
-    local tr_name=$1 tr_up_key=$2
-    # pop / shift
-    local tr_mode=$3
-    # leaf / tree
-    local tr_read=$4
-    local tr_out_name=$5
-
-    [[ -n "$tr_out_name" ]] || {
-        die ERR "_x_array_get: output variable is required."
-        return $X_RET_ENUM_KEY_IS_INVALID
-    }
-
-    local tr_next_key
-    _x_array_next_key "$tr_name" "$tr_up_key" "$tr_mode" || return $?
-    tr_next_key=$REPLY
-
-    case "$tr_read" in
-    leaf)
-        local tr_leaf=''
-        x_get_leaf "$tr_name" "$tr_next_key" || return $?
-        tr_leaf=$REPLY
-        local -n tr_w_leaf=$tr_out_name
-        tr_w_leaf=$tr_leaf
-        ;;
-    tree)
-        x_get_tree "$tr_out_name" "$tr_name" "$tr_next_key"
-        ;;
-    esac
-}
+# ===== 公开 API：有序数组删除 =====
 
 #-------------------------------------------------------------------------------
 
@@ -517,6 +179,8 @@ x_shift_tree ()
     _x_array_get "$1" "$2" shift tree "$3" || return $?
     x_delete "$1" "$2[0]$X"
 }
+
+# ===== 公开 API：扁平视图 =====
 
 #-------------------------------------------------------------------------------
 
@@ -584,7 +248,7 @@ x_layer_get_flat ()
         if [[ -n "$tr_iter_str" ]] ; then
             while IFS= read -r tr_line ; do
                 local -a "tr_tuple=($tr_line)"
-                x_layer_child_is_flat "${tr_tuple[1]}" || {
+                _x_layer_child_is_flat "${tr_tuple[1]}" || {
                     die ERR "node id:${tr_node_id} flat type not match."
                     return $X_FLAT_IS_NOT_MATCH
                 }
@@ -604,7 +268,7 @@ x_layer_get_flat ()
         if [[ -n "$tr_iter_str" ]] ; then
             while IFS= read -r tr_line ; do
                 local -a "tr_tuple=($tr_line)"
-                x_layer_child_is_flat "${tr_tuple[1]}" || {
+                _x_layer_child_is_flat "${tr_tuple[1]}" || {
                     die ERR "node id:${tr_node_id} flat type not match."
                     return $X_FLAT_IS_NOT_MATCH
                 }
@@ -721,12 +385,373 @@ x_flat_to_tree ()
     fi
 }
 
+# ===== 公开 API：扁平写入 =====
+
+#-------------------------------------------------------------------------------
+
+# push/unshift 扁平结构到数组：
+# x_push_flat / x_unshift_flat
+# @in  $1=树名  $2=父路径物理全 key  $3=扁平数组名  $4=输出数组名（可空）
+# @out $4=插入节点 "node_id physical_key"（$4 非空时）
+# @ret 0=OK
+x_push_flat () { _x_flat_insert "$1" "$2" push "$3" "${4:-}" ; }
+x_unshift_flat () { _x_flat_insert "$1" "$2" unshift "$3" "${4:-}" ; }
+
+# ===== 公开 API：维护 / 比较 =====
+
+#-------------------------------------------------------------------------------
+
+# 重建节点 ID（紧凑化），默认 DFS 序重新编号。
+# @in  $1=树名  $2=输出关联数组名（调用方先声明 local -A）
+# @out $2=新树（关联数组 KV 格式）
+# @ret 0=OK
+x_id_rebuild ()
+{
+    # local - ; set +x
+    local -n tr_old=$1
+    local -n tr_w_new=$2
+    tr_w_new=()
+    local -a tr_id_list=()
+
+    _x_id_rebuild_collect_ids_cb ()
+    {
+        local old_id=$7
+        tr_id_list+=("$old_id")
+    }
+    x_walk "$1" '' _x_id_rebuild_collect_ids_cb
+
+    # There is absolutely no need to waste time sorting here.
+    # array_qsort tr_id_list '-gt'
+    local -A tr_id_map=()
+    local tr_new_id=$((X_ROOT_ID+1))
+    local tr_old_id
+    for tr_old_id in "${tr_id_list[@]}" ; do
+        tr_id_map[$tr_old_id]=$tr_new_id
+        ((tr_new_id++))
+    done
+
+    tr_id_map[$X_ROOT_ID]=1
+
+    # Create a new tree
+    x_init "$2" "${tr_old[$X_ROOT_ID.t]}"
+
+    # 辅助函数：用 tr_id_map 重建物理全 key（把 <old_id> 换成 <new_id>）
+    _x_id_rebuild_key ()
+    {
+        REPLY=
+        local old_key=$1
+        local new_key=''
+        local tk
+        local -a w__x_id_rebuild_key__tokens=()
+
+        if [[ -n "$old_key" ]] ; then
+            _x_split_tokens w__x_id_rebuild_key__tokens "$old_key" || return $?
+        fi
+
+        for tk in "${w__x_id_rebuild_key__tokens[@]}" ; do
+            if [[ "$tk" == '<'*'>' ]] ; then
+                local old_id=${tk:1:-1}
+                local new_id=${tr_id_map[$old_id]:-$old_id}
+                new_key+="<$new_id>$X"
+            else
+                new_key+="$tk$X"
+            fi
+        done
+        REPLY=$new_key
+    }
+
+    _x_id_rebuild_cb ()
+    {
+        local type=$1 value=$4 token=$5 full_key=$6 old_id=$7 parent_old_id=$8
+        # index_token $2 本次不需要
+
+        local new_id=${tr_id_map[$old_id]}
+        local new_parent_id=${tr_id_map[$parent_old_id]}
+
+        # 重建 full_key（内部 <old_id> 换成 <new_id>）
+        _x_id_rebuild_key "$full_key" ; local new_full_key=$REPLY
+
+        # 重建 token（数组是 <old_id> 换成 <new_id>，对象是 {key} 不变）
+        local new_token
+        if [[ "$token" == '<'*'>' ]] ; then
+            new_token="<$new_id>"
+        else
+            new_token=$token
+        fi
+
+        # write type tag
+        case "$type" in
+        "$X_NODE_KIND_OBJ"|"$X_NODE_KIND_OBJ_EMPTY")
+            tr_w_new[$new_id.t]=$X_TYPE_OBJ   ;;
+        "$X_NODE_KIND_ARR"|"$X_NODE_KIND_ARR_EMPTY")
+            tr_w_new[$new_id.t]=$X_TYPE_ARR   ;;
+        # Other leaf keys need to write values
+        *)  tr_w_new[$new_id.k]="$new_full_key"
+            tr_w_new["$new_full_key"]="$value"
+            ;;
+        esac
+
+        # 父节点的 children 和 child 映射，统一使用新 token
+        if [[ "$new_token" != '<'*'>' ]] ; then
+            tr_w_new["$new_parent_id.c.$new_token"]="$new_id"
+        fi
+        tr_w_new[$new_parent_id.s]+=" ${new_token@Q}"
+    }
+    x_walk $1 '' _x_id_rebuild_cb
+
+    tr_w_new[max_index]=$tr_new_id
+
+    return ${X_RET_ENUM_OK}
+}
+
+#-------------------------------------------------------------------------------
+
+# 比较两棵树是否完全等价（结构、路径、值全部一致）。
+# @in  $1=树 1 名  $2=树 2 名
+# @ret 0=OK  53=X_RET_ENUM_TREE_IS_NOT_SAME
+x_equals ()
+{
+    # local - ; set +x
+    local -n tr_x_equals_1=$1 tr_x_equals_2=$2
+    local tr_x_equals_1_name=$1 tr_x_equals_2_name=$2
+    local tr_ok=1
+    local -A tr_x_equals_1_check=()
+    local -A tr_x_equals_2_check=()
+    local tr_key
+
+    _x_equals_fail ()
+    {
+        die ERR "$tr_x_equals_1_name $tr_x_equals_2_name is not the same!"
+        return $X_RET_ENUM_TREE_IS_NOT_SAME
+    }
+
+    [[ "${tr_x_equals_1[$X_ROOT_ID.t]}" == "${tr_x_equals_2[$X_ROOT_ID.t]}" ]] || {
+        _x_equals_fail ; return $?
+    }
+
+    [[ "${#tr_x_equals_1[@]}" == "${#tr_x_equals_2[@]}" ]] || {
+        _x_equals_fail ; return $?
+    }
+
+    # Iterate over tr_1, check tr_2
+    _x_equals_check_ab ()
+    {
+        local kind=$1 index_full_key=$3 value=$4
+        tr_x_equals_1_check["$index_full_key"]="$kind$X$value$X"
+
+        return $X_RET_ENUM_OK
+    }
+
+    x_walk "$tr_x_equals_1_name" '' _x_equals_check_ab || return $?
+
+    # Iterate over tr_2, check tr_1
+    _x_equals_check_ba ()
+    {
+        local kind=$1 index_full_key=$3 value=$4
+
+        tr_x_equals_2_check["$index_full_key"]="$kind$X$value$X"
+
+        return $X_RET_ENUM_OK
+    }
+
+    x_walk "$tr_x_equals_2_name" '' _x_equals_check_ba || return $?
+
+    [[ "${#tr_x_equals_1_check[@]}" == "${#tr_x_equals_2_check[@]}" ]] || {
+        _x_equals_fail ; return $?
+    }
+
+    for tr_key in "${!tr_x_equals_1_check[@]}" ; do
+        [[ ${tr_x_equals_2_check[$tr_key]+_} ]] || {
+            _x_equals_fail ; return $?
+        }
+        [[ "${tr_x_equals_1_check[$tr_key]}" == "${tr_x_equals_2_check[$tr_key]}" ]] || {
+            _x_equals_fail ; return $?
+        }
+    done
+
+    for tr_key in "${!tr_x_equals_2_check[@]}" ; do
+        [[ ${tr_x_equals_1_check[$tr_key]+_} ]] || {
+            _x_equals_fail ; return $?
+        }
+        [[ "${tr_x_equals_1_check[$tr_key]}" == "${tr_x_equals_2_check[$tr_key]}" ]] || {
+            _x_equals_fail ; return $?
+        }
+    done
+
+    return $X_RET_ENUM_OK
+}
+
+# ===== 尚未实现的占位 =====
+
 #-------------------------------------------------------------------------------
 
 # Not implemented, users can define it themselves through x_walk
 #
 # 搜索（未实现，用户可通过 x_walk 自定义）。
 x_search () { : ; }
+
+# ===== 内部实现 =====
+
+#-------------------------------------------------------------------------------
+
+# 数组操作目标位置计算：push/unshift/pop/shift 通用。
+# @in  $1=树名  $2=父路径物理全 key  $3=模式 push|unshift|pop|shift
+# @out REPLY=目标位置物理全 key
+# @ret 0=OK  9=X_RET_ENUM_KEY_CHILD_CNT_IS_ZERO
+#      8=X_RET_ENUM_KEY_UP_LEV_TYPE_MISMATCH
+_x_array_next_key ()
+{
+    REPLY=
+    local tr_name=$1
+    local tr_up_key=$2
+    # push/unshift/pop/shift
+    local tr_mode=$3
+    local tr_child_cnt
+
+    # Get the up node type, if it exists, it must be an array or null
+    # If it does not exist create an array and write position 0
+    local tr_node_info_ret
+    local -A w__x_array_next_key__ninfo=()
+    _x_token_to_node_id w__x_array_next_key__ninfo \
+                        "$tr_name" "$tr_up_key" 0 1 1 2>/dev/null
+    tr_node_info_ret=$?
+
+    case "$tr_node_info_ret" in
+    "$X_RET_ENUM_KEY_IS_NOTFOUND")
+        case "$tr_mode" in
+        push)   REPLY="$tr_up_key[0]$X" ;;
+        unshift)
+                REPLY="$tr_up_key(0)$X" ;;
+        pop|shift)
+                return $tr_node_info_ret ;;
+        esac
+        ;;
+    "$X_RET_ENUM_OK")
+        # Get the up node type
+        if  [[ "${w__x_array_next_key__ninfo[type]}" == "$X_TYPE_ARR" ]] ||
+            [[ "${w__x_array_next_key__ninfo[value]}" == "$X_VALUE_NULL" ]] ; then
+            tr_child_cnt=${w__x_array_next_key__ninfo[child_cnt]}
+            case "$tr_mode" in
+            push)   REPLY="${w__x_array_next_key__ninfo[physical_full_key]}[$tr_child_cnt]$X" ;;
+            unshift)
+                    REPLY="${w__x_array_next_key__ninfo[physical_full_key]}(0)$X" ;;
+            pop|shift)
+                # First check if the child is empty
+                ((tr_child_cnt)) || {
+                    die ERR "node:${w__x_array_next_key__ninfo[node_id]} child cnt is 0."
+                    return $X_RET_ENUM_KEY_CHILD_CNT_IS_ZERO
+                }
+                ;;&
+            pop)    REPLY="${w__x_array_next_key__ninfo[physical_full_key]}[$((tr_child_cnt-1))]$X" ;;
+            shift)  REPLY="${w__x_array_next_key__ninfo[physical_full_key]}[0]$X" ;;
+            esac
+        else
+            die ERR "node:${w__x_array_next_key__ninfo[node_id]} type is not array or null."
+            return $X_RET_ENUM_KEY_UP_LEV_TYPE_MISMATCH
+        fi
+        ;;
+    *)
+        return $tr_node_info_ret
+        ;;
+    esac
+
+    return ${X_RET_ENUM_OK}
+}
+
+#-------------------------------------------------------------------------------
+
+# 数组写入：push/unshift 叶或子树。
+# @in  $1=树名  $2=父路径物理全 key  $3=push|unshift
+#      $4=leaf|tree  $5=值/子树名  $6=输出数组名（可空；空=不收集）
+# @out $6=插入节点 "node_id physical_key"（$6 非空时）
+# @ret 0=OK  其他=透传 x_insert/x_graft
+_x_array_write ()
+{
+    # local - ; set +x
+    local tr_name=$1 tr_up_key=$2
+    # push / unshift
+    local tr_mode=$3
+    # leaf / tree
+    local tr_write=$4
+    # leaf value or subtree name
+    local tr_value=$5
+    local tr_out_name=${6:-""}
+
+    if [[ -n "$tr_out_name" ]] ; then
+        local -n tr_w_out=$tr_out_name
+        tr_w_out=()
+    fi
+
+    local tr_next_key
+    _x_array_next_key "$tr_name" "$tr_up_key" "$tr_mode" || return $?
+    tr_next_key=$REPLY
+
+    case "$tr_write" in
+    leaf)
+        x_insert "$tr_name" "$tr_next_key" "$tr_value" \
+                 "" "" "$tr_out_name"
+        ;;
+    tree)
+        x_graft "$tr_name" "$tr_next_key" "$tr_value" "$tr_out_name"
+        ;;
+    esac
+}
+
+#-------------------------------------------------------------------------------
+
+# 数组 pop/shift 前的定位（内部）。
+# @in  $1=树名  $2=父路径物理全 key  $3=pop|shift  $4=leaf|tree
+#      $5=输出变量名（leaf=标量，tree=关联数组；必填）
+# @out $5=叶值 或 子树
+# @ret 0=OK  其他=透传 x_get_leaf/x_get_tree
+_x_array_get ()
+{
+    # local - ; set +x
+    local tr_name=$1 tr_up_key=$2
+    # pop / shift
+    local tr_mode=$3
+    # leaf / tree
+    local tr_read=$4
+    local tr_out_name=$5
+
+    [[ -n "$tr_out_name" ]] || {
+        die ERR "_x_array_get: output variable is required."
+        return $X_RET_ENUM_KEY_IS_INVALID
+    }
+
+    local tr_next_key
+    _x_array_next_key "$tr_name" "$tr_up_key" "$tr_mode" || return $?
+    tr_next_key=$REPLY
+
+    case "$tr_read" in
+    leaf)
+        local tr_leaf=''
+        x_get_leaf "$tr_name" "$tr_next_key" || return $?
+        tr_leaf=$REPLY
+        local -n tr_w_leaf=$tr_out_name
+        tr_w_leaf=$tr_leaf
+        ;;
+    tree)
+        x_get_tree "$tr_out_name" "$tr_name" "$tr_next_key"
+        ;;
+    esac
+}
+
+#-------------------------------------------------------------------------------
+
+# 判断节点是否"扁平"（叶/空容器）。用于 x_layer_get_flat。
+# @in  $1=X_NODE_KIND_*
+# @ret 0=扁平  1=非扁平
+_x_layer_child_is_flat ()
+{
+    case "$1" in
+    "$X_NODE_KIND_OBJ_EMPTY"|"$X_NODE_KIND_ARR_EMPTY"|"$X_NODE_KIND_LEAF_NULL"|"$X_NODE_KIND_LEAF")
+        return 0
+        ;;
+    esac
+
+    return 1
+}
 
 #-------------------------------------------------------------------------------
 
@@ -772,14 +797,5 @@ _x_flat_insert ()
 
 #-------------------------------------------------------------------------------
 
-# push/unshift 扁平结构到数组：
-# x_push_flat / x_unshift_flat
-# @in  $1=树名  $2=父路径物理全 key  $3=扁平数组名  $4=输出数组名（可空）
-# @out $4=插入节点 "node_id physical_key"（$4 非空时）
-# @ret 0=OK
-x_push_flat () { _x_flat_insert "$1" "$2" push "$3" "${4:-}" ; }
-x_unshift_flat () { _x_flat_insert "$1" "$2" unshift "$3" "${4:-}" ; }
-
-#-------------------------------------------------------------------------------
-
 return 0
+
