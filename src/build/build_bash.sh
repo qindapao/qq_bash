@@ -42,7 +42,7 @@ get_patch() {
     local patch_ver=$3
     local patch_file=$(get_patch_file "${ver}" "${subver}" "${patch_ver}")
     local patch_link="https://mirrors.tools.xx.com/gnu/bash/bash-${ver}.${subver}-patches/${patch_file}"
-    [ -f "${patch_file}" ] && rm -f "${patch_file}"
+    [ -f "${patch_file}" ] && rm -f -- "${patch_file}"
     wget_file "${patch_link}"
     [ -f "${patch_file}" ] && return 0
     return 1
@@ -53,7 +53,7 @@ get_src_tar() {
     local subver=$2
     local src_tar="bash-${ver}.${subver}.tar.gz"
     local src_tar_link="https://mirrors.tools.xx.com/gnu/bash/${src_tar}"
-    [ -f "${src_tar}" ] && rm -f "${src_tar}"
+    [ -f "${src_tar}" ] && rm -f -- "${src_tar}"
     wget_file "${src_tar_link}"
     [ -f "${src_tar}" ] && return 0
     return 1
@@ -82,10 +82,10 @@ build_patch_ver() {
         GRN "apply ${patch_file} pass"
     fi
 
-    rm -f bash 2>/dev/null
+    rm -f -- bash 2>/dev/null
     make clean &>/dev/null
     make distclean &>/dev/null
-    chmod +x configure
+    chmod +x -- configure
     BLU "configure"
     ./configure CC=aarch64-target-linux-gnu-gcc --host=aarch64-linux-gnu --build=x86_64-linux-gnu --prefix=/usr/local &>/dev/null
     BLU "make"
@@ -97,9 +97,9 @@ build_patch_ver() {
     fi
 
     odir="${src_dir}/bash_bin/bash-${ver}.${subver}${patch_surffix}"
-    mkdir -p "${odir}" || exit_print "mkdir fail"
-    cp -f bash "${odir}" || exit_print "cp fail"
-    md5sum bash | tee "${odir}/md5.txt"
+    mkdir -p -- "${odir}" || exit_print "mkdir fail"
+    cp -f -- bash "${odir}" || exit_print "cp fail"
+    md5sum bash | tee -- "${odir}/md5.txt"
 
     GRN "build ${ver}.${subver}${patch_surffix} pass "
     return 0
@@ -111,16 +111,16 @@ build_subver() {
     BLU ""
     BLU ""
     BLU " ===== start building version ${ver}.${subver} ===== "
-    cd "${src_dir}" || exit_print "cd fail"
+    cd -- "${src_dir}" || exit_print "cd fail"
     local bash_tar_name="bash-${ver}.${subver}"
     local src_tar="${bash_tar_name}.tar.gz"
-    [ -f "${src_tar}" ] && rm -f "${src_tar}"
+    [ -f "${src_tar}" ] && rm -f -- "${src_tar}"
     local src_tar_link="https://mirrors.tools.xx.com/gnu/bash/${src_tar}"
     wget_file "${src_tar_link}"
 
-    rm -rf "./${bash_tar_name}/"
-    tar xzf "${src_tar}" || exit_print "extract fail"
-    cd "${bash_tar_name}" || exit_print "cd fail"
+    rm -rf -- "./${bash_tar_name}/"
+    tar --extract --gzip --file="$src_tar" || exit_print "extract fail"
+    cd -- "${bash_tar_name}" || exit_print "cd fail"
 
     build_patch_ver "${ver}" "${subver}" "" || return 1
 
@@ -128,8 +128,8 @@ build_subver() {
         build_patch_ver "${ver}" "${subver}" "${patch_ver}" || break
     done
 
-    cd "${src_dir}" || exit_print "cd fail"
-    rm -rf ./"${bash_tar_name}"*
+    cd -- "${src_dir}" || exit_print "cd fail"
+    rm -rf -- ./"${bash_tar_name}"*
 }
 
 ver=5
@@ -137,8 +137,8 @@ for subver in $(seq 0 3); do
     build_subver 5 "${subver}"
 done
 
-cd "${src_dir}" || exit_print "cd fail"
-rm -f bash_bin.tar.gz 2>/dev/null
-tar czf bash_bin.tar.gz bash_bin/ || exit_print "compress fail"
+cd -- "${src_dir}" || exit_print "cd fail"
+rm -f -- bash_bin.tar.gz 2>/dev/null
+tar --create --gzip --file=bash_bin.tar.gz -- bash_bin/ || exit_print "compress fail"
 GRN "all done"
 

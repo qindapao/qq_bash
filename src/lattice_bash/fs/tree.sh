@@ -88,7 +88,9 @@ lattice_tree_load ()
         fi
         names+=("$n")
         kind[$n]=$type
-    done < <(find "$dir" -mindepth 1 -maxdepth 1 -printf '%y %f\0' 2>/dev/null)
+    # -- 只结束 find 自己的前置选项；$dir 是起始路径，
+    # 后面的 -mindepth/-maxdepth/-printf 是 find 表达式，不是 shell 选项。
+    done < <(find -- "$dir" -mindepth 1 -maxdepth 1 -printf '%y %f\0' 2>/dev/null)
 
     # sort once in C order; this is a navigation list, not a hot render path.
     if ((${#names[@]})) ; then

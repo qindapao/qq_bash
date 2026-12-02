@@ -55,7 +55,7 @@ printf '%.0s-' $(seq 1 "$width") ; echo ""
 printf '%-*s    %-*s\n' "$max" "$title1" "$max" "$title2"
 printf '%.0s-' $(seq 1 "$width") ; echo ""
 diff --minimal --side-by-side --expand-tabs --tabsize=4 --color --width=${width} -y <(printf '%s' "$str1") <(printf '%s' "$str2")
-} | tee "$result_file"
+} | tee -- "$result_file"
 
 ret_code=${PIPESTATUS[0]}
 echo ""

@@ -49,7 +49,7 @@ x_to_json ()
         esac
     }
 
-    x_to_json_cb ()
+    _x_to_json_cb ()
     {
         local node_kind=$1
         local index_full_key=$3 value=$4
@@ -99,7 +99,7 @@ x_to_json ()
         return $X_RET_ENUM_OK
     }
 
-    x_walk "$tr_name" "$tr_full_key" x_to_json_cb || return $?
+    x_walk "$tr_name" "$tr_full_key" _x_to_json_cb || return $?
 
     # printf '%s\n' "${tr_gobolt_params[@]}"
 

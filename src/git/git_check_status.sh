@@ -55,9 +55,9 @@ job_count=0
 git_check_status::check_repo ()
 {
     local dir="$1"
-    local outfile="${TMPDIR}/$(basename "$dir").out"
+    local outfile="${TMPDIR}/$(basename -- "$dir").out"
     {
-        cd "$dir" || exit
+        cd -- "$dir" || exit
 
         git fetch >/dev/null 2>&1
 
@@ -139,7 +139,7 @@ done
 
 wait
 
-cat "${FILES[@]}" | sort
+cat -- "${FILES[@]}" | sort
 
-rm -rf "$TMPDIR"
+rm -rf -- "$TMPDIR"
 

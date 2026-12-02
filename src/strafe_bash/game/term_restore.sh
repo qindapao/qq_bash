@@ -41,7 +41,7 @@ _term_playback_error_log () {
     local _log=${STRAFE_ERRLOG:-}
     [[ -n "$_log" && -s "$_log" ]] || return 0
     printf '\n%s----- strafe_bash error log (%s) -----%s\n' "$C_RED" "$_log" "$C_RESET"
-    tail -n 20 "$_log"
+    tail -n 20 -- "$_log"
     printf '%s-------------------------------------%s\n' "$C_RED" "$C_RESET"
     return 0
 }

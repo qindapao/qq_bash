@@ -67,8 +67,8 @@ save_game () {
         for _k in "${_keys[@]}" ; do
             printf '%s=%s\n' "$_k" "${SAVE[$_k]}"
         done
-    } > "$_tmp" || { rm -f "$_tmp" ; return 1 ; }
-    mv -f "$_tmp" "$STRAFE_SAVE_FILE" || { rm -f "$_tmp" ; return 1 ; }
+    } > "$_tmp" || { rm -f -- "$_tmp" ; return 1 ; }
+    mv -f -- "$_tmp" "$STRAFE_SAVE_FILE" || { rm -f -- "$_tmp" ; return 1 ; }
     return 0
 }
 
