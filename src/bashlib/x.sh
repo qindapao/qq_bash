@@ -703,22 +703,23 @@ x_insert ()
         [[ "$3" != "$X_VALUE_NULL_ARR" ]] &&
         [[ "$3" != "$X_VALUE_NULL_OBJ" ]] ; then
         tr_t["$2"]=$3
-        # 叶子覆盖只需要 node_id + physical_full_key。含 [i]/() 的路径需要索引
-        # token 的物理解析，仍走完整版本；纯 {} / <> 路径走无 assoc 的快速查找。
-        # 索引 token 的识别用“闭合 ]/)”+ 分隔符：早退路径只处理已存在的值键，
-        # 数组元素的值存在物理 <id>$X 下，[i]/() 正常不会走到这里；这里是防御。
-        local tr_node_id tr_node_phys_key
-        if [[ "$2" == *"]$X"* || "$2" == *")$X"* ]] ; then
-            local -A w_x_insert__ninfo=()
-            _x_token_to_node_id w_x_insert__ninfo "$1" "$2" || return $?
-
-            tr_node_id=${w_x_insert__ninfo[node_id]}
-            tr_node_phys_key=${w_x_insert__ninfo[physical_full_key]}
-        else
-            _x_token_to_node_id_fast "$1" "$2" \
-                    tr_node_id tr_node_phys_key || return $?
-        fi
+        # 只有调用方要返回列表时才解析 node_id；纯更新不付路径查找成本。
         if ((tr_has_id_key_list)) ; then
+            # 叶子覆盖只需要 node_id + physical_full_key。含 [i]/() 的路径需要索引
+            # token 的物理解析，仍走完整版本；纯 {} / <> 路径走无 assoc 的快速查找。
+            # 索引 token 的识别用“闭合 ]/)”+ 分隔符：早退路径只处理已存在的值键，
+            # 数组元素的值存在物理 <id>$X 下，[i]/() 正常不会走到这里；这里是防御。
+            local tr_node_id tr_node_phys_key
+            if [[ "$2" == *"]$X"* || "$2" == *")$X"* ]] ; then
+                local -A w_x_insert__ninfo=()
+                _x_token_to_node_id w_x_insert__ninfo "$1" "$2" || return $?
+
+                tr_node_id=${w_x_insert__ninfo[node_id]}
+                tr_node_phys_key=${w_x_insert__ninfo[physical_full_key]}
+            else
+                _x_token_to_node_id_fast "$1" "$2" \
+                        tr_node_id tr_node_phys_key || return $?
+            fi
             tr_w_k_id_key_list+=("$tr_node_id" "$tr_node_phys_key")
         fi
         return ${X_RET_ENUM_OK}
