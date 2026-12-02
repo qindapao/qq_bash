@@ -278,7 +278,7 @@ _x_gobolt_write_fast ()
 #
 # JSON 路径键转义：转义 [ ] . * ? | @ # { } ! 为带反斜杠的形态。
 # @in  $1=原始字符串  $2=输出变量名（nameref）
-# @ret 0（始终成功）
+# @ret 0=OK  其他=透传 _x_capture_stdout 的错误
 _x_bjson_key_escape ()
 {
     local -n bjsonKeyEscapeR_ekey="$2"

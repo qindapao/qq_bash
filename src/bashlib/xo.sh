@@ -2211,9 +2211,9 @@ xo_set ()
 
 #-------------------------------------------------------------------------------
 # xo_qset — 一层属性的【快速设置】语法糖
-#   xo_set $obj attr1 = value1 attr2 = value2
+#   xo_qset $obj attr1 = value1 attr2 = value2
 #   或者更加好看一点
-#   xo_set $obj attr1 = value1\
+#   xo_qset $obj attr1 = value1\
 #               attr2 = value2
 #
 # 【用途】消除满屏的 {attr}$X，且追求极致速度。

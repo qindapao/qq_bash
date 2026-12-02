@@ -1098,10 +1098,13 @@ x_qinserts ()
 # 不支持：'[i]' / '()' 索引 token（直接 die）。
 #
 # 【不要用于】
-#   1. 在 NULL 叶子上挂子节点
-#      x_insert_dict 不会执行 leaf→object 升变；它可能留下 .k + .t + 子节点，
-#      x_get_node_type 仍会把它判成 leaf，子节点不可见。
-#      需要升变时用 x_insert。
+#   1. 任何需要升变的路径
+#      - NULL 叶子作为中间节点：x_insert 可把它穿透升变为 OBJ/ARR；本函数不处理。
+#      - 普通标量叶子作为中间节点：x_insert 也不允许穿透；本函数同样不检查。
+#      - 最终节点是普通叶子、要变成空容器：x_insert 会转换；本函数只做
+#        exact-key 覆盖，或直接补 .t，可能留下 .k/.t/子节点不一致。
+#      x_get_node_type 仍会把这种节点判成 leaf，子节点不可见。
+#      需要任何升变时用 x_insert。
 #   2. 数组路径
 #      需要 [] / () 时用 x_insert。
 #   3. 父节点可能是 leaf / NULL / ARR
@@ -1112,7 +1115,7 @@ x_qinserts ()
 # 轻校验（与 x_insert 对比）：
 #   - 物理 id 不存在 → die（拦）
 #   - 索引 token    → die（拦）
-#   - NULL 叶子升变 → 不处理（危险，调用方保证不会发生）
+#   - 叶子升变      → 不处理（NULL/普通叶子/最终容器都不处理；调用方保证不会发生）
 #   - 父节点类型    → 不检查（危险，调用方保证是 OBJ）
 #   - 最终节点有子  → 不检查（危险，调用方保证路径未存在）
 #   结论：比 x_insert 快，但只适合“父节点已确定是 OBJ、路径可信”的写入。
@@ -1120,14 +1123,16 @@ x_qinserts ()
 # 调用方须保证：
 #   1. $2 是从根开始的完整物理路径（不是相对路径），且只含 {} / <id>
 #   2. 路径上的中间节点必须是 OBJ
-#   3. 不要用它在 NULL 叶子上升变
+#   3. 不要用它做任何叶子升变：既不能用 NULL 叶子穿透，也不能把普通叶子
+#      或已有容器改成 OBJ/ARR
 #   4. $4 和 $5 必须配对：
 #      - 都默认：从根开始
 #      - 都传：$5 是已走过的前缀，$2 去掉 $5 后从 $4 往下走
 #      - 只传其一：割裂，行为未定义
 #
 # 与 x_insert / x_insert_token_dict 的区别：
-#   x_insert            —— 完整校验，支持 NULL 升变、数组、已有容器
+#   x_insert            —— 完整校验；NULL 叶子可穿透升变，普通叶子不能被穿透，
+#                          但可在最终节点整值覆盖或转成空容器；支持数组/已有容器
 #   x_insert_dict       —— 完整路径，只建 OBJ，单点写，轻校验
 #   x_insert_token_dict —— 父节点已定，只铺一层，批量，零校验，最快
 #
@@ -2255,7 +2260,7 @@ _x_token_to_node_id ()
 # 回退到 _x_token_to_node_id（数组索引要做物理 token 解析）。
 #
 # @in  $1=树名  $2=物理路径  $3=node_id 输出变量名  $4=physical key 输出变量名
-# @ret 0=OK  3=X_RET_ENUM_KEY_IS_NOTFOUND
+# @ret 0=OK  3=X_RET_ENUM_KEY_IS_NOTFOUND  4=X_RET_ENUM_KEY_IS_INVALID
 _x_token_to_node_id_fast ()
 {
     local -n _xtf_t=$1
