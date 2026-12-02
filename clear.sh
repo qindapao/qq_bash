@@ -43,6 +43,17 @@ if command -v git >/dev/null 2>&1 &&
             _fixed=$((_fixed + 1))
         done < <(git ls-files --eol -z)
 
+        while IFS= read -r -d '' _path ; do
+            case "$_path" in
+                *.sh|*.bash|*.txt|*.md|*.vim|*.conf|*.json|*.go|*.py|*.c|*.h) ;;
+                *) continue ;;
+            esac
+            LC_ALL=C od -An -tx1 -- "$_path" | grep -q '0d 0a' || continue
+            printf 'convert: %s (untracked)\n' "$_path"
+            sed -i 's/\r$//' -- "$_path" || exit 1
+            _fixed=$((_fixed + 1))
+        done < <(git ls-files --others --exclude-standard -z)
+
         if ((_fixed)) ; then
             printf 'converted %d file(s) to LF\n' "$_fixed"
         else
@@ -52,11 +63,19 @@ if command -v git >/dev/null 2>&1 &&
     fi
 
     _crlf_lines=$(git ls-files --eol | grep -F 'w/crlf')
+    while IFS= read -r -d '' _path ; do
+        case "$_path" in
+            *.sh|*.bash|*.txt|*.md|*.vim|*.conf|*.json|*.go|*.py|*.c|*.h) ;;
+            *) continue ;;
+        esac
+        LC_ALL=C od -An -tx1 -- "$_path" | grep -q '0d 0a' || continue
+        _crlf_lines+=$'\n'"untracked: $_path"
+    done < <(git ls-files --others --exclude-standard -z)
     if [[ -n "$_crlf_lines" ]] ; then
-        printf 'WARN: CRLF detected in tracked files:\n%s\n' "$_crlf_lines" >&2
+        printf 'WARN: CRLF detected:\n%s\n' "$_crlf_lines" >&2
         printf 'run: %s --fix-eol\n' "$0" >&2
     else
-        echo 'ok: tracked files use LF'
+        echo 'ok: tracked/untracked files use LF'
     fi
 else
     echo 'skip: not a git worktree'
