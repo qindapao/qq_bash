@@ -109,7 +109,7 @@ readonly X_VALUE_NULL_OBJ="{}$X"
 readonly X_VALUE_NULL_ARR="[]$X"
 
 #-------------------------------------------------------------------------------
-_split_tokens_fast ()
+_x_split_tokens_fast ()
 {
     if ((${#X}==1)) ; then
         local -n w_tokens=$1
@@ -117,7 +117,7 @@ _split_tokens_fast ()
         set -f ; w_tokens=($2)
         return 0
     fi
-    _split_tokens "$@"
+    _x_split_tokens "$@"
 }
 
 #-------------------------------------------------------------------------------
@@ -127,7 +127,7 @@ _split_tokens_fast ()
 # @in  $1=输出数组变量名  $2=token 串  $3=插入语义标志(1=允许 '()' 主键)
 # @out $1=token 数组
 # @ret 0=OK  4=X_RET_ENUM_KEY_IS_INVALID
-_split_tokens ()
+_x_split_tokens ()
 {
     # Keep at most 8 local slots. Bash rehashes its local variable table when
     # it grows past this point; the option-localization marker (`-`) and IFS
@@ -200,7 +200,7 @@ _split_tokens ()
 #      $4=1 时静默负索引越界（由调用方决定是否幂等处理）
 # @out REPLY=物理 token
 # @ret 0=OK  5=X_RET_ENUM_KEY_OUT_OF_INDEX
-tr_resolve_index_token ()
+_x_resolve_index_token ()
 {
     REPLY=
     local -n tr_t=$1
@@ -208,7 +208,7 @@ tr_resolve_index_token ()
     local -i tr_quiet=${4:-0}
     if [[ "${tr_token:0:1}${tr_token: -1}" == '[]' ]] ; then
         local -a "tr_child_ids=(${tr_t[$tr_node.s]})"
-        _negative_token_to_positive "$tr_token" "${#tr_child_ids[@]}" "$tr_node" "$tr_quiet" || {
+        _x_negative_token_to_positive "$tr_token" "${#tr_child_ids[@]}" "$tr_node" "$tr_quiet" || {
             return $?
         }
         tr_token=${tr_child_ids[${REPLY:1:-1}]} REPLY=
@@ -224,7 +224,7 @@ tr_resolve_index_token ()
 # @in  $1=树名  $2=token  $3=父节点 ID
 # @out REPLY=索引 token
 # @ret 0=OK  4=X_RET_ENUM_KEY_IS_INVALID
-tr_resolve_physical_token ()
+_x_resolve_physical_token ()
 {
     REPLY=
     local -n tr_t=$1
@@ -254,7 +254,7 @@ tr_resolve_physical_token ()
 # @in  $1=token  $2=数组长度  $3=父节点 ID  $4=1 时不打印越界错误
 # @out REPLY=归一化后的 token
 # @ret 0=OK  5=X_RET_ENUM_KEY_OUT_OF_INDEX
-_negative_token_to_positive ()
+_x_negative_token_to_positive ()
 {
     # Most callers pass a non-negative index; a literal-prefix glob avoids
     # substring extraction and local -i on that path.
@@ -330,7 +330,7 @@ _x_tree_is_valid ()
 # @in  $1=token 串
 # @out REPLY=转换后的 token 串
 # @ret 0
-_tokens_insert_to_overwrite ()
+_x_tokens_insert_to_overwrite ()
 {
     [[ "$1" != *')'$X* ]] && { REPLY=$1 ; return $X_RET_ENUM_OK ; }
 
@@ -457,7 +457,7 @@ x_qinserts ()
     # The subsequent insertion prefix uses the physical key and brings the node id for acceleration.
     local tr_k_index=2 tr_v_index=3
 
-    _tokens_insert_to_overwrite "$tr_common_prefix" ; tr_common_prefix=$REPLY
+    _x_tokens_insert_to_overwrite "$tr_common_prefix" ; tr_common_prefix=$REPLY
     local -A w_x_qinserts__prefix_token_info=()
     _x_token_to_node_id w_x_qinserts__prefix_token_info \
                         "$tr_t_name" "$tr_common_prefix" || return $?
@@ -588,7 +588,7 @@ x_insert_token_dict ()
 
             local node tk cid
             local -a w_x_insert_token_dict__tks=()
-            _split_tokens_fast w_x_insert_token_dict__tks \
+            _x_split_tokens_fast w_x_insert_token_dict__tks \
                                "$3" 0 || return $?
             node=$X_ROOT_ID
             for tk in "${w_x_insert_token_dict__tks[@]}" ; do
@@ -720,7 +720,7 @@ x_insert_dict ()
 
     # Here tr_full_key needs to remove the tr_path_key prefix and start traversing
     local -a w_x_insert_dict__tr_tokens=()
-    _split_tokens_fast w_x_insert_dict__tr_tokens \
+    _x_split_tokens_fast w_x_insert_dict__tr_tokens \
                        "${2#"$tr_path_key"}" 0 || return $?
 
     for tr_token in "${w_x_insert_dict__tr_tokens[@]}" ; do
@@ -869,7 +869,7 @@ x_insert ()
     }
 
     local -a w_x_insert__tr_tokens=()
-    _split_tokens w_x_insert__tr_tokens "$tr_tokens_str" 1 || return $?
+    _x_split_tokens w_x_insert__tr_tokens "$tr_tokens_str" 1 || return $?
     local tr_node=${4:-"$X_ROOT_ID"}
 
     # Record the ID key of the created intermediate node, all need to be deleted
@@ -923,7 +923,7 @@ x_insert ()
             local -i tr_i tr_array_len=${#tr_array[@]}
             local -a tr_add_token=()
 
-            _negative_token_to_positive "$tr_token" "$tr_array_len" "$tr_node" || return $?
+            _x_negative_token_to_positive "$tr_token" "$tr_array_len" "$tr_node" || return $?
             tr_token=$REPLY
 
             for((tr_i=tr_array_len;tr_i<${tr_token:1:-1};tr_i++)) ; do
@@ -1294,14 +1294,14 @@ _x_token_to_node_id ()
     x_key_is_invalid "$3" || return $?
 
     local -a w__x_token_to_node_id__tr_tokens=()
-    _split_tokens w__x_token_to_node_id__tr_tokens \
+    _x_split_tokens w__x_token_to_node_id__tr_tokens \
                   "$3" || return $?
     local tr_node=$X_ROOT_ID tr_token tr_child_id tr_token_raw tr_real_full_key=''
     local tr_token_index= tr_index_full_key=
     for tr_token in "${w__x_token_to_node_id__tr_tokens[@]}" ; do
         tr_token_raw=$tr_token
 
-        tr_resolve_index_token "$2" "$tr_token" "$tr_node" || return $?
+        _x_resolve_index_token "$2" "$tr_token" "$tr_node" || return $?
         tr_token=$REPLY
         [[ -z "$tr_token" ]] && {
             die ERR "node:${tr_node}(token:${tr_token_raw@Q}) is not found physical token!"
@@ -1311,7 +1311,7 @@ _x_token_to_node_id ()
 
         ((tr_need_index_full_key)) && {
             # 树默认合法：<id> 不应缺失；这里不接 4=KEY_IS_INVALID，统一按空值返回 3=NOTFOUND。
-            tr_resolve_physical_token "$2" "$tr_token" "$tr_node" ; tr_token_index=$REPLY
+            _x_resolve_physical_token "$2" "$tr_token" "$tr_node" ; tr_token_index=$REPLY
             [[ -z "$tr_token_index" ]] && {
                 die ERR "node:${tr_node}(token:${tr_token_raw@Q}) is not found index token!"
                 return $X_RET_ENUM_KEY_IS_NOTFOUND
@@ -1375,7 +1375,7 @@ _x_token_to_node_id_fast ()
     local _xtf_token _xtf_child _xtf_path='' _xtf_node=$X_ROOT_ID
 
     local -a w__x_token_to_node_id_fast__tokens=()
-    _split_tokens_fast w__x_token_to_node_id_fast__tokens \
+    _x_split_tokens_fast w__x_token_to_node_id_fast__tokens \
                        "$2" || return $?
 
     for _xtf_token in "${w__x_token_to_node_id_fast__tokens[@]}" ; do
@@ -1426,7 +1426,7 @@ x_delete ()
     x_key_is_invalid "$tr_full_key" || return $?
     
     local -a w_x_delete__tr_tokens=()
-    _split_tokens w_x_delete__tr_tokens "$tr_full_key" || return $?
+    _x_split_tokens w_x_delete__tr_tokens "$tr_full_key" || return $?
 
     # 2. Path search: go all the way from root to the node to be deleted
     local tr_node=$X_ROOT_ID
@@ -1435,7 +1435,7 @@ x_delete ()
 
     local tr_token tr_child_id tr_index
     for tr_token in "${w_x_delete__tr_tokens[@]}"; do
-        tr_resolve_index_token "$1" "$tr_token" "$tr_node" 1 || {
+        _x_resolve_index_token "$1" "$tr_token" "$tr_node" 1 || {
             local tr_resolve_rc=$?
             (( tr_resolve_rc == X_RET_ENUM_KEY_OUT_OF_INDEX )) && \
                 return $X_RET_ENUM_OK

@@ -163,7 +163,7 @@ token 分隔符是 $X = $'\034'
 物理 key 必须非空、不以 X 开头、不含 XX、以 X 结尾
 ```
 
-`_split_tokens` 的局部槽位预算：
+`_x_split_tokens` 的局部槽位预算：
 
 ```text
 w_tokens token ext_pat extglob ret - IFS

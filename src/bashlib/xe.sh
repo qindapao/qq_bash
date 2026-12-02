@@ -51,7 +51,7 @@ x_graft ()
 
             if ((tr_graft_is_first_insert)) ; then
                 tr_graft_is_first_insert=0
-                _tokens_insert_to_overwrite "$tr_graft_prefix" ; tr_graft_prefix=$REPLY
+                _x_tokens_insert_to_overwrite "$tr_graft_prefix" ; tr_graft_prefix=$REPLY
                 local -A w_x_graft__ninfo=()
                 _x_token_to_node_id w_x_graft__ninfo \
                                     "$tr_target_name" "$tr_graft_prefix" || return $?
@@ -326,7 +326,7 @@ x_id_rebuild ()
         local -a w__x_id_rebuild_key__tokens=()
 
         if [[ -n "$old_key" ]] ; then
-            _split_tokens w__x_id_rebuild_key__tokens "$old_key" || return $?
+            _x_split_tokens w__x_id_rebuild_key__tokens "$old_key" || return $?
         fi
 
         for tk in "${w__x_id_rebuild_key__tokens[@]}" ; do

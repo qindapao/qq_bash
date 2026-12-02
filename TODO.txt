@@ -25,7 +25,7 @@
         - 真实换行不适合作为单行表单默认值。
 
     [P2] x / xo 基础库
-        - 保持 _split_tokens 的 8 个 local 槽位预算。
+        - 保持 _x_split_tokens 的 8 个 local 槽位预算。
         - 保持 local - 的选项局部化，不要拆成 local IFS。
         - 不为微优化破坏可读性；有明确热点再动。
         - 新增 API 必须写清输入契约、返回码、复杂度和副作用。
@@ -166,7 +166,7 @@ Bash 5.4 发布后验证（观察项，不排期）
       风险：API/调用点变更，需要逐个确认调用方不依赖 REPLY。
     * [x2] _x_token_to_node_id 完整版的通用提速：
       - 增加“调用方已校验”标志，跳过 x_key_is_invalid（~0.1ms）；
-      - 字典 token 内联快速分支，减少 tr_resolve_index_token 调用；
+      - 字典 token 内联快速分支，减少 _x_resolve_index_token 调用；
       - 只取 2 个字段的调用方改走轻量返回（不建 assoc、不做 @K）。
       风险：x_dump/x_graft 依赖完整字段，必须保留完整入口。
     * [x3] tr_tmp_node_ids_map -> 开始时记录 max_index，用
@@ -177,7 +177,7 @@ Bash 5.4 发布后验证（观察项，不排期）
     * [x5] x_insert_dict 目前不返回 REPLY；它已经知道最终 node/物理路径，
       返回两个值几乎免费。可让“只建字典树且需要 node_id”的调用方避开
       x_insert 的完整校验（不改变 x_insert 的语义）。
-    * [x6] _split_tokens/_split_tokens_fast 的 @Q 往返：目前 token 先转 @Q
+    * [x6] _x_split_tokens/_x_split_tokens_fast 的 @Q 往返：目前 token 先转 @Q
       字符串、再由调用方用 `local -a "x=($str)"` 解析回来；可探索直接回数组，
       但会牵动 CR/MSYS2 约定，先保留现状。
 

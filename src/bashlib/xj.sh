@@ -149,7 +149,7 @@ x_to_json_slow ()
         local node_kind=$1
         local index_full_key=$3 value=$4
         local -a w_x_to_json_slow_cb__tokens=()
-        _split_tokens w_x_to_json_slow_cb__tokens "$index_full_key" || return $?
+        _x_split_tokens w_x_to_json_slow_cb__tokens "$index_full_key" || return $?
         local -a bjson_params=()
         local token
         local write_jstr_param='-f'
@@ -227,7 +227,7 @@ x_to_json ()
         local node_kind=$1
         local index_full_key=$3 value=$4
         local w_x_to_json_cb__tokens=()
-        _split_tokens w_x_to_json_cb__tokens "$index_full_key" || return $?
+        _x_split_tokens w_x_to_json_cb__tokens "$index_full_key" || return $?
         local -a bjson_params=()
         local token
 
