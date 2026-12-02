@@ -25,6 +25,8 @@ declare -gA _BASHLIB_IMPORTED
 declare -gA XO_DATA_CLASS_POOL=()
 declare -gi XO_DATA_CLASS_IDX=0
 
+#-------------------------------------------------------------------------------
+
 # Create one dataclass. $1=ARR|ASSOC|DTREE|ATREE
 # @out REPLY=handle
 xo_data_born ()
@@ -66,11 +68,15 @@ xo_data_born ()
     return 0
 }
 
+#-------------------------------------------------------------------------------
+
 # Four explicit born entry points.
 xo_data_born_arr   () { xo_data_born ARR ; }
 xo_data_born_assoc () { xo_data_born ASSOC ; }
 xo_data_born_dtree () { xo_data_born DTREE ; }
 xo_data_born_atree () { xo_data_born ATREE ; }
+
+#-------------------------------------------------------------------------------
 
 # Destroy one dataclass. $1=handle
 xo_data_bury ()
@@ -85,11 +91,15 @@ xo_data_bury ()
     return 0
 }
 
+#-------------------------------------------------------------------------------
+
 # Return 0 if handle is live, 1 otherwise.
 xo_data_is_live ()
 {
     [[ -n "${XO_DATA_CLASS_POOL[$1]+_}" ]]
 }
+
+#-------------------------------------------------------------------------------
 
 # @out REPLY=ARR|ASSOC|DTREE|ATREE; return 1 if not live.
 xo_data_type ()
@@ -98,6 +108,8 @@ xo_data_type ()
     [[ -n "$REPLY" ]]
 }
 
+#-------------------------------------------------------------------------------
+
 # Remove every live dataclass. Intended for tests / shutdown, not hot paths.
 xo_data_clear ()
 {
@@ -105,5 +117,7 @@ xo_data_clear ()
     XO_DATA_CLASS_POOL=()
     return 0
 }
+
+#-------------------------------------------------------------------------------
 
 return 0

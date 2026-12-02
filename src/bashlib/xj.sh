@@ -39,10 +39,14 @@ _xj_capture_stdout ()
     fi
 }
 
+#-------------------------------------------------------------------------------
+
 _xj_gobolt_escape_key ()
 {
     printf '%s' "$1" | gobolt json -m e -k stdin
 }
+
+#-------------------------------------------------------------------------------
 
 _xj_gobolt_write_slow ()
 {
@@ -52,6 +56,8 @@ _xj_gobolt_write_slow ()
         -P -- "$@"
 }
 
+#-------------------------------------------------------------------------------
+
 _xj_gobolt_read_trie ()
 {
     local jstr=$1
@@ -60,10 +66,14 @@ _xj_gobolt_read_trie ()
         -x "$X" -P -- "$@"
 }
 
+#-------------------------------------------------------------------------------
+
 _xj_gobolt_write_fast ()
 {
     printf '' | gobolt json -m w -k stdin -s '' -M -- "$@"
 }
+
+#-------------------------------------------------------------------------------
 
 # $1: The value of the string that needs to be converted
 # $2: Variable name saved after conversion

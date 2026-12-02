@@ -923,4 +923,6 @@ _x_flat_insert ()
 x_push_flat () { _x_flat_insert "$1" "$2" push "$3" "${4:-}" ; }
 x_unshift_flat () { _x_flat_insert "$1" "$2" unshift "$3" "${4:-}" ; }
 
+#-------------------------------------------------------------------------------
+
 return 0
