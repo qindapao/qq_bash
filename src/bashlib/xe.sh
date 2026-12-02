@@ -41,7 +41,7 @@ x_graft ()
         local tr_prefix=$tr_graft_prefix
 
         case "$1" in
-        $X_NODE_KIND_LEAF|$X_NODE_KIND_LEAF_NULL|$X_NODE_KIND_OBJ_EMPTY|$X_NODE_KIND_ARR_EMPTY)
+        "$X_NODE_KIND_LEAF"|"$X_NODE_KIND_LEAF_NULL"|"$X_NODE_KIND_OBJ_EMPTY"|"$X_NODE_KIND_ARR_EMPTY")
 
             x_insert "$tr_target_name" \
                         "$tr_prefix$3" \
@@ -103,8 +103,8 @@ x_push_leaf_fast ()
         tr_children+=("$tr_token")
         ((tr_t[max_index]++))
         case "$tr_leaf" in
-        $X_VALUE_NULL_OBJ) tr_t[$tr_child_id.t]=$X_TYPE_OBJ ;;
-        $X_VALUE_NULL_ARR) tr_t[$tr_child_id.t]=$X_TYPE_ARR ;;
+        "$X_VALUE_NULL_OBJ") tr_t[$tr_child_id.t]=$X_TYPE_OBJ ;;
+        "$X_VALUE_NULL_ARR") tr_t[$tr_child_id.t]=$X_TYPE_ARR ;;
         *)
             tr_t[$tr_child_id.k]=$tr_prefix$tr_token$X
             tr_t[$tr_prefix$tr_token$X]=$tr_leaf
@@ -272,7 +272,7 @@ x_get_tree ()
 x_layer_child_is_flat ()
 {
     case "$1" in
-    $X_NODE_KIND_OBJ_EMPTY|$X_NODE_KIND_ARR_EMPTY|$X_NODE_KIND_LEAF_NULL|$X_NODE_KIND_LEAF)
+    "$X_NODE_KIND_OBJ_EMPTY"|"$X_NODE_KIND_ARR_EMPTY"|"$X_NODE_KIND_LEAF_NULL"|"$X_NODE_KIND_LEAF")
         return 0
         ;;
     esac
@@ -362,9 +362,9 @@ x_id_rebuild ()
 
         # write type tag
         case "$type" in
-        $X_NODE_KIND_OBJ|$X_NODE_KIND_OBJ_EMPTY)
+        "$X_NODE_KIND_OBJ"|"$X_NODE_KIND_OBJ_EMPTY")
             tr_w_new[$new_id.t]=$X_TYPE_OBJ   ;;
-        $X_NODE_KIND_ARR|$X_NODE_KIND_ARR_EMPTY)
+        "$X_NODE_KIND_ARR"|"$X_NODE_KIND_ARR_EMPTY")
             tr_w_new[$new_id.t]=$X_TYPE_ARR   ;;
         # Other leaf keys need to write values
         *)  tr_w_new[$new_id.k]="$new_full_key"
@@ -487,7 +487,7 @@ _x_array_next_key ()
     tr_node_info_ret=$?
 
     case "$tr_node_info_ret" in
-    $X_RET_ENUM_KEY_IS_NOTFOUND)
+    "$X_RET_ENUM_KEY_IS_NOTFOUND")
         case "$tr_mode" in
         push)   REPLY="$tr_up_key[0]$X" ;;
         unshift)
@@ -496,7 +496,7 @@ _x_array_next_key ()
                 return $tr_node_info_ret ;;
         esac
         ;;
-    $X_RET_ENUM_OK)
+    "$X_RET_ENUM_OK")
         # Get the up node type
         if  [[ "${w__x_array_next_key__ninfo[type]}" == "$X_TYPE_ARR" ]] ||
             [[ "${w__x_array_next_key__ninfo[value]}" == "$X_VALUE_NULL" ]] ; then
@@ -714,7 +714,7 @@ x_layer_get_flat ()
 
     # Object or array to determine whether the child has children (non-flat)
     case "${tr_t[$tr_node_id.t]}" in
-    $X_TYPE_ARR)
+    "$X_TYPE_ARR")
         [[ "$tr_expect" == 'arr' ]] || {
             die ERR "node id:${tr_node_id} flat type not match."
             return $X_FLAT_IS_NOT_MATCH
@@ -735,7 +735,7 @@ x_layer_get_flat ()
             done <<< "$tr_iter_str"
         fi
         ;;
-    $X_TYPE_OBJ)
+    "$X_TYPE_OBJ")
         [[ "$tr_expect" == 'obj' ]] || {
             die ERR "node id:${tr_node_id} flat type not match."
             return $X_FLAT_IS_NOT_MATCH

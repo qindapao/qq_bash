@@ -1712,8 +1712,8 @@ x_iter ()
 
             # Empty objects and empty arrays return simulated values
             case "$tr_type" in
-            $X_NODE_KIND_OBJ_EMPTY)    tr_value_p="$X_VALUE_NULL_OBJ" ;;
-            $X_NODE_KIND_ARR_EMPTY)    tr_value_p="$X_VALUE_NULL_ARR" ;;
+            "$X_NODE_KIND_OBJ_EMPTY")    tr_value_p="$X_VALUE_NULL_OBJ" ;;
+            "$X_NODE_KIND_ARR_EMPTY")    tr_value_p="$X_VALUE_NULL_ARR" ;;
             esac
             tr_value_p=${tr_value_p@Q}
         else
@@ -1798,9 +1798,9 @@ x_walk ()
             # There are special cases here. Empty arrays and empty
             # objects also return simulated values.
             case "$tr_node_kind" in
-            $X_NODE_KIND_OBJ_EMPTY)
+            "$X_NODE_KIND_OBJ_EMPTY")
                 tr_value="$X_VALUE_NULL_OBJ"   ;;
-            $X_NODE_KIND_ARR_EMPTY)
+            "$X_NODE_KIND_ARR_EMPTY")
                 tr_value="$X_VALUE_NULL_ARR"   ;;
             esac
 
@@ -1819,7 +1819,7 @@ x_walk ()
                                 "$tr_node_id" || return $?
 
             case "$tr_node_kind" in
-            $X_NODE_KIND_OBJ|$X_NODE_KIND_ARR)
+            "$X_NODE_KIND_OBJ"|"$X_NODE_KIND_ARR")
                 tr_stack+=("$tr_physical_full_key" "$tr_index_full_key" "$tr_child_id")
                 ;;
             esac
@@ -2220,10 +2220,10 @@ x_rebuild_from_dump ()
     # 一律当成空容器；不匹配时继续走正常解析。
     if ((${#tr_dump_list[@]}==2)) ; then
         case "${tr_dump_list[1]}" in
-        *${X_VALUE_NULL_OBJ})
+        *"${X_VALUE_NULL_OBJ}")
             x_init "$1" "$X_TYPE_OBJ" ; return ${X_RET_ENUM_OK}
         ;;
-        *${X_VALUE_NULL_ARR})
+        *"${X_VALUE_NULL_ARR}")
             x_init "$1" "$X_TYPE_ARR" ; return ${X_RET_ENUM_OK}
         ;;
         esac

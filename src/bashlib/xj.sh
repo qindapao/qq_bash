@@ -148,8 +148,8 @@ x_to_json_slow ()
     [[ -z "${tr_t[$X_ROOT_ID.s]}" ]] && {
         rm -f -- "$tr_temp_file"
         case "${tr_t[$X_ROOT_ID.t]}" in
-        $X_TYPE_OBJ)   REPLY='{}' ; return $X_RET_ENUM_OK ;;
-        $X_TYPE_ARR)   REPLY='[]' ; return $X_RET_ENUM_OK ;;
+        "$X_TYPE_OBJ")   REPLY='{}' ; return $X_RET_ENUM_OK ;;
+        "$X_TYPE_ARR")   REPLY='[]' ; return $X_RET_ENUM_OK ;;
         *)  return $X_RET_ENUM_TREE_NOT_HAVE_ROOT  ;;
         esac
     }
@@ -165,18 +165,18 @@ x_to_json_slow ()
         local write_jstr_param='-f'
 
         case "$node_kind" in
-        $X_NODE_KIND_LEAF)
+        "$X_NODE_KIND_LEAF")
             case "$value" in
-            $X_VALUE_TRUE) value='true'   ;;
-            $X_VALUE_FALSE) value='false' ;;
+            "$X_VALUE_TRUE") value='true'   ;;
+            "$X_VALUE_FALSE") value='false' ;;
             # 默认是正常浮点，不拦截；去掉尾部 $X 后直接写入
             *"$X")  value=${value%"$X"}    ;;
             *) write_jstr_param='-o'       ;;
             esac
             ;;
-        $X_NODE_KIND_LEAF_NULL) value='null' ;;
-        $X_NODE_KIND_ARR_EMPTY) value='[]'   ;;
-        $X_NODE_KIND_OBJ_EMPTY) value='{}'   ;;
+        "$X_NODE_KIND_LEAF_NULL") value='null' ;;
+        "$X_NODE_KIND_ARR_EMPTY") value='[]'   ;;
+        "$X_NODE_KIND_OBJ_EMPTY") value='{}'   ;;
         *)  return $X_RET_ENUM_OK            ;;
         esac
 
@@ -226,8 +226,8 @@ x_to_json ()
 
     [[ -z "${tr_t[$X_ROOT_ID.s]}" ]] && {
         case "${tr_t[$X_ROOT_ID.t]}" in
-        $X_TYPE_OBJ)   REPLY='{}' ; return $X_RET_ENUM_OK ;;
-        $X_TYPE_ARR)   REPLY='[]' ; return $X_RET_ENUM_OK ;;
+        "$X_TYPE_OBJ")   REPLY='{}' ; return $X_RET_ENUM_OK ;;
+        "$X_TYPE_ARR")   REPLY='[]' ; return $X_RET_ENUM_OK ;;
         *)  return $X_RET_ENUM_TREE_NOT_HAVE_ROOT  ;;
         esac
     }
@@ -242,17 +242,17 @@ x_to_json ()
         local token
 
         case "$node_kind" in
-        $X_NODE_KIND_LEAF)
+        "$X_NODE_KIND_LEAF")
             case "$value" in
-            $X_VALUE_TRUE)     value='j:true'        ;;
-            $X_VALUE_FALSE)    value='j:false'       ;;
+            "$X_VALUE_TRUE")     value='j:true'        ;;
+            "$X_VALUE_FALSE")    value='j:false'       ;;
             *"$X")              value=j:${value%"$X"} ;;
             *)                  value=s:${value}      ;;
             esac
             ;;
-        $X_NODE_KIND_LEAF_NULL) value='j:null' ;;
-        $X_NODE_KIND_ARR_EMPTY) value='j:[]'   ;;
-        $X_NODE_KIND_OBJ_EMPTY) value='j:{}'   ;;
+        "$X_NODE_KIND_LEAF_NULL") value='j:null' ;;
+        "$X_NODE_KIND_ARR_EMPTY") value='j:[]'   ;;
+        "$X_NODE_KIND_OBJ_EMPTY") value='j:{}'   ;;
         *)  return $X_RET_ENUM_OK            ;;
         esac
 
@@ -341,11 +341,11 @@ x_from_json ()
     tr_json_ret=$?
     tr_assoc=$REPLY
     case "$tr_json_ret" in
-    $X_GOBOLT_JSONTYPEARRAY|$X_GOBOLT_JSONTYPEOBJECT)
+    "$X_GOBOLT_JSONTYPEARRAY"|"$X_GOBOLT_JSONTYPEOBJECT")
         local -A "tr_assoc=($tr_assoc)" ;;&
-    $X_GOBOLT_JSONTYPEARRAY)
+    "$X_GOBOLT_JSONTYPEARRAY")
         x_init "$1" "$X_TYPE_ARR" ;;
-    $X_GOBOLT_JSONTYPEOBJECT)
+    "$X_GOBOLT_JSONTYPEOBJECT")
         x_init "$1" "$X_TYPE_OBJ" ;;
     *)
         die ERR "bjson key:${tr_bjson_keys[*]} type is known."
