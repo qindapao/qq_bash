@@ -2358,5 +2358,148 @@ x_rebuild_from_dump ()
 
 #-------------------------------------------------------------------------------
 
+# 获取叶节点的值。
+# @in  $1=树名  $2=物理全 key
+# @out REPLY=叶值
+# @ret 0=OK  6=X_RET_ENUM_KEY_IS_NOT_LEAF  7=X_RET_ENUM_KEY_IS_NULL
+#      3=X_RET_ENUM_KEY_IS_NOTFOUND
+x_get_leaf ()
+{
+    REPLY=
+    # local - ; set +x
+    local -n tr_t=$1
+    local tr_full_key=$2
+
+    [[ -z "$tr_full_key" ]] && {
+        die ERR "key is null."
+        return $X_RET_ENUM_KEY_IS_NULL
+    }
+    local -A w_x_get_leaf__ninfo=()
+    _x_token_to_node_id w_x_get_leaf__ninfo "$1" "$tr_full_key" || return $?
+    local tr_physical_full_key=${w_x_get_leaf__ninfo[physical_full_key]}
+    if [[ ${tr_t["$tr_physical_full_key"]+_} ]] ; then
+        REPLY=${tr_t["$tr_physical_full_key"]}
+        return $X_RET_ENUM_OK
+    else
+        die ERR "full key:${tr_full_key@Q} physical full key:${tr_physical_full_key@Q} not found leaf!"
+        return $X_RET_ENUM_KEY_IS_NOT_LEAF
+    fi
+}
+
+#-------------------------------------------------------------------------------
+
+# 获取子树（返回一棵新树）。空 key 返回整棵树。
+# 不压缩 node_id；子树直接沿用原树的 max_index，输出允许稀疏。
+# @in  $1=输出关联数组名（调用方先声明 local -A）
+#      $2=树名  $3=物理全 key（空=整棵树）
+#      $4=起始 node_id（可选）  $5=物理全 key（可选）
+# @out $1=新树（关联数组 KV 格式）
+# @ret 0=OK  2=X_RET_ENUM_KEY_IS_LEAF  3=KEY_IS_NOTFOUND  4=KEY_IS_INVALID
+x_get_tree ()
+{
+    # local - ; set +x
+    local -n tr_w_tree=$1 ; tr_w_tree=()
+    local tr_t_name=$2
+    local -n tr_t=$2
+    local tr_full_key=$3
+    local tr_node=$4
+    local tr_real_full_key=$5
+    local tr_k
+
+    if [[ -n "$tr_node" && -n "$tr_real_full_key" ]] ; then
+        # 2. Determine whether tr_full_key is legal
+        x_key_is_invalid "$tr_full_key" || return $?
+    else
+        # 1. If tr_full_key is empty, return the entire tree directly
+        [[ -z "$tr_full_key" ]] && {
+            for tr_k in "${!tr_t[@]}" ; do
+                tr_w_tree[$tr_k]=${tr_t[$tr_k]}
+            done
+            return ${X_RET_ENUM_OK}
+        }
+
+        # 2. Determine whether tr_full_key is legal
+        x_key_is_invalid "$tr_full_key" || return $?
+
+        # 4. Find the node ID corresponding to tr_full_key
+        local -A w_x_get_tree__ninfo=()
+        _x_token_to_node_id w_x_get_tree__ninfo \
+                            "$tr_t_name" "$tr_full_key" || return $?
+        tr_node=${w_x_get_tree__ninfo[node_id]}
+        tr_real_full_key=${w_x_get_tree__ninfo[physical_full_key]}
+    fi
+
+    [[ ${tr_t[$tr_real_full_key]+_} ]] && {
+        die ERR "key:${tr_real_full_key@Q} is leaf!"
+        return ${X_RET_ENUM_KEY_IS_LEAF}
+    }
+
+    # 5. Get the children of the node (the first-level node of the subtree)
+    local -a "tr_root_children=(${tr_t[$tr_node.s]})"
+
+    # 6. Create a new tree
+    x_init "$1" "${tr_t[$tr_node.t]}"
+    # 不重排节点 ID，直接沿用原树 max_index。
+    # 输出可能稀疏，但后续插入仍不会和已有节点 ID 冲突。
+    tr_w_tree[max_index]=${tr_t[max_index]}
+
+    # If the subtree root is empty, it is returned directly.
+    ((${#tr_root_children[@]})) || return $X_RET_ENUM_OK
+
+    # 7. The children of the new tree are reset to the current tr_root_children
+    tr_w_tree[$X_ROOT_ID.s]=${tr_root_children[*]@Q}
+
+    # 8. Mount all root children
+    local tr_tk tr_cid tr_cur tr_key tr_new_key tr_s tr_tp
+    local -a tr_stack=()
+    for tr_tk in "${tr_root_children[@]}" ; do
+        if [[ "$tr_tk" == '<'*'>' ]] ; then
+            tr_cid=${tr_tk:1:-1}
+        else
+            tr_cid=${tr_t[$tr_node.c.$tr_tk]}
+            tr_w_tree["$X_ROOT_ID.c.$tr_tk"]="$tr_cid"
+        fi
+        tr_stack+=("$tr_cid")
+    done
+
+    # 9. DFS copy child node
+    while ((${#tr_stack[@]})) ; do
+        tr_cur=${tr_stack[-1]}
+        unset -v 'tr_stack[-1]'
+
+        # tr_w_tree[$tr_cur]=1
+        tr_s=${tr_t[$tr_cur.s]}
+        [[ -n "$tr_s" ]] && tr_w_tree[$tr_cur.s]=$tr_s
+        tr_tp=${tr_t[$tr_cur.t]}
+        [[ -n "$tr_tp" ]] && tr_w_tree[$tr_cur.t]=$tr_tp
+
+        # The key here cannot be copied directly from the old tree, and
+        # the prefix needs to be cut off.
+        tr_key=${tr_t["$tr_cur.k"]}
+
+        if [[ -n "$tr_key" ]] ; then
+            tr_new_key=${tr_key#"$tr_real_full_key"}
+            tr_w_tree[$tr_cur.k]=$tr_new_key
+            tr_w_tree["$tr_new_key"]=${tr_t["$tr_key"]}
+        fi
+
+        local -a "tr_children=($tr_s)"
+
+        for tr_tk in "${tr_children[@]}" ; do
+            if [[ "$tr_tk" == '<'*'>' ]] ; then
+                tr_cid="${tr_tk:1:-1}"
+            else
+                tr_cid="${tr_t["$tr_cur.c.$tr_tk"]}"
+                tr_w_tree["$tr_cur.c.$tr_tk"]="$tr_cid"
+            fi
+            tr_stack+=("$tr_cid")
+        done
+    done
+
+    return ${X_RET_ENUM_OK}
+}
+
+#-------------------------------------------------------------------------------
+
 return 0
 
