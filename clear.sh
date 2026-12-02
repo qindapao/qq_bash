@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 # clear.sh — 清理构建产物 + 本地临时数据（不动源码、不动 .git、不动 .bench）
 #
+# 用法：
+#   ./clear.sh             正常清理
+#   ./clear.sh --fix-eol   只把 tracked 文件的 CRLF 转成 LF，然后退出
+#
 # 清理范围：
 #   * build.sh 生成的所有 .sh（等价于 ./build.sh -d）
 #   * 游戏存档 .strafe_save（测试/试玩产生）
@@ -10,6 +14,54 @@
 set -u
 
 cd "$(dirname "$0")" || exit 1
+
+fix_eol=0
+case "${1:-}" in
+    '') ;;
+    --fix-eol|-e) fix_eol=1 ;;
+    -h|--help)
+        printf 'usage: %s [--fix-eol]\n' "$0"
+        exit 0
+        ;;
+    *)
+        printf 'unknown option: %s\n' "$1" >&2
+        exit 2
+        ;;
+esac
+
+echo '== 换行检查 =='
+if command -v git >/dev/null 2>&1 &&
+   git rev-parse --is-inside-work-tree >/dev/null 2>&1 ; then
+    if ((fix_eol)) ; then
+        _fixed=0
+        while IFS= read -r -d '' _rec ; do
+            _meta=${_rec%%$'\t'*}
+            _path=${_rec#*$'\t'}
+            [[ "$_meta" == *'w/crlf'* ]] || continue
+            printf 'convert: %s\n' "$_path"
+            sed -i 's/\r$//' -- "$_path" || exit 1
+            _fixed=$((_fixed + 1))
+        done < <(git ls-files --eol -z)
+
+        if ((_fixed)) ; then
+            printf 'converted %d file(s) to LF\n' "$_fixed"
+        else
+            echo 'ok: tracked files use LF'
+        fi
+        exit 0
+    fi
+
+    _crlf_lines=$(git ls-files --eol | grep -F 'w/crlf')
+    if [[ -n "$_crlf_lines" ]] ; then
+        printf 'WARN: CRLF detected in tracked files:\n%s\n' "$_crlf_lines" >&2
+        printf 'run: %s --fix-eol\n' "$0" >&2
+    else
+        echo 'ok: tracked files use LF'
+    fi
+else
+    echo 'skip: not a git worktree'
+    ((fix_eol)) && exit 1
+fi
 
 echo '== 构建产物 =='
 ./build.sh -d || exit 1
