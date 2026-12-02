@@ -165,7 +165,7 @@ Bash 5.4 发布后验证（观察项，不排期）
       预估 0.96ms -> ~0.2ms（接近 x_insert_dict 的 0.19ms）。
       风险：API/调用点变更，需要逐个确认调用方不依赖 REPLY。
     * [x2] _x_token_to_node_id 完整版的通用提速：
-      - 增加“调用方已校验”标志，跳过 x_key_is_invalid（~0.1ms）；
+      - 增加“调用方已校验”标志，跳过 x_key_is_valid（~0.1ms）；
       - 字典 token 内联快速分支，减少 _x_resolve_index_token 调用；
       - 只取 2 个字段的调用方改走轻量返回（不建 assoc、不做 @K）。
       风险：x_dump/x_graft 依赖完整字段，必须保留完整入口。

@@ -135,7 +135,7 @@ x_init ()
 # 校验物理键格式：非空、不以 $X 开头、不含连续的 $X、必须含 $X。
 # @in  $1=物理键字符串
 # @ret 0=OK  7=X_RET_ENUM_KEY_IS_NULL
-x_key_is_invalid ()
+x_key_is_valid ()
 {
     case "$1" in
     "$X"*|*"$X$X"*)
@@ -204,7 +204,7 @@ x_get_tree ()
 
     if [[ -n "$tr_node" && -n "$tr_real_full_key" ]] ; then
         # 2. Determine whether tr_full_key is legal
-        x_key_is_invalid "$tr_full_key" || return $?
+        x_key_is_valid "$tr_full_key" || return $?
     else
         # 1. If tr_full_key is empty, return the entire tree directly
         [[ -z "$tr_full_key" ]] && {
@@ -215,7 +215,7 @@ x_get_tree ()
         }
 
         # 2. Determine whether tr_full_key is legal
-        x_key_is_invalid "$tr_full_key" || return $?
+        x_key_is_valid "$tr_full_key" || return $?
 
         # 4. Find the node ID corresponding to tr_full_key
         local -A w_x_get_tree__ninfo=()
@@ -398,7 +398,7 @@ x_iter ()
 
     [[ -z "$tr_node_id" ]] && {
         [[ -n "$tr_prefix" ]] && {
-            x_key_is_invalid "$tr_prefix" || return $?
+            x_key_is_valid "$tr_prefix" || return $?
         }
         local -A w_x_iter__ninfo=()
         _x_token_to_node_id w_x_iter__ninfo \
@@ -678,7 +678,7 @@ x_insert ()
     # local tr_full_key=$2
     local -i tr_array_index=-1 tr_has_id_key_list=0
 
-    x_key_is_invalid "$2" || return $?
+    x_key_is_valid "$2" || return $?
 
     # local tr_value=$3
     # local tr_start_node_id=${4:-"$X_ROOT_ID"}
@@ -690,7 +690,7 @@ x_insert ()
     fi
 
     if [[ -n "$tr_path_key" ]] ; then
-        x_key_is_invalid "$tr_path_key" || return $?
+        x_key_is_valid "$tr_path_key" || return $?
 
         [[ "$tr_path_key" == *"]$X"* || "$tr_path_key" == *")$X"* ]] && {
             die ERR "path key:${tr_path_key@Q} is not physical key."
@@ -1289,7 +1289,7 @@ x_insert_token_dict ()
             # 空前缀 → 根节点
             tr_node=$X_ROOT_ID
         else
-            x_key_is_invalid "$3" || return $?
+            x_key_is_valid "$3" || return $?
 
             local node tk cid
             local -a w_x_insert_token_dict__tks=()
@@ -1383,7 +1383,7 @@ x_delete ()
         return ${X_RET_ENUM_OK}
     }
 
-    x_key_is_invalid "$tr_full_key" || return $?
+    x_key_is_valid "$tr_full_key" || return $?
     
     local -a w_x_delete__tr_tokens=()
     _x_split_tokens w_x_delete__tr_tokens "$tr_full_key" || return $?
@@ -2180,7 +2180,7 @@ _x_token_to_node_id ()
         return ${X_RET_ENUM_OK}
     }
 
-    x_key_is_invalid "$3" || return $?
+    x_key_is_valid "$3" || return $?
 
     local -a w__x_token_to_node_id__tr_tokens=()
     _x_split_tokens w__x_token_to_node_id__tr_tokens \

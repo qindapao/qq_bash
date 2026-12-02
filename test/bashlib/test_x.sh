@@ -899,7 +899,7 @@ test_case16 ()
     x_to_json t1 ; t1_json=$REPLY
 
     local t1_json_slow
-    x_to_json_slow t1 ; t1_json_slow=$REPLY
+    _x_to_json_slow t1 ; t1_json_slow=$REPLY
 
     # cat -A <(printf '%s' "$t1_json_slow")
     # cat -A <(printf '%s' "$t1_json")

@@ -211,7 +211,7 @@ x_layer_get_flat ()
 
     if [[ -z "$tr_node_id" ]] ; then
         [[ -n "$tr_full_key" ]] && {
-            x_key_is_invalid "$tr_full_key" || return $?
+            x_key_is_valid "$tr_full_key" || return $?
         }
         local -A w_x_layer_get_flat__ninfo=()
         _x_token_to_node_id w_x_layer_get_flat__ninfo \
