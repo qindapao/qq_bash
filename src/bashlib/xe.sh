@@ -75,7 +75,7 @@ x_graft ()
 # @in  $1=树名  $2=数组节点 ID 或空  $3=物理前缀
 #      $4=输出数组名（可空；空=不收集）  $5..=叶值列表
 # @out $4=新叶 "node_id physical_key" 列表（$4 非空时）
-# @ret 0=OK
+# @ret 0=OK  其他=透传 _x_token_to_node_id
 x_push_leaf_fast ()
 {
     local -n tr_t=$1
@@ -344,7 +344,7 @@ x_shift_to_flat_assoc ()
 # @in  $1=树名  $2=目标物理全 key  $3=扁平数组名
 #      $4=输出数组名（可空；空=不收集）
 # @out $4=插入节点 "node_id physical_key"（$4 非空时）
-# @ret 0=OK
+# @ret 0=OK  其他=透传 x_qinserts
 x_flat_to_tree ()
 {
     # local - ; set +x

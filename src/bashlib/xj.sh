@@ -183,7 +183,7 @@ x_from_json ()
 # 探测系统命令行参数限制，用于 x_to_json 决定是否降级。
 # @in  $1=输出关联数组名（调用方先声明 local -A）  $2=参数数量（默认 0）
 # @out $1=关联数组 KV：MAX_ARG_STRLEN AVAILABLE
-# @ret 0
+# @ret 0=OK  其他=透传 _x_capture_stdout
 x_get_arg_limits ()
 {
     REPLY=
