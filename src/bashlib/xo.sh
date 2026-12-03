@@ -421,8 +421,10 @@ declare -gA XO_RESET_FIELDS=() XO_RESET_DEF=() XO_RESET_READY=()
 # 分派表：
 #           记录对象方法的最终映射
 #           "OBJ_x|method" => "M_Mixin_method"
+#           记录同名方法的所有观察者，按加入顺序
+#           "OBJ_x||method" => "M_A_method M_B_method"
 #           记录对象持有的 Mixin 方法
-#           "OBJ_x"        => method_1 method_2
+#           "OBJ_x"         => method_1 method_2
 declare -gA XO_OBJ_METHOD=()
 # 当前持有动态能力的对象集合；xo_obj_bury/fire 靠它做「是否需要清理路由」的廉价门控。
 # 纯钩子型 Mixin 没有公共方法，不能靠 XO_OBJ_METHOD[$obj] 判断。
@@ -1428,7 +1430,7 @@ xo_obj_bury ()
 #   - xo_call / xo_obj_call 是**裸分发**，不查池：对死句柄会得到 bash 的
 #     "command not found: _move"。热路径上加了校验就是每对象每 tick 多一次查表，
 #     所以契约是"调用方先查 XO_OBJ_POOL"。xo_obj_call_all / xo_obj_mixin_list
-#     同理：它们也只读对象的 {OBJMIX}，不替调用方兜底。
+#     同理：它们只读对象自己的动态路由/名单，不替调用方兜底。
 #   - xo_obj_hire_n 中途失败会返回 1，REPLY 里是**已经返聘出来的部分**句柄。
 #   - 市场键用 '|' 分隔：类名是标识符，不含 '|'，所以不会歧义。
 # ==============================================================================
@@ -1803,10 +1805,7 @@ xo_debug_classes ()
 # 在 load_game 里按 {CLS} 重建，与 {CLS} 恒等。省掉「nameref 绑定 +
 # 一次关联数组取值 + 解绑」三件事，热路径每次调用少约 1/3 开销。
 # 不再依赖 local -n 的自动释放（bash 4.4+），无兼容性代价。
-xo_call ()
-{
-    "${XO_OBJ_POOL[$1]}_${2}" "$1" "${@:3}"
-}
+xo_call () { "${XO_OBJ_POOL[$1]}_${2}" "$1" "${@:3}" ; }
 
 #-------------------------------------------------------------------------------
 
@@ -1814,11 +1813,7 @@ xo_call ()
 # d = direct；只覆盖类方法和类级 Mixin，对象级 Mixin 仍用 xo_obj_call。
 # XO_METHOD_INHERITED 有记录 = 最终实现类/Mixin；无记录 = 当前类自己实现。
 # 与 xo_call 行为等价，不是幂等。
-xo_dcall ()
-{
-    local cls=${XO_OBJ_POOL[$1]}
-    "${XO_METHOD_INHERITED[${cls}_${2}]:-$cls}_$2" "$1" "${@:3}"
-}
+xo_dcall () { "${XO_METHOD_INHERITED[${XO_OBJ_POOL[$1]}_${2}]:-${XO_OBJ_POOL[$1]}}_$2" "$1" "${@:3}" ; }
 
 #-------------------------------------------------------------------------------
 
@@ -1907,7 +1902,7 @@ _xo_obj_mixin_drop_table ()
     # 不用 eval + 大括号扩展（那只适合静态字面量）。
     local -a drop_keys=()
     for k in ${XO_OBJ_METHOD[$obj]} ; do
-        drop_keys+=("XO_OBJ_METHOD[$obj|$k]")
+        drop_keys+=("XO_OBJ_METHOD[$obj|$k]" "XO_OBJ_METHOD[$obj||$k]")
     done
     if (( ${#drop_keys[@]} )) ; then
         unset -v "${drop_keys[@]}"
@@ -1991,9 +1986,14 @@ xo_obj_mixin_add ()
         fi
 
         for m in $methods ; do
-            # 先加的先赢：已被更早的 Mixin 占用的方法名保留原样
-            [[ -n "${XO_OBJ_METHOD["$obj|$m"]+_}" ]] && continue
+            # 观察者路由：同名方法的所有提供者都保留，按加入顺序排列，
+            # 供 xo_obj_call_all 直接遍历；覆盖路由仍然只保留先赢者。
+            if [[ -n "${XO_OBJ_METHOD["$obj|$m"]+_}" ]] ; then
+                XO_OBJ_METHOD["$obj||$m"]+="${XO_OBJ_METHOD[$obj||$m]:+ }${mixin}_${m}"
+                continue
+            fi
             XO_OBJ_METHOD["$obj|$m"]="${mixin}_${m}"
+            XO_OBJ_METHOD["$obj||$m"]+="${XO_OBJ_METHOD[$obj||$m]:+ }${mixin}_${m}"
             # 这里不需要判断是否重复,因为总是和 "$obj|$m" 配对
             XO_OBJ_METHOD[$obj]+=${XO_OBJ_METHOD[$obj]:+ }$m
         done
@@ -2053,7 +2053,7 @@ xo_obj_mixin_delete ()
 
     # 删掉一个方法时，按空格边界精确移除。
     # 两个空格在引号外，负责边界；"$m" 在引号内，避免方法名被当 pattern 展开。
-    local m pick k methods_d mlist
+    local m pick k methods_d mlist obs
     mlist=${XO_OBJ_METHOD[$obj]-}
     # 被删掉的 Mixin
     for d in "${drop[@]}" ; do
@@ -2081,6 +2081,19 @@ xo_obj_mixin_delete ()
                     mlist=${mlist# }        \
                     mlist=${mlist% }
                 fi
+            fi
+
+            # 观察者路由：删掉这个 Mixin 自己的实现，保留其它提供者
+            obs=${XO_OBJ_METHOD["$obj||$m"]-}
+            [[ -n "$obs" ]] || continue
+            obs=" $obs "
+            obs=${obs/ "${d}_${m}" / }
+            obs=${obs# }
+            obs=${obs% }
+            if [[ -n "$obs" ]] ; then
+                XO_OBJ_METHOD["$obj||$m"]=$obs
+            else
+                unset -v 'XO_OBJ_METHOD[$obj||$m]'
             fi
         done
     done
@@ -2130,9 +2143,9 @@ xo_obj_mixin_list ()
 #   不适用：钩子（初始化/每 tick 维护），因为后面的能力会被静默吞掉。
 #
 # ── xo_obj_call_all：钩子 / 观察者 ───────────────────────────────────────────
-#   分派：按 {OBJMIX} 列表顺序，逐个该 Mixin 自己的 M_<mixin>_<method>；
-#         某个 Mixin 没实现这个方法就跳过（不报错、不回落类方法）。
-#   语义：所有持有者都跑，顺序 = {OBJMIX} 顺序（所以能力的执行顺序是可预期的）。
+#   分派：XO_OBJ_METHOD["obj||method"] 是方法的提供者列表，按加入顺序排列；
+#         逐个直接调用 M_<mixin>_<method>，不回落类方法。
+#   语义：所有持有者都跑，顺序 = 提供者加入顺序（所以能力的执行顺序可预期）。
 #   适用：多个能力要各自维护自己的状态、每个都必须被调用到。
 #         例：Boss 增益系统的 buff_tick 钩子（周期无敌、发射导弹、推进回血窗口），
 #             每个能力都实现了它，用 xo_obj_call 会只跑第一个，
@@ -2142,9 +2155,10 @@ xo_obj_mixin_list ()
 #   注意：它不调用类方法。若类侧也要参与，类侧应自己调用 xo_obj_call_all。
 #
 # 共同约束：
-#   - 遍历的是 {OBJMIX} 名单本身，不依赖路由表；名单为空时是一次空循环（零成本路径）
+#   - 遍历的是 add/delete 维护的观察者路由表，不依赖 {OBJMIX} 本身；
+#     名单为空时是一次空循环（零成本路径）
 #   - 能力在自己的回调用 xo_obj_mixin_delete/xo_obj_mixin_add 改名单是安全的：
-#     本次遍历用的是名单快照（for 循环已展开），新增的能力下一轮才生效
+#     本次遍历用的是路由表快照（for 循环已展开），新增的能力下一轮才生效
 #   - 两者都不做字段注入、不改 {CLS}/{SUP}/{MIX}
 #   - 热路径（子弹移动等）继续用 xo_call，不要用这两个
 #-------------------------------------------------------------------------------
@@ -2152,24 +2166,17 @@ xo_obj_mixin_list ()
 #-------------------------------------------------------------------------------
 
 # 能力查询 / 覆盖语义：只跑一个（{OBJMIX} 里最先提供该方法的 Mixin），未命中回落类方法。
-xo_obj_call ()
-{
-    local f=${XO_OBJ_METHOD["$1|$2"]}
-    [[ -n "$f" ]] || f="${XO_OBJ_POOL[$1]}_${2}"
-    "$f" "$1" "${@:3}"
-}
+xo_obj_call () { "${XO_OBJ_METHOD[$1|$2]:-${XO_OBJ_POOL[$1]}_$2}" "$1" "${@:3}" ; }
 
 #-------------------------------------------------------------------------------
 
-# 钩子 / 观察者语义：按 {OBJMIX} 顺序，把每个持有者自己的实现都跑一次。
-# 没有实现该方法的 Mixin 直接跳过；不回落类方法。
+# 钩子 / 观察者语义：按注册顺序，把每个持有者自己的实现都跑一次。
+# 观察者路由在 add/delete 时维护，调用时不再遍历 {OBJMIX}，也不需要 nameref。
 xo_obj_call_all ()
 {
-    local -n _ao=$1
-    local method=$2 m fn
-    for m in ${_ao["{OBJMIX}$X"]} ; do
-        fn="${m}_${method}"
-        declare -F "$fn" >/dev/null && "$fn" "$1" "${@:3}"
+    local m
+    for m in ${XO_OBJ_METHOD[$1||$2]} ; do
+        "$m" "$1" "${@:3}"
     done
     return 0
 }
