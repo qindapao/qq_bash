@@ -2165,13 +2165,11 @@ xo_obj_call ()
 # 没有实现该方法的 Mixin 直接跳过；不回落类方法。
 xo_obj_call_all ()
 {
-    local obj=$1 method=$2
-    local -n _ao=$obj
-    local list=${_ao["{OBJMIX}$X"]}
-    local m fn
-    for m in $list ; do
+    local -n _ao=$1
+    local method=$2 m fn
+    for m in ${_ao["{OBJMIX}$X"]} ; do
         fn="${m}_${method}"
-        declare -F "$fn" >/dev/null && "$fn" "$obj" "${@:3}"
+        declare -F "$fn" >/dev/null && "$fn" "$1" "${@:3}"
     done
     return 0
 }
