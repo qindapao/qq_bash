@@ -62,7 +62,7 @@ Missile_move () {
         [[ -n "$_e" && -n "${XO_OBJ_POOL[$_e]+_}" ]] || continue
         local -n _me=$_e
         _ex=${_me[x]} ; _ey=${_me[y]}
-        _dx=$(( _ex - x )) ; _dy=$(( _ey - y ))
+        (( _dx = _ex - x, _dy = _ey - y, 1 ))
         (( _dx < 0 )) && _dx=$(( -_dx ))
         (( _dy < 0 )) && _dy=$(( -_dy ))
         _d=$(( _dx + _dy ))

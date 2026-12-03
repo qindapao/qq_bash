@@ -58,7 +58,7 @@ _boss_pattern_spawn_step () {
     for _side in 0 1 ; do
         _ldx=$_dx ; _ldy=$_dy ; _lvx=$_vx ; _lvy=$_vy
         if (( _side )) ; then
-            _ldx=$(( -_ldx )) ; _lvx=$(( -_lvx ))
+            (( _ldx = -_ldx, _lvx = -_lvx, 1 ))
         fi
         case "$_mode" in
             0) _wx=$_ldx ; _wy=$_ldy   ; _wvx=$_lvx ; _wvy=$_lvy ;;

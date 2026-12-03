@@ -193,9 +193,9 @@ _boss_phase_hp_cap () {
     (( mx > 0 )) || mx=1
     local -i cap=$mx lo=$(( mx * p1 / 100 ))
     case $ph in
-        1) cap=$(( mx * p1 / 100 )) ; lo=$(( mx * p2 / 100 )) ;;
-        2) cap=$(( mx * p2 / 100 )) ; lo=$(( mx * p3 / 100 )) ;;
-        3) cap=$(( mx * p3 / 100 )) ; lo=0 ;;
+        1) ((cap=mx * p1 / 100, lo=mx * p2 / 100)) ;;
+        2) ((cap=mx * p2 / 100, lo=mx * p3 / 100)) ;;
+        3) ((cap=mx * p3 / 100, lo=0, 1)) ;;
     esac
     REPLY=$cap REPLY_LO=$lo
     return 0

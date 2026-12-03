@@ -30,8 +30,7 @@ player_death_fx () {
         _old=()
         r=$(( f / 2 + 1 ))
         for ((i=0; i<8; i++)) ; do
-            nx=$(( x + _dx[i] * r ))
-            ny=$(( y + _dy[i] * r ))
+            (( nx = x + _dx[i] * r, ny = y + _dy[i] * r, 1 ))
             (( nx < 2 )) && nx=2
             (( nx > SCREEN_W - 2 )) && nx=$(( SCREEN_W - 2 ))
             (( ny < 2 )) && ny=2
