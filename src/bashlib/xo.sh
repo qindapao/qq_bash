@@ -418,9 +418,14 @@ declare -gA XO_RES_COUNT=() XO_RES_MARKET=() XO_RES_LIMIT=()
 declare -gi XO_RES_LIMIT_DEFAULT=512
 declare -gA XO_RESET_FIELDS=() XO_RESET_DEF=() XO_RESET_READY=()
 
-# 分派表："OBJ_x|method" => "M_Mixin_method"
+# 分派表：
+#           记录对象方法的最终映射
+#           "OBJ_x|method" => "M_Mixin_method"
+#           记录对象持有的 Mixin 方法
+#           "OBJ_x"        => method_1 method_2
 declare -gA XO_OBJ_METHOD=()
-# 当前持有动态能力的对象集合；xo_obj_bury 靠它做「是否需要清理路由」的廉价门控
+# 当前持有动态能力的对象集合；xo_obj_bury/fire 靠它做「是否需要清理路由」的廉价门控。
+# 纯钩子型 Mixin 没有公共方法，不能靠 XO_OBJ_METHOD[$obj] 判断。
 declare -gA XO_OBJ_MIXED=()
 
 # -------------------初始化管理---------------------
@@ -1351,10 +1356,8 @@ xo_obj_bury ()
     }
 
     # 2.5 动态能力的路由随对象一起销毁：否则具名句柄重建时，旧能力会串到新对象上。
-    # 门控分两级：
-    #   集合为空（没有任何对象带动态能力）→ 所有 bury 只做一次数组长度判断就返回；
-    #   集合非空（例如 Boss 带着能力在场上）→ 每次 bury 多一次集合查询，命中才清。
-    # 子弹永远不在集合里，所以第二级查询对它们必然落空，不会误清。
+    # XO_OBJ_MIXED 是「该对象是否有动态能力」的集合门控；没有能力的对象只做一次
+    # 哈希查询就返回。纯钩子型 Mixin 没有公共方法，也必须靠这个标记命中。
     #
     # 这里**不调 _cleanup**：对象变量接下来会被整个 unset，能力写在对象里的
     # 状态随之消失；具名句柄重建是从类模板重新 born，字段回到模板初值，不会残留。
@@ -1362,9 +1365,8 @@ xo_obj_bury ()
     # _cleanup 的适用场景只有「对象还活着、中途摘掉某个能力」（xo_obj_mixin_delete）。
     # 将来若某个能力在对象之外持有资源（全局注册、它拥有的其它对象），届时才需要在
     # bury 里补清理——目前没有这种能力，先不加。
-    if (( ${#XO_OBJ_MIXED[@]} )) && [[ -n "${XO_OBJ_MIXED[$obj]+_}" ]] ; then
+    if [[ -n "${XO_OBJ_MIXED[$obj]+_}" ]] ; then
         _xo_obj_mixin_drop_table "$obj"
-        unset -v 'XO_OBJ_MIXED[$obj]'
     fi
 
     # 3. unset 全局变量 + 从池子移除
@@ -1518,9 +1520,8 @@ xo_obj_fire ()
     # 2. 动态能力必须清掉：否则返聘的雇员会带着前任的技能。
     # 注意和 bury 的区别：bury 会把对象整体 unset，所以只清路由就够；
     # fire 的肉体留着，{OBJMIX} 字段本身也必须清空，否则名单里还留着旧能力。
-    if (( ${#XO_OBJ_MIXED[@]} )) && [[ -n "${XO_OBJ_MIXED[$obj]+_}" ]] ; then
+    if [[ -n "${XO_OBJ_MIXED[$obj]+_}" ]] ; then
         _xo_obj_mixin_drop_table "$obj"
-        unset -v 'XO_OBJ_MIXED[$obj]'
         local -n _mo=$obj
         _mo["{OBJMIX}$X"]=''
     fi
@@ -1901,9 +1902,17 @@ _xo_obj_mixin_drop_table ()
         die ERR "_xo_obj_mixin_drop_table: empty object handle"
         return $X_RET_ENUM_KEY_IS_INVALID
     }
-    for k in "${!XO_OBJ_METHOD[@]}" ; do
-        [[ "$k" == "${obj}|"* ]] && unset -v 'XO_OBJ_METHOD[$k]'
+
+    # 多操作数一次 unset，避免逐方法命令调度；方法名是运行时数据，
+    # 不用 eval + 大括号扩展（那只适合静态字面量）。
+    local -a drop_keys=()
+    for k in ${XO_OBJ_METHOD[$obj]} ; do
+        drop_keys+=("XO_OBJ_METHOD[$obj|$k]")
     done
+    if (( ${#drop_keys[@]} )) ; then
+        unset -v "${drop_keys[@]}"
+    fi
+    unset -v 'XO_OBJ_METHOD[$obj]' 'XO_OBJ_MIXED[$obj]'
     return 0
 }
 
@@ -1985,11 +1994,12 @@ xo_obj_mixin_add ()
             # 先加的先赢：已被更早的 Mixin 占用的方法名保留原样
             [[ -n "${XO_OBJ_METHOD["$obj|$m"]+_}" ]] && continue
             XO_OBJ_METHOD["$obj|$m"]="${mixin}_${m}"
+            # 这里不需要判断是否重复,因为总是和 "$obj|$m" 配对
+            XO_OBJ_METHOD[$obj]+=${XO_OBJ_METHOD[$obj]:+ }$m
         done
 
         # ${list:+$list } 在 list 非空时展开成 "list "，否则为空串
         _om["{OBJMIX}$X"]="${list:+$list }$mixin"
-        list=${_om["{OBJMIX}$X"]}
         XO_OBJ_MIXED[$obj]=1
 
         # 注册完成后再初始化（_init 是私有方法名，只在这里调用，不参与路由注入；
@@ -2041,19 +2051,14 @@ xo_obj_mixin_delete ()
     done
     _om["{OBJMIX}$X"]="${keep[*]}"
 
-    # 名单被清空 → 这个对象不再持有动态能力
-    (( ${#keep[@]} )) || unset -v 'XO_OBJ_MIXED[$obj]'
-
-    # 重新解析路由：删掉谁，就把「谁提供过的每个方法」重新问一遍——
-    #   名单里剩下的、最靠前的、能提供它的 Mixin 接任；没人能提供就删掉这条路由。
-    #
-    # 例：名单 [M_A, M_B, M_C]，M_A 提供 ping/solo，M_B 提供 ping，M_C 提供 ping
-    #   删 M_A 前: ping → M_A_ping, solo → M_A_solo
-    #   删 M_A 后: ping → M_B_ping（剩下的里 M_B 最先提供）
-    #              solo → 删除路由（没人提供，调用会回落到类方法）
-    local m pick k methods_d
+    # 删掉一个方法时，按空格边界精确移除。
+    # 两个空格在引号外，负责边界；"$m" 在引号内，避免方法名被当 pattern 展开。
+    local m pick k methods_d mlist
+    mlist=${XO_OBJ_METHOD[$obj]-}
     # 被删掉的 Mixin
     for d in "${drop[@]}" ; do
+        # 没持有过的 Mixin 不参与路由重解析，否则会误删别人的方法
+        [[ " $list " == *" $d "* ]] || continue
         methods_d=${XO_MIXIN_METHODS[$d]}
         # 它提供过的每个方法
         for m in $methods_d ; do
@@ -2066,12 +2071,30 @@ xo_obj_mixin_delete ()
             if [[ -n "$pick" ]] ; then
                 # 有人接任
                 XO_OBJ_METHOD["$obj|$m"]="${pick}_${m}"
+                [[ " $mlist " == *" $m "* ]] || mlist="${mlist:+$mlist }$m"
             else
                 # 没人接任，路由消失
                 unset -v 'XO_OBJ_METHOD[$obj|$m]'
+                if [[ " $mlist " == *" $m "* ]] ; then
+                    mlist=" $mlist "        \
+                    mlist=${mlist/ "$m" / } \
+                    mlist=${mlist# }        \
+                    mlist=${mlist% }
+                fi
             fi
         done
     done
+
+    if [[ -n "$mlist" ]] ; then
+        XO_OBJ_METHOD[$obj]=$mlist
+    else
+        unset -v 'XO_OBJ_METHOD[$obj]'
+    fi
+    if (( ${#keep[@]} )) ; then
+        XO_OBJ_MIXED[$obj]=1
+    else
+        unset -v 'XO_OBJ_MIXED[$obj]'
+    fi
     return 0
 }
 
