@@ -124,33 +124,47 @@ str_is_decimal_int ()
 
 #-------------------------------------------------------------------------------
 
-# $1: str
-# $2: sep
+# str_split out_arr str sep
 str_split ()
 {
-    local str=$1 sep=$2
-    local -a ret_arr=()
-    local part=
+    local -n ret_arr=$1 ; ret_arr=()
 
-    [[ -z "$sep" ]] && {
-        local i ; for ((i=0; i<${#str}; i++)); do ret_arr+=("${str:i:1}") ; done
-        REPLY=${ret_arr[*]@Q} ; return
-    }
-
-    [[ $str == *$'\034'* ]] || {
-        local - ; set -f
-        local old_ifs=$IFS IFS=$'\034'
-        ret_arr=(${str//"$sep"/"$IFS"})
-        IFS=$old_ifs ; REPLY=${ret_arr[*]@Q}
+    [[ -z "$3" ]] && {
+        # here-string 不 fork；read -N1 逐字符读，末尾是 here-string 补的 LF。
+        # 已知边界：当前 MSYS2 Bash 对 4 字节 UTF-8（emoji）可能拆成 3+1；
+        # Linux 常见 UTF-8 locale 通常能读完整码点，但组合字符/ZWJ 仍是码点级，
+        # 不是 grapheme cluster。中文（3 字节 UTF-8）不受影响。
+        local ch
+        while IFS= read -r -N1 ch ; do
+            ret_arr+=("$ch")
+        done <<< "$2"
+        unset -v 'ret_arr[-1]'
         return
     }
 
-    while [[ $str == *"$sep"* ]]; do
-        part=${str%%"$sep"*} ; ret_arr+=("$part") ; str=${str#*"$sep"}
-    done
-    [[ -n "$str" ]] && ret_arr+=("$str")
-
-    REPLY=${ret_arr[*]@Q}
+    if [[ "$2" != *$'\034'* ]] ; then
+        local - IFS=$'\034' ; set -f
+        ret_arr=(${2//"$3"/"$IFS"})
+        return
+    elif [[ "$2" != *$'\035'* ]] ; then
+        local - IFS=$'\035' ; set -f
+        ret_arr=(${2//"$3"/"$IFS"})
+        return
+    elif [[ "$2" != *$'\036'* ]] ; then
+        local - IFS=$'\036' ; set -f
+        ret_arr=(${2//"$3"/"$IFS"})
+        return
+    elif [[ "$2" != *$'\037'* ]] ; then
+        local - IFS=$'\037' ; set -f
+        ret_arr=(${2//"$3"/"$IFS"})
+        return
+    else
+        local str=$2
+        while [[ $str == *"$3"* ]]; do
+            ret_arr+=("${str%%"$3"*}") ; str=${str#*"$3"}
+        done
+        [[ -n "$str" ]] && ret_arr+=("$str")
+    fi
 }
 
 #-------------------------------------------------------------------------------

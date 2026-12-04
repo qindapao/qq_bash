@@ -2078,8 +2078,7 @@ xo_obj_mixin_delete ()
                 if [[ " $mlist " == *" $m "* ]] ; then
                     mlist=" $mlist "        \
                     mlist=${mlist/ "$m" / } \
-                    mlist=${mlist# }        \
-                    mlist=${mlist% }
+                    mlist=${mlist# } mlist=${mlist% }
                 fi
             fi
 

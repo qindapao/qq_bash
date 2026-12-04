@@ -49,14 +49,17 @@ test_case2 ()
     local sep3='yy'
     local str3='xxyy'
     
-    str_split "$str1" "$sep1"; local -a "arr1=($REPLY)"
-    str_split "$str1" "$sep2"; local -a "arr2=($REPLY)"
-    str_split "$str2" "$sep1"; local -a "arr3=($REPLY)"
-    str_split "$str2" "$sep2"; local -a "arr4=($REPLY)"
-    str_split "$str2" "$sep3"; local -a "arr5=($REPLY)"
-    str_split "$str3" "$sep1"; local -a "arr6=($REPLY)"
-    str_split "$str3" "$sep2"; local -a "arr7=($REPLY)"
-    str_split "$str3" "$sep3"; local -a "arr8=($REPLY)"
+    local -a arr1=() arr2=() arr3=() arr4=()
+    local -a arr5=() arr6=() arr7=() arr8=()
+
+    str_split arr1 "$str1" "$sep1"
+    str_split arr2 "$str1" "$sep2"
+    str_split arr3 "$str2" "$sep1"
+    str_split arr4 "$str2" "$sep2"
+    str_split arr5 "$str2" "$sep3"
+    str_split arr6 "$str3" "$sep1"
+    str_split arr7 "$str3" "$sep2"
+    str_split arr8 "$str3" "$sep3"
 
     # declare -p arr1 arr2 arr3 arr4 arr5 arr6 arr7 arr8
     
