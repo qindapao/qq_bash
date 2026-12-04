@@ -849,7 +849,9 @@ class template (with a comment, as the constitution requires), and an undeclared
 key is a bug. Field names follow the table at the top of `xo.sh`: public fields
 are lower snake case (`hp`, `prev_x`), private ones are `_ClassName_field`
 (`_Boss_phase`), and `_kind{...}` temporary containers are framework-internal and
-never used for game data.
+never used for game data. A mixin's private fields use its full class name
+(`_M_Blink_cd`) and must be declared by the consuming class: mixins inject
+methods, never fields.
 
 #### The `{REQUIRES}` rule for mixins
 
