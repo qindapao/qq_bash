@@ -1,11 +1,99 @@
-# HANDOFF — Lattice / qq_bash（2026-11-28）
+# HANDOFF — Lattice / qq_bash（2026-12-04）
 
 > 给下一位接手的 AI 或新会话。
 > 先读这个文件，再读 `CONSTITUTION.md`、`DEVELOP.md`、`TODO.txt`。
-> 当前主线是 Lattice + qq_bash 基础库；
-> 文件后半部分是 strafe_bash 游戏时期的历史手稿，保留作参考。
+> 2026-12-04 的进展写在最前面；下面 2026-11-28 的内容保留，
+> 包括尚未完成的 Lattice / 游戏事项。实现细节若与最新文档冲突，
+> 以 `CONSTITUTION.md` / `DEVELOP.md` 为准，不要删掉任务。
 
 ---
+
+## 2026-12-04 最新进展
+
+当前 HEAD：
+
+```text
+8a6a4c9 DOCS: clarify mixin field and method ownership
+```
+
+工作区干净；2026-12-04 最后一轮 `./test.sh` 通过。
+
+### 这一轮确认的规则
+
+- **变量存在性**：`declare -p "$name" >/dev/null 2>&1`。
+  - 未设置变量是 O(1) 失败；只有真碰撞才序列化。
+  - 不要用 `[[ -v "$name" ]]` 判断数组变量。
+  - 不要把 `${!name+_}` / `${!name@a}` 当通用原语；Bash 4.4 的
+    `declare -a x`（没有 `=()`）会让 `@a` 为空。
+- **函数存在性**：`declare -F "$fn" >/dev/null`。
+- **具名对象**：`[[ "$obj" == OBJ_[A-Za-z]*([A-Za-z0-9_]) ]]`。
+  依赖 `LC_COLLATE=C`；`LC_ALL=zh_CN.UTF-8` 压制它是误用。
+- **Reset 缓存**：
+  - `XO_RESET_FIELDS[$cls]`：裸字段名。
+  - `XO_RESET_DEF["|$cls"]`：物理 key 列表，同时是 prepared 标记。
+  - `XO_RESET_DEF["$cls|$key"]`：默认值。
+  - 不要再加 `XO_RESET_PHYS`、`XO_RESET_READY`、`||$cls`。
+- **类文件直接注册**：`XO_RESET_FIELDS[Bullet]='...'`；重复
+  `declare -gA XO_RESET_FIELDS` 且不带 `=()` 是 source 顺序保护。
+- **Mixin**：只注入方法，不注入字段；私有字段 `_M_Blink_cd` 由使用方
+  类模板声明；`M_Blink__foo` 不注入；`{REQUIRES}` 仍只是文档。
+- **`str_split`**：`out_arr str sep`，空 sep 按字符拆；测试已同步。
+
+### 设计不变量
+
+```text
+对象就是数据。
+方法就是函数。
+生命周期显式。
+不生成隐藏运行时。
+```
+
+对象、类对象、x 树都是关联数组；方法第一个参数是句柄；`xo_call` /
+`xo_obj_call` 是可选路由；`born`/`bury` 是生死，`fire`/`hire` 是复用；
+没有 DSL、build、codegen、编译缓存。
+
+### 还没做 / 不要提前做
+
+- `{REQUIRES}` 字段存在性校验：等真实问题再上。
+- 多 Mixin 共享字段的冲突诊断：共享公共字段是合法设计，不要一刀切。
+- `XO_RESET_*` 不要重新加中间表；`|$cls` 已经够用。
+- Bash 5.4 仍是 `5.4-devel`；`kvpair_split` 默认开启是潜在兼容点。
+- **游戏 tick/render 性能、TODO 未完成项、Lattice 输入/命令契约仍在下方旧手稿中，继续有效。**
+
+### 验证
+
+```bash
+./test.sh
+
+cd test/bashlib
+bash test_str.sh
+bash test_xo_obj_hire.sh
+bash test_xo_obj_mixin.sh
+bash test_xo_obj_mixin_scenario.sh
+bash test_xo_tree_class.sh
+
+cd ../strafe_bash
+bash test_reset_fields.sh
+bash test_boss_buff.sh
+```
+
+已知环境性失败：`test_bash_coproc.sh` 缺 `bc`；`test_x.sh` 需要
+Bash 5.3 + gobolt；`test_bash_array.sh` 在负载高时计时断言会假失败。
+
+### 周末路线
+
+继续 qq_bash：先跑全量测试，读 CONSTITUTION / DEVELOP 的设计哲学，
+只做真实问题的根因修复，新表/新缓存/新协议先讨论。
+
+开启私有商业项目：先明确用户和痛点，不要因为“我们有 xo”就强行套 xo；
+可复用的是生命周期、句柄、池、字段契约，不是 Bash 字符串 key / x 树实现。
+
+### 下方旧手稿怎么用
+
+下面 2026-11-28 的内容**不是废弃文件**。Lattice 输入/命令/编辑器契约、
+x/xo 边界与失败案例、游戏 tick/render/碰撞/存档、TODO 和已知坑仍然有效。
+只有已经变化的实现细节（例如旧 `<Cls>ResetFields`）按历史看，不要照抄；
+任务本身不要删。
 
 ## 称呼与协作
 
@@ -589,7 +677,7 @@ render          ≈ 8–9 ms
 - 生命周期：`xo_obj_born` / `xo_obj_born_named`、`hire`/`fire`（复用）、`bury`（销毁）；
   组合对象（`Plane` 持有 `w1..w5`）只能 bury，不能 hire/fire；
 - 派发：热路径 `"${XO_OBJ_POOL[$h]}_method" $h` 直调；事件路径 `xo_call`；
-- 字段重置：`<Cls>ResetFields='prev_x prev_y color'`，fire 时只重置这些（`XO_RESET_*` 缓存）。
+- 字段重置：`XO_RESET_FIELDS[Cls]='prev_x prev_y color'`，fire 时重置这些字段；物理 key/默认值缓存在 `XO_RESET_DEF`。
 
 ### 4.4 x 树（`src/bashlib/x.sh` / `xe.sh` / `xj.sh`）
 
