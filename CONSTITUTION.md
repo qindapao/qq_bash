@@ -224,6 +224,12 @@ English | 简体中文
   - 另一个办法是 `shopt -u patsub_replacement`，但它是全局开关、影响面大，不推荐；
   - 替换串里的 `\` 同理：加引号最稳。
 - 能用替代方案就不 eval：`printf -v`、`local -n`（nameref）、数组、`${!name}`、`case` 分派。
+- **默认值/替代值里嵌套带引号的变量展开，必须写 `${var}` 大括号**：Bash 2.0 起存在解析 bug（[#68886](https://savannah.gnu.org/bugs/?68886)），`"${a-foo"$var"bar}"` 会被解析成 `"${a-foo"$varbar"}"`，而不是 `${var}`；加了大括号才是正确语义：
+  ```bash
+  "${a-foo"$var"bar}"     # 错：可能变成 fooPROBLEM
+  "${a-foo"${var}"bar}"   # 对：fooVALUEbar
+  ```
+  该规则适用于 `${var:-alt}`、`${var-alt}`、`${var:=alt}`、`${var=alt}`、`${var:+alt}`、`${var+alt}`。4.4/5.3 均已实测；不是版本问题，是解析器历史 bug。
 
 ## 7. 字段与注释
 
