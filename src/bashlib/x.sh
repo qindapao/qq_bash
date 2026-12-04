@@ -1991,7 +1991,7 @@ _x_split_tokens ()
     # it grows past this point; the option-localization marker (`-`) and IFS
     # count toward the budget. body/tokens_str are branch-exclusive.
     local -n w_tokens=$1 ; w_tokens=()
-    local token ext_pat extglob=0 ret=$X_RET_ENUM_OK - IFS=$X
+    local token ext_pat - IFS=$X
 
     [[ -n "$2" ]] || return $X_RET_ENUM_OK
 
@@ -2029,24 +2029,38 @@ _x_split_tokens ()
         done
     fi
 
-    # 插入语义中才用()
+    # 插入语义中才用()。
+    # 混合形状 {key1}<0> 不能当成两个 token；单个 / + # 只匹配一个 token 形状。
+    # 字典 token 的 {?*} 贪婪是有意的：key 内部允许 {}，{a}{b} 是合法 token。
+    # 物理 <id> 一定是正整数；不能写成 <?*>，否则 <a>/<1><2> 都会被放进来。
     if ((${3:-0})) ; then
-        ext_pat='@({?*}|<?*>|\[@(0|[1-9]*([0-9])|-[1-9]*([0-9]))\]|\(@(0|[1-9]*([0-9]))\))'
+        ext_pat='@({?*}|<[1-9]*([0-9])>|\[@(0|[1-9]*([0-9])|-[1-9]*([0-9]))\]|\(@(0|[1-9]*([0-9]))\))'
     else
-        ext_pat='@({?*}|<?*>|\[@(0|[1-9]*([0-9])|-[1-9]*([0-9]))\])'
+        ext_pat='@({?*}|<[1-9]*([0-9])>|\[@(0|[1-9]*([0-9])|-[1-9]*([0-9]))\])'
     fi
 
-    # Validation joins tokens with an empty IFS; do not leave X as the join
-    # separator, or every multi-token key would retain separators.
+    # ${w_tokens[*]/...} 的替换是按元素逐个做的，IFS 只影响最后拼接。
+    # 单个 / 保证每个 token 只删一次；# 只是锚定开头，让非法前缀更早失败。
+    # 对 {key1}<0> 这种混合形状，删掉第一个后还有剩余 -> 拒绝。
+    # {?*} 的贪婪是刻意的：字典 key 允许裸 {}，{a}{b} 是合法 token（key = a}{b），
+    # 这里不负责拆 key 内部的花括号。
     IFS=
-    shopt -q extglob || { shopt -s extglob ; extglob=1 ; }
-    if [[ -n "${w_tokens[*]//$ext_pat/}" ]] ; then
-        die ERR "key:${2@Q} is invalid!"
-        ret=$X_RET_ENUM_KEY_IS_INVALID
+    if shopt -q extglob ; then
+        if [[ -n "${w_tokens[*]/#$ext_pat/}" ]] ; then
+            die ERR "key:${2@Q} is invalid!"
+            return $X_RET_ENUM_KEY_IS_INVALID
+        fi
+    else
+        shopt -s extglob
+        if [[ -n "${w_tokens[*]/#$ext_pat/}" ]] ; then
+            die ERR "key:${2@Q} is invalid!"
+            shopt -u extglob
+            return $X_RET_ENUM_KEY_IS_INVALID
+        fi
+        shopt -u extglob
     fi
 
-    ((extglob)) && shopt -u extglob
-    return $ret
+    return $X_RET_ENUM_OK
 }
 
 #-------------------------------------------------------------------------------
