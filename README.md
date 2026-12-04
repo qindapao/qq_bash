@@ -36,6 +36,34 @@ granularity) and slower string paths; expect visibly lower FPS. A UTF-8 locale
 is still recommended: if the host locale is not UTF-8, non-ASCII output and
 UTF-8-sensitive helpers degrade. Bash 5+ is the supported performance target.
 
+## Design philosophy
+
+```text
+Objects are data.
+Methods are functions.
+Lifetimes are explicit.
+No hidden runtime.
+```
+
+`qq_bash` is deliberately **not** a language, a compiler, or a runtime that
+hides Bash.
+
+- **Objects are associative arrays.** An instance, a class object and the `x`
+  tree are all ordinary Bash arrays. There is no hidden object heap.
+- **Methods are functions.** `Bullet_move "$obj"` is a normal function call;
+  the handle is the first argument and `local -n self=$1` is the only binding.
+- **Dispatch is optional.** `xo_call` / `xo_obj_call` are explicit routing
+  helpers. A hot path may call the class function directly and skip routing.
+- **Lifecycle is explicit.** `born` / `bury` are life; `fire` / `hire` are
+  storage reuse. The pool and market are visible associative arrays.
+- **No build, no code generation.** Every library and game source is a tracked
+  `.sh` file. `declare -p` and `set -x` still tell the truth.
+
+The goal is to make large stateful Bash programs manageable without giving up
+Bash itself. If a feature cannot be explained as ordinary Bash data plus
+functions, it does not belong in the core. See
+[DEVELOP.md](DEVELOP.md#design-philosophy) for the full contract.
+
 > The Bash version is the **primary development target**, not feature-frozen.
 > New mechanics, systems, and cleanup work can still land here; the Tcl 9
 > migration remains a future exploration and does not block Bash development.

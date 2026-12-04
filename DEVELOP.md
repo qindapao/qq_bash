@@ -9,7 +9,84 @@ conventions live in [CONSTITUTION.md](CONSTITUTION.md).
 
 ---
 
+## Design philosophy
+
+```text
+Objects are data.
+Methods are functions.
+Lifetimes are explicit.
+No hidden runtime.
+```
+
+These four lines are the invariant behind `xo` and `x`. A change that needs a
+new parser, a code generator, a hidden object heap, or a lifecycle the shell
+cannot see belongs outside the core.
+
+### Objects are data
+
+A class object and an instance are ordinary associative arrays. Fields are
+keys; flat classes use the bare field name, tree classes use `{field}\x1c`.
+The `x` tree is also one associative array: node ids, child tables and key
+encodings are all visible keys. There is no boxed object, no separate heap and
+no GC to inspect.
+
+### Methods are functions
+
+A method is a normal Bash function whose first argument is the handle:
+
+```bash
+Bullet_move "$obj"
+```
+
+Inside it, `local -n self=$1` is the only binding. There is no generated
+method, no bound `this`, no implicit receiver and no hidden closure.
+
+### Dispatch is opt-in
+
+`xo_call`, `xo_obj_call` and `xo_obj_call_all` are explicit routing helpers
+over visible tables. A hot path that does not need override or per-object
+mixins calls the class function directly and pays only a Bash function call.
+Framework dispatch must never become mandatory.
+
+### Lifetimes are explicit
+
+`born` / `bury` are life; `fire` / `hire` are storage reuse. The object pool,
+resource market and reset tables are all visible associative arrays. `unset`
+of an instance removes its data; there is no finalizer, hidden reference count
+or background collector. The caller still owns the contract: remove the handle
+before `fire`, check `XO_OBJ_POOL` before use, and only `bury` composite objects.
+
+### No hidden runtime
+
+There is no DSL, no `build` step, no generated source and no compiled cache.
+Library and game sources are tracked `.sh` files, sourced as Bash. `declare -p`
+shows the state and `set -x` shows the call path; debugging does not require a
+framework-specific tool.
+
+### What this buys, and what it costs
+
+It buys inspectability, composability and predictable cost: field access is an
+array lookup, a method call is a function call, and optional dispatch is one
+extra table lookup. It costs discipline: naming conventions, explicit
+ownership, tests and the constitution carry guarantees that a static compiler
+would otherwise provide. String keys and dynamic tables are flexible, not free.
+
+### Design test
+
+Before adding something to the core, ask:
+
+1. Can `declare -p` show its state?
+2. Can `set -x` explain its call path?
+3. Can a hot path bypass framework dispatch and call a function directly?
+4. Does `unset` leave no hidden state behind?
+5. Could this be ordinary Bash data plus functions instead of a new protocol?
+
+If the answer to the last question is yes, prefer the ordinary Bash version.
+
+---
+
 ## Architecture at a glance
+
 
 Read this before touching code: it is the map of the whole system. The
 sections below expand each topic in detail. Diagrams are plain ASCII so they
