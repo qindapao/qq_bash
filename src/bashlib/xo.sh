@@ -744,7 +744,7 @@ _xo_init_class ()
         local _tmpl_src=${!tmpl_var}
         local -i _direct=0 node_type
         # 本类显式声明的 FLT（没有就继承父类）
-        local _own_flt='' _has_flt='' _cur
+        local _own_flt='' _has_flt=''
 
         if [[ -n "$_tmpl_src" ]] ; then
             local -A temp_obj=()
@@ -959,8 +959,7 @@ _xo_init_class ()
                         XO_METHOD_INHERITED[$mix_fn]=$mix
 
                         # 当前类新增加的方法要更新类方法管理资源池
-                        _cur=${XO_CLASS_METHODS[$cls]:-}
-                        XO_CLASS_METHODS[$cls]=${_cur:+$_cur }$mm
+                        XO_CLASS_METHODS[$cls]+=${XO_CLASS_METHODS[$cls]:+ }$mm
                     done
                 done
             fi
@@ -1010,8 +1009,7 @@ _xo_init_class ()
                 XO_METHOD_INHERITED[$fn]=$target_cls
 
                 # 当前类新增加的方法要更新类方法管理资源池
-                _cur=${XO_CLASS_METHODS[$cls]:-}
-                XO_CLASS_METHODS[$cls]=${_cur:+$_cur }$m
+                XO_CLASS_METHODS[$cls]+=${XO_CLASS_METHODS[$cls]:+ }$m
             done
         fi
 
@@ -2085,10 +2083,9 @@ xo_obj_mixin_delete ()
             # 观察者路由：删掉这个 Mixin 自己的实现，保留其它提供者
             obs=${XO_OBJ_METHOD["$obj||$m"]-}
             [[ -n "$obs" ]] || continue
-            obs=" $obs "
-            obs=${obs/ "${d}_${m}" / }
-            obs=${obs# }
-            obs=${obs% }
+            obs=" $obs "                \
+            obs=${obs/ "${d}_${m}" / }  \
+            obs=${obs# } obs=${obs% }
             if [[ -n "$obs" ]] ; then
                 XO_OBJ_METHOD["$obj||$m"]=$obs
             else
