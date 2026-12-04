@@ -130,10 +130,14 @@ str_split ()
     local -n ret_arr=$1 ; ret_arr=()
 
     [[ -z "$3" ]] && {
-        # here-string 不 fork；read -N1 逐字符读，末尾是 here-string 补的 LF。
-        # 已知边界：当前 MSYS2 Bash 对 4 字节 UTF-8（emoji）可能拆成 3+1；
-        # Linux 常见 UTF-8 locale 通常能读完整码点，但组合字符/ZWJ 仍是码点级，
-        # 不是 grapheme cluster。中文（3 字节 UTF-8）不受影响。
+        # 空 sep：按 Unicode 码点拆分，不是按字节，也不是按字素簇。
+        # - UTF-8 locale 下，中文（3 字节/码点）每个汉字一个元素；
+        # - C/POSIX locale 下 read -N1 按字节，中文会被拆碎；
+        # - 4 字节码点（如简单 emoji）：Linux 常见 UTF-8 Bash 通常一个元素，
+        #   当前 MSYS2 Bash 可能拆成 3+1，这是该环境的实现限制；
+        # - ZWJ/组合字符在所有平台都会拆成多个码点，例如家庭 emoji
+        #   会拆成 👨、ZWJ、👩、ZWJ……；需要字素簇请用 Unicode 库。
+        # here-string 不 fork；末尾 LF 是 here-string 补的，删除。
         local ch
         while IFS= read -r -N1 ch ; do
             ret_arr+=("$ch")

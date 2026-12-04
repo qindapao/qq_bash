@@ -1074,7 +1074,7 @@ x_qinserts ()
     ((${#tr_insert_kv[@]}<2)) && return $X_RET_ENUM_OK
 
     case "$tr_return_mode" in
-    leaves|common) : ;;
+    leaves|common) ;;
     *)  die ERR "x_qinserts: unknown return mode:${tr_return_mode@Q}"
         return $X_RET_ENUM_KEY_IS_INVALID
         ;;
@@ -2003,7 +2003,7 @@ _x_split_tokens ()
         die ERR "key:${2@Q} is invalid!"
         return $X_RET_ENUM_KEY_IS_INVALID
         ;;
-    *"$X") : ;;
+    *"$X") ;;
     *)
         die ERR "key:${2@Q} is invalid!"
         return $X_RET_ENUM_KEY_IS_INVALID ;;
