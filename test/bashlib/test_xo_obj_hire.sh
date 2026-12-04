@@ -6,7 +6,7 @@
 #   - 空市场时 hire 与 born 完全等价；
 #   - fire 会调 <cls>_retire、清 Mixin、重置易变字段、把对象放进市场；
 #   - hire 拿回同一个句柄、重新进池、按 born 钩子恢复出生状态；
-#   - 没声明 <cls>ResetFields 的类走"全字段重置"的安全路径；
+#   - 没登记 XO_RESET_FIELDS[cls] 的类走"全字段重置"的安全路径；
 #   - 市场容量上限、批量返聘、错误路径。
 
 . ../../src/bashlib/xo.sh
@@ -25,7 +25,7 @@ declare -gA HireObjObj=(
     [hits]='0'
 )
 # 易变字段：只有 a / hits 需要在解聘时回默认；b 由 born 钩子每次重设
-readonly HireObjResetFields='a hits'
+XO_RESET_FIELDS[HireObj]='a hits'
 
 RETIRE_LOG=()
 HireObj_retire () { RETIRE_LOG+=("$1") ; }
@@ -35,7 +35,7 @@ HireObj_born () {
     _s[b]=${3:-7}
 }
 
-# 没声明 ResetFields 的类：走全字段重置的安全路径
+# 没登记 ResetFields 的类：走全字段重置的安全路径
 declare -gA PlainObjObj=(
     [{CLS}$X]='PlainObj'
     [{SUP}$X]='Base'
@@ -45,14 +45,14 @@ declare -gA PlainObjObj=(
 )
 PlainObj_born () { local -n _s=$1 ; _s[v]=${2:-5} ; }
 
-# ResetFields 写了不存在的字段：预处理阶段必须报错
+# XO_RESET_FIELDS 写了不存在的字段：预处理阶段必须报错
 declare -gA BadObjObj=(
     [{CLS}$X]='BadObj'
     [{SUP}$X]='Base'
     [{MIX}$X]=''
     [x]='0'
 )
-readonly BadObjResetFields='no_such_field'
+XO_RESET_FIELDS[BadObj]='no_such_field'
 
 # retire 失败的类：fire 必须中止
 declare -gA FailObjObj=(
@@ -216,7 +216,7 @@ test_case6 ()
     if (( ok )) ; then log_test 1 6 ; else log_test 0 6 ; fi
 }
 
-# 7) 没声明 ResetFields 的类：fire 走全字段重置（安全路径）
+# 7) 没登记 ResetFields 的类：fire 走全字段重置（安全路径）
 test_case7 ()
 {
     reset_market
@@ -229,7 +229,7 @@ test_case7 ()
     if (( ok )) ; then log_test 1 7 ; else log_test 0 7 ; fi
 }
 
-# 8) ResetFields 写了不存在的字段：fire 必须失败（不静默写野字段）
+# 8) XO_RESET_FIELDS 写了不存在的字段：fire 必须失败（不静默写野字段）
 test_case8 ()
 {
     reset_market

@@ -4,7 +4,7 @@
 # 扁平化改造后，树类这条路径必须完全不受影响：
 #   - 键保持 {字段}$X 形式，x 树内部节点照旧；
 #   - 继承（树父类 -> 树子类）字段正常合并；
-#   - born / hire / fire 的 ResetFields 用树键读写；
+#   - born / hire / fire 的 XO_RESET_FIELDS 用树键读写；
 #   - x_insert 等树操作在对象上仍然可用；
 #   - Mixin 的 FLT 声明与树类匹配（FLT=0 允许，FLT=1 拒绝）；
 #   - "扁平父类含用户字段 -> 树子类" 必须被拒绝（禁止扁平升变为树）。
@@ -36,7 +36,7 @@ readonly TNodeStaticTemplate='
         {v} => 0
     '
 TNode_born () { local -n _s=$1 ; _s["{name}$X"]=${2:-unnamed} ; }
-readonly TNodeResetFields='v'
+XO_RESET_FIELDS[TNode]='v'
 
 readonly TChildStaticTemplate='
     TChildObj ->

@@ -154,7 +154,7 @@ CONSTITUTION.md §3).
 | `${cls}Obj` | per-class class object. Flat classes are **defined** by this array (single source); tree classes are built from a template |
 | `${cls}ObjStr` | KV snapshot of the class object; born does one `declare -gA` with it (the expensive part) |
 | `${cls}StaticTemplate` | template of a tree class (FLT=0) only. A flat class that uses a template makes `xo_init` fail |
-| `${cls}ResetFields` | volatile fields of a recyclable class; fire resets only those (e.g. `prev_x prev_y color`) |
+| `XO_RESET_FIELDS[class]` | volatile fields of a recyclable class, registered directly in the class file; fire resets only those (e.g. `prev_x prev_y color`) |
 | `XO_CLASS_INHER_TREE` | class inheritance chain (x tree); used by `xo_init` to build dispatch |
 | `XO_METHOD_INHERITED` | forwarding table for inherited methods |
 | `XO_INHER_CHAIN_DUMP_CACHE` | cached inheritance dump, avoids recomputation |
@@ -176,7 +176,7 @@ CONSTITUTION.md §3).
 | `XO_RES_COUNT[class]` | resource market: number of idle bodies of that class |
 | `XO_RES_MARKET["class\|index"]` | resource market: idle handles, O(1) LIFO |
 | `XO_RES_LIMIT[class]` `XO_RES_LIMIT_DEFAULT` | per-class recycle cap / default 512 |
-| `XO_RESET_FIELDS[class]` | cache: the class reset list of bare field names, copied from `<cls>ResetFields` |
+| `XO_RESET_FIELDS[class]` | cache: the class reset list of bare field names, copied from the class file registration |
 | `XO_RESET_DEF["class\|key"]` | cache: template default for a physical key, read from the class object |
 | `XO_RESET_DEF["\|class"]` | cache: prepared physical-key list |
 | `XO_RESET_DEF["\|\|class"]` | cache: prepared flag |
@@ -237,7 +237,7 @@ The two `XO_RESET_*` tables are one lazy cache per class, filled on the first
 ```text
 fire(Bullet) with XO_RESET_DEF["||Bullet"] unset
    |
-   +-- read BulletResetFields = "prev_x prev_y color"
+   +-- read XO_RESET_FIELDS[Bullet] = "prev_x prev_y color"
    +-- XO_RESET_FIELDS[Bullet]        = "prev_x prev_y color"  (bare fields)
    +-- XO_RESET_DEF["|Bullet"]        = "prev_x prev_y color"  (physical keys)
    +-- XO_RESET_DEF["Bullet|prev_x"]  = 0                      (defaults,
@@ -620,7 +620,7 @@ constraint has no exceptions.
 The game recycles the five hot projectile classes — `Bullet`, `EnemyBullet`,
 `BossBullet`, `EnemyMissile`, `Missile` — through one spawn point per family
 (`enemy_bullet_spawn` for enemy bullets, the plane/missile launch code for ours)
-and the matching death exits. Each declares `<cls>ResetFields` with what its
+and the matching death exits. Each registers `XO_RESET_FIELDS[<class>]` with what its
 lifetime mutates: `prev_x prev_y` for all of them, plus `color` for player
 bullets (lasers paint their power colour onto the body).
 

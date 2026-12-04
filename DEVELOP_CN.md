@@ -139,7 +139,7 @@
 | `${cls}Obj` | 每个类的类对象。扁平类**由这个数组定义**（唯一来源）；树类由模板构建 |
 | `${cls}ObjStr` | 类对象的 KV 快照；born 时用它做一次 `declare -gA`（开销大的那一步） |
 | `${cls}StaticTemplate` | 仅树类（FLT=0）才有模板。扁平类若使用模板，`xo_init` 会失败 |
-| `${cls}ResetFields` | 可回收类的易变字段；fire 只重置这些字段（例如 `prev_x prev_y color`） |
+| `XO_RESET_FIELDS[class]` | 可回收类的易变字段；在类文件里直接登记，fire 只重置这些字段（例如 `prev_x prev_y color`） |
 | `XO_CLASS_INHER_TREE` | 类继承链（x 树）；`xo_init` 用它构建派发表 |
 | `XO_METHOD_INHERITED` | 继承方法的转发表 |
 | `XO_INHER_CHAIN_DUMP_CACHE` | 缓存的继承 dump，避免重复计算 |
@@ -161,7 +161,7 @@
 | `XO_RES_COUNT[class]` | 资源市场：该类的空闲实体数量 |
 | `XO_RES_MARKET["class\|index"]` | 资源市场：空闲句柄，O(1) 的 LIFO |
 | `XO_RES_LIMIT[class]` `XO_RES_LIMIT_DEFAULT` | 每类回收上限 / 默认 512 |
-| `XO_RESET_FIELDS[class]` | 缓存：类重置列表的裸字段名，从 `<cls>ResetFields` 复制而来 |
+| `XO_RESET_FIELDS[class]` | 缓存：类重置列表的裸字段名，来自类文件里的直接登记 |
 | `XO_RESET_DEF["class\|key"]` | 缓存：物理 key 的模板默认值，从类对象读取 |
 | `XO_RESET_DEF["\|class"]` | 缓存：预处理后的物理 key 列表 |
 | `XO_RESET_DEF["\|\|class"]` | 缓存：已预处理标志 |
@@ -216,7 +216,7 @@
 ```text
 fire(Bullet) with XO_RESET_DEF["||Bullet"] unset
    |
-   +-- read BulletResetFields = "prev_x prev_y color"
+   +-- read XO_RESET_FIELDS[Bullet] = "prev_x prev_y color"
    +-- XO_RESET_FIELDS[Bullet]        = "prev_x prev_y color"  (裸字段)
    +-- XO_RESET_DEF["|Bullet"]        = "prev_x prev_y color"  (物理 key)
    +-- XO_RESET_DEF["Bullet|prev_x"]  = 0                      (默认值，
@@ -477,7 +477,7 @@ xo_obj_bury "$obj"               # <CLS>_retire runs, then the pool entry is rem
 
 **只用于简单对象。** 组合对象——即拥有其他对象的类，目前只有 `Plane`，它的武器句柄存在 `{w1}`..`{w5}` 里——必须始终使用 `bury`，并与子对象一起消亡。retire 钩子无法判断自己是在 bury 还是 fire 里运行：fire 一个组合对象会在保留父对象的同时销毁子对象，而被重新 hire 的父对象会持有指向已死对象的句柄。要回收组合对象，就得把退出方式传给 retire 钩子，并在 born 钩子里重建父子链接；在那之前这条约束没有例外。
 
-游戏回收五个热点子弹类——`Bullet`、`EnemyBullet`、`BossBullet`、`EnemyMissile`、`Missile`——每个族只有一个生成点（敌方子弹用 `enemy_bullet_spawn`，我方用飞机/导弹的发射代码），以及对应的死亡出口。每个类都声明 `<cls>ResetFields`，写明它存活期间会变动的字段：五个类都有 `prev_x prev_y`，玩家子弹还多了 `color`（激光会把自身的威力颜色涂到实体上）。
+游戏回收五个热点子弹类——`Bullet`、`EnemyBullet`、`BossBullet`、`EnemyMissile`、`Missile`——每个族只有一个生成点（敌方子弹用 `enemy_bullet_spawn`，我方用飞机/导弹的发射代码），以及对应的死亡出口。每个类都登记 `XO_RESET_FIELDS[<class>]`，写明它存活期间会变动的字段：五个类都有 `prev_x prev_y`，玩家子弹还多了 `color`（激光会把自身的威力颜色涂到实体上）。
 
 在参考机器上测量：一个子弹的生命周期从 ~0.95 ms（born+bury）降到 ~0.75 ms（hire+fire），其余四个类落在 1.3x 到 1.5x 之间。剩下的开销是 retire 钩子、born 钩子和重置写入，这两条路径都要付；回收省掉的只是类模板的反序列化。
 

@@ -38,7 +38,10 @@ Missile_born () {
 
 # 易变字段（复用前要恢复）：只有渲染写入的位置句柄。
 # prev_trail_x/y 由 _born 重设成 -1，所以不用列。
-readonly MissileResetFields='prev_x prev_y'
+# 类文件无法假定 xo.sh 先于自己 source，重复声明是幂等的。
+declare -gA XO_RESET_FIELDS
+XO_RESET_FIELDS[Missile]='prev_x prev_y'
+
 Missile_move () {
     local -n self=$1
     local -i x=${self[x]} y=${self[y]}

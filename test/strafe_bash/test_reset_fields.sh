@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ResetFields 完整性测试：hire/fire 的唯一系统性风险是"某类漏登记易变字段"，
-# 漏了会让返聘出来的对象带着上一任的残留值。对每个登记了 <Cls>ResetFields 的类：
+# 漏了会让返聘出来的对象带着上一任的残留值。对每个登记了 XO_RESET_FIELDS[cls] 的类：
 #   1. born 一个对象 -> 记下所有字段（基准）
 #   2. 把所有字段改成哨兵值
 #   3. fire（解聘，按 ResetFields 恢复）-> hire（返聘）

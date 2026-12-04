@@ -420,7 +420,9 @@ declare -gi XO_RES_LIMIT_DEFAULT=512
 # XO_RESET_DEF["$cls|$key"]: 物理 key 的默认值
 # XO_RESET_DEF["|$cls"]:     物理 key 列表（prepare 时算一次）
 # XO_RESET_DEF["||$cls"]:    该类已 prepare 的标记
-declare -gA XO_RESET_FIELDS=() XO_RESET_DEF=()
+# 类文件也会重复 declare -gA XO_RESET_FIELDS；不带 =() 的声明不会清空已有 key，
+# 这样无论 xo.sh 和类文件谁先 source，写入都不会退化成索引数组。
+declare -gA XO_RESET_FIELDS XO_RESET_DEF=()
 
 # 分派表：
 #           记录对象方法的最终映射
@@ -1410,7 +1412,7 @@ xo_obj_bury ()
 #
 # 关键约束（性能）：复用时**不能全字段重置**——逐字段写回比重新解析还慢
 # （实测 39 字段 469µs vs 类串解析 245µs）。所以：
-#   - 类可以在类文件里声明 `<cls>ResetFields='prev_x prev_y color'`（易变字段）；
+#   - 类可以在类文件里直接写 `XO_RESET_FIELDS[Cls]='prev_x prev_y color'`（易变字段）；
 #   - fire 只重置这些字段（3~6 个 ≈ 15~30µs）；
 #   - 没声明的类退回"全字段重置"（用类 KV 串重建，仍比 born 便宜），保证正确性。
 #   - 默认值直接从类对象读（`${cls}Obj["{字段}$X"]`），不需要额外的默认值表。
@@ -1457,12 +1459,7 @@ _xo_field_key ()
 _xo_reset_prepare ()
 {
     local cls=$1
-    local var="${cls}ResetFields"
-    local list=''
-    if declare -p "$var" >/dev/null 2>&1 ; then
-        list=${!var}
-    fi
-    XO_RESET_FIELDS[$cls]=$list
+    local list=${XO_RESET_FIELDS[$cls]-}
     if [[ -n "$list" ]] ; then
         local -n _c="${cls}Obj"
         local f k phys=''
