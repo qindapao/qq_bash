@@ -176,9 +176,10 @@ CONSTITUTION.md §3).
 | `XO_RES_COUNT[class]` | resource market: number of idle bodies of that class |
 | `XO_RES_MARKET["class\|index"]` | resource market: idle handles, O(1) LIFO |
 | `XO_RES_LIMIT[class]` `XO_RES_LIMIT_DEFAULT` | per-class recycle cap / default 512 |
-| `XO_RESET_FIELDS[class]` | cache: the class reset list, copied from `<cls>ResetFields` |
-| `XO_RESET_DEF["class\|field"]` | cache: template default of a volatile field, read from the class object |
-| `XO_RESET_READY[class]` | cache: flag, the reset list was preprocessed (lazy, on first fire) |
+| `XO_RESET_FIELDS[class]` | cache: the class reset list of bare field names, copied from `<cls>ResetFields` |
+| `XO_RESET_DEF["class\|key"]` | cache: template default for a physical key, read from the class object |
+| `XO_RESET_DEF["\|class"]` | cache: prepared physical-key list |
+| `XO_RESET_DEF["\|\|class"]` | cache: prepared flag |
 
 **Dataclasses (`data.sh`)**
 
@@ -230,21 +231,22 @@ the function boundary; do not reintroduce `eval "${_ret_*/...}"` usage.
 | `BASH_GRAMMAR[...]` | runtime bash capability switches probed by `grammar.sh`; there is no build-time `#@if` step |
 | `_STR_BUILT_IN_THRESHOLDS` | `str.sh` thresholds for choosing builtin vs external tools |
 
-The three `XO_RESET_*` tables are one lazy cache per class, filled on the first
+The two `XO_RESET_*` tables are one lazy cache per class, filled on the first
 `fire` of that class and never rebuilt:
 
 ```text
-fire(Bullet) with XO_RESET_READY[Bullet] unset
+fire(Bullet) with XO_RESET_DEF["||Bullet"] unset
    |
    +-- read BulletResetFields = "prev_x prev_y color"
-   +-- XO_RESET_FIELDS[Bullet]       = "prev_x prev_y color"  (which fields)
-   +-- XO_RESET_DEF["Bullet|prev_x"] = 0                      (their defaults,
-   +-- XO_RESET_DEF["Bullet|prev_y"] = 0                       straight from
-   +-- XO_RESET_DEF["Bullet|color"]  = ""                      the template)
-   +-- XO_RESET_READY[Bullet]        = 1                      (prepared)
+   +-- XO_RESET_FIELDS[Bullet]        = "prev_x prev_y color"  (bare fields)
+   +-- XO_RESET_DEF["|Bullet"]        = "prev_x prev_y color"  (physical keys)
+   +-- XO_RESET_DEF["Bullet|prev_x"]  = 0                      (defaults,
+   +-- XO_RESET_DEF["Bullet|prev_y"]  = 0                       straight from
+   +-- XO_RESET_DEF["Bullet|color"]   = ""                      the template)
+   +-- XO_RESET_DEF["||Bullet"]       = 1                      (prepared)
 
-every later fire: 3 hash lookups + 3 writes (~20us) instead of
-declare -p + indirect lookup per field on every single fire.
+every later fire: one physical-key list lookup + one default lookup per field.
+No per-field _xo_field_key conversion and no declare -p.
 ```
 
 **Game runtime (`config/globals.sh`, `config/const.sh`)**

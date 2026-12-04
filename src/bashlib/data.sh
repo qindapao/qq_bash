@@ -45,7 +45,9 @@ xo_data_born ()
     h="${kind}_${XO_DATA_CLASS_IDX}"
 
     # A handle must not collide with user variables or a stale pool entry.
-    if declare -p "$h" >/dev/null 2>&1 || [[ -n "${XO_DATA_CLASS_POOL[$h]+_}" ]] ; then
+    # declare -p 对未设置变量是 O(1) 失败；只有真碰撞才序列化，而碰撞是错误路径。
+    if declare -p "$h" >/dev/null 2>&1 ||
+       [[ -n "${XO_DATA_CLASS_POOL[$h]+_}" ]] ; then
         die ERR "xo_data_born: handle '${h}' already exists"
         return 1
     fi

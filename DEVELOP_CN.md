@@ -161,9 +161,10 @@
 | `XO_RES_COUNT[class]` | 资源市场：该类的空闲实体数量 |
 | `XO_RES_MARKET["class\|index"]` | 资源市场：空闲句柄，O(1) 的 LIFO |
 | `XO_RES_LIMIT[class]` `XO_RES_LIMIT_DEFAULT` | 每类回收上限 / 默认 512 |
-| `XO_RESET_FIELDS[class]` | 缓存：类重置列表，从 `<cls>ResetFields` 复制而来 |
-| `XO_RESET_DEF["class\|field"]` | 缓存：易变字段的模板默认值，从类对象读取 |
-| `XO_RESET_READY[class]` | 缓存：标志位，重置列表已预处理（惰性，首次 fire 时） |
+| `XO_RESET_FIELDS[class]` | 缓存：类重置列表的裸字段名，从 `<cls>ResetFields` 复制而来 |
+| `XO_RESET_DEF["class\|key"]` | 缓存：物理 key 的模板默认值，从类对象读取 |
+| `XO_RESET_DEF["\|class"]` | 缓存：预处理后的物理 key 列表 |
+| `XO_RESET_DEF["\|\|class"]` | 缓存：已预处理标志 |
 
 **数据类（`data.sh`）**
 
@@ -210,20 +211,21 @@
 | `BASH_GRAMMAR[...]` | `grammar.sh` 探测出的运行时 bash 能力开关；不存在构建期的 `#@if` 步骤 |
 | `_STR_BUILT_IN_THRESHOLDS` | `str.sh` 中用于选择内建还是外部工具的阈值 |
 
-三张 `XO_RESET_*` 表是每类一份的惰性缓存，在该类第一次 `fire` 时填充，之后不再重建：
+两张 `XO_RESET_*` 表是每类一份的惰性缓存，在该类第一次 `fire` 时填充，之后不再重建：
 
 ```text
-fire(Bullet) with XO_RESET_READY[Bullet] unset
+fire(Bullet) with XO_RESET_DEF["||Bullet"] unset
    |
    +-- read BulletResetFields = "prev_x prev_y color"
-   +-- XO_RESET_FIELDS[Bullet]       = "prev_x prev_y color"  (which fields)
-   +-- XO_RESET_DEF["Bullet|prev_x"] = 0                      (their defaults,
-   +-- XO_RESET_DEF["Bullet|prev_y"] = 0                       straight from
-   +-- XO_RESET_DEF["Bullet|color"]  = ""                      the template)
-   +-- XO_RESET_READY[Bullet]        = 1                      (prepared)
+   +-- XO_RESET_FIELDS[Bullet]        = "prev_x prev_y color"  (裸字段)
+   +-- XO_RESET_DEF["|Bullet"]        = "prev_x prev_y color"  (物理 key)
+   +-- XO_RESET_DEF["Bullet|prev_x"]  = 0                      (默认值，
+   +-- XO_RESET_DEF["Bullet|prev_y"]  = 0                       直接读模板)
+   +-- XO_RESET_DEF["Bullet|color"]   = ""
+   +-- XO_RESET_DEF["||Bullet"]       = 1                      (已准备)
 
-every later fire: 3 hash lookups + 3 writes (~20us) instead of
-declare -p + indirect lookup per field on every single fire.
+之后每次 fire：一次物理 key 列表查找 + 每字段一次默认值查找。
+不再逐字段调用 _xo_field_key，也不再用 declare -p。
 ```
 
 **游戏运行时（`config/globals.sh`、`config/const.sh`）**

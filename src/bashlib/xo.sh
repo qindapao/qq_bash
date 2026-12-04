@@ -1259,17 +1259,18 @@ xo_obj_born ()
 
         # 具名句柄由用户提供，可能撞上两种已存在的东西，都必须拦：
         #   - 变量层：declare -gA 会**静默改写**已存在的变量（连标量都会被改成
-        #     关联数组）。注意**不能**用 [[ -v "$obj" ]]——它对关联数组永远为假
-        #     （等价于查 key 0），等于没检查；这里用最准确的 declare -p。
+        #     关联数组）。declare -p 对未设置变量是 O(1) 失败；只有真碰撞才
+        #     序列化，而碰撞本来就是错误路径。不要用 [[ -v "$obj" ]]，它对
+        #     关联数组永远为假。
         #   - 池子层：同名对象可能正活着。
         #
         # 匿名分支两种都不会撞：句柄来自单调递增的 XO_OBJ_SEQ，既不在变量空间，
         # 也不会在池子里，所以匿名热路径上这两条检查一步都不做。
-        declare -p "$obj" >/dev/null 2>&1 && {
+        if declare -p "$obj" >/dev/null 2>&1 ; then
             die ERR "xo: named object '${obj}' already exists as a variable"\
                     "(bury it or pick another name)"
             return 1
-        }
+        fi
         [[ -n "${XO_OBJ_POOL[$obj]+_}" ]] && {
             die ERR "xo: object handle '${obj}' already in pool"
             return 1
