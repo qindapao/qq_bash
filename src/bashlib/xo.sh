@@ -2074,8 +2074,7 @@ xo_obj_mixin_delete ()
                 # 没人接任，路由消失
                 unset -v 'XO_OBJ_METHOD[$obj|$m]'
                 if [[ " $mlist " == *" $m "* ]] ; then
-                    mlist=" $mlist "        \
-                    mlist=${mlist/ "$m" / } \
+                    mlist=" $mlist " mlist=${mlist/ "$m" / } \
                     mlist=${mlist# } mlist=${mlist% }
                 fi
             fi
@@ -2083,9 +2082,7 @@ xo_obj_mixin_delete ()
             # 观察者路由：删掉这个 Mixin 自己的实现，保留其它提供者
             obs=${XO_OBJ_METHOD["$obj||$m"]-}
             [[ -n "$obs" ]] || continue
-            obs=" $obs "                \
-            obs=${obs/ "${d}_${m}" / }  \
-            obs=${obs# } obs=${obs% }
+            obs=" $obs " obs=${obs/ "${d}_${m}" / } obs=${obs# } obs=${obs% }
             if [[ -n "$obs" ]] ; then
                 XO_OBJ_METHOD["$obj||$m"]=$obs
             else
