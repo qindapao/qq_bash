@@ -419,7 +419,8 @@ declare -gi XO_RES_LIMIT_DEFAULT=512
 # XO_RESET_FIELDS: 类声明的裸字段名
 # XO_RESET_DEF["$cls|$key"]: 物理 key 的默认值
 # XO_RESET_DEF["|$cls"]:     物理 key 列表（prepare 时算一次）
-# XO_RESET_DEF["||$cls"]:    该类已 prepare 的标记
+#                            如果没有就是空，同时作为已经 prepare 的标志
+#                            (判断键不是判断值)
 # 类文件也会重复 declare -gA XO_RESET_FIELDS；不带 =() 的声明不会清空已有 key，
 # 这样无论 xo.sh 和类文件谁先 source，写入都不会退化成索引数组。
 declare -gA XO_RESET_FIELDS XO_RESET_DEF=()
@@ -1341,10 +1342,7 @@ xo_obj_born ()
 #-------------------------------------------------------------------------------
 
 # 具名对象：用户指定 OBJ_plane, OBJ_canvas, ...（冷路径，转给上面的 --name 分支）
-xo_obj_born_named ()
-{
-    xo_obj_born --name "$@"
-}
+xo_obj_born_named () { xo_obj_born --name "$@" ; }
 
 #-------------------------------------------------------------------------------
 
@@ -1485,7 +1483,6 @@ _xo_reset_prepare ()
     else
         XO_RESET_DEF["|$cls"]=''
     fi
-    XO_RESET_DEF["||$cls"]=1
     return 0
 }
 
@@ -1495,13 +1492,13 @@ _xo_reset_prepare ()
 _xo_obj_reset_fields ()
 {
     local cls=$1 obj=$2
-    [[ -n "${XO_RESET_DEF["||$cls"]+_}" ]] ||
+    [[ -n "${XO_RESET_DEF["|$cls"]+_}" ]] ||
         _xo_reset_prepare "$cls" || return 1
     local list=${XO_RESET_DEF["|$cls"]-}
     if [[ -z "$list" ]] ; then
         # 安全路径：没有声明易变字段 → 用类 KV 串整体重建（等价于 born 的初始化）
-        local -n _rs="${cls}ObjStr"
-        declare -gA "${obj}=($_rs)"
+        local _rs="${cls}ObjStr"
+        declare -gA "${obj}=(${!_rs})"
         return 0
     fi
     local -n o=$obj
