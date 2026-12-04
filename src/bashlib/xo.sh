@@ -1257,15 +1257,11 @@ xo_obj_born ()
         obj=$2 cls=$3
         shift 3
 
-        # 名字规则：以 OBJ_ 开头，后缀以字母开头（避开纯数字，跟自动分配隔离）
-        [[ "$obj" == OBJ_* ]] || {
-            die ERR "xo: named object '${obj}' must start with 'OBJ_'"
-            return 1
-        }
-        local suffix=${obj#OBJ_}
-        [[ -n "$suffix" && "${suffix:0:1}" == [a-zA-Z] ]] || {
-            die ERR "xo: named object suffix '${suffix}' must start with a letter"\
-                    "(pure numeric names like OBJ_11 are reserved for auto-allocation)"
+        # 名字规则：OBJ_ + 字母开头 + 标识符字符，一次匹配同时验证前缀和后缀。
+        # pure numeric（OBJ_11）留给自动分配。[[ ]] 内建支持 extglob，无需 shopt。
+        [[ "$obj" == OBJ_[A-Za-z]*([A-Za-z0-9_]) ]] || {
+            die ERR "xo: named object '${obj}' must match"\
+                    "OBJ_[A-Za-z]*([A-Za-z0-9_])"
             return 1
         }
 

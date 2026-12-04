@@ -314,4 +314,21 @@ test_case12 ()
     if (( ok )) ; then log_test 1 12 ; else log_test 0 12 ; fi
 }
 
+# 13) 具名句柄必须是合法变量名：OBJ_ + 字母开头 + 标识符字符
+test_case13 ()
+{
+    reset_market
+    local bad
+    for bad in OBJ_1 OBJ__x OBJ_a-b 'OBJ_a b' BAD_a ; do
+        if xo_obj_born_named "$bad" HireObj 1 2>/dev/null ; then
+            log_test 0 13 ; return 1
+        fi
+    done
+    xo_obj_born_named OBJ_a_1 HireObj 2 >/dev/null 2>&1 || {
+        log_test 0 13 ; return 1
+    }
+    xo_obj_bury OBJ_a_1 >/dev/null 2>&1
+    log_test 1 13
+}
+
 eval -- "$(AS_RUN_TEST_CASES)"
