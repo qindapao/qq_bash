@@ -1989,13 +1989,13 @@ xo_obj_mixin_add ()
             # 观察者路由：同名方法的所有提供者都保留，按加入顺序排列，
             # 供 xo_obj_call_all 直接遍历；覆盖路由仍然只保留先赢者。
             if [[ -n "${XO_OBJ_METHOD["$obj|$m"]+_}" ]] ; then
-                XO_OBJ_METHOD["$obj||$m"]+="${XO_OBJ_METHOD[$obj||$m]:+ }${mixin}_${m}"
-                continue
+                XO_OBJ_METHOD["$obj||$m"]+=" ${mixin}_${m}"
+            else
+                XO_OBJ_METHOD["$obj|$m"]="${mixin}_${m}"
+                XO_OBJ_METHOD["$obj||$m"]="${mixin}_${m}"
+                # 这里不需要判断是否重复,因为总是和 "$obj|$m" 配对
+                XO_OBJ_METHOD[$obj]+=${XO_OBJ_METHOD[$obj]:+ }$m
             fi
-            XO_OBJ_METHOD["$obj|$m"]="${mixin}_${m}"
-            XO_OBJ_METHOD["$obj||$m"]+="${XO_OBJ_METHOD[$obj||$m]:+ }${mixin}_${m}"
-            # 这里不需要判断是否重复,因为总是和 "$obj|$m" 配对
-            XO_OBJ_METHOD[$obj]+=${XO_OBJ_METHOD[$obj]:+ }$m
         done
 
         # ${list:+$list } 在 list 非空时展开成 "list "，否则为空串
