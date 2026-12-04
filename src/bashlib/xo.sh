@@ -416,7 +416,11 @@ declare -gi XO_OBJ_SEQ=10
 declare -gA XO_RES_COUNT=() XO_RES_MARKET=() XO_RES_LIMIT=()
 # 回收市场默认容量
 declare -gi XO_RES_LIMIT_DEFAULT=512
-declare -gA XO_RESET_FIELDS=() XO_RESET_DEF=() XO_RESET_READY=()
+# XO_RESET_FIELDS: 类声明的裸字段名
+# XO_RESET_DEF["$cls|$key"]: 物理 key 的默认值
+# XO_RESET_DEF["|$cls"]:     物理 key 列表（prepare 时算一次）
+# XO_RESET_DEF["||$cls"]:    该类已 prepare 的标记
+declare -gA XO_RESET_FIELDS=() XO_RESET_DEF=()
 
 # 分派表：
 #           记录对象方法的最终映射
@@ -1460,17 +1464,21 @@ _xo_reset_prepare ()
     XO_RESET_FIELDS[$cls]=$list
     if [[ -n "$list" ]] ; then
         local -n _c="${cls}Obj"
-        local f k
+        local f k phys=''
         for f in $list ; do
             _xo_field_key "$cls" "$f" ; k=$REPLY
             if [[ -z "${_c[$k]+_}" ]] ; then
                 die ERR "xo: class '${cls}' ResetFields lists unknown field '${f}'"
                 return 1
             fi
-            XO_RESET_DEF["$cls|$f"]=${_c[$k]}
+            XO_RESET_DEF["$cls|$k"]=${_c[$k]}
+            phys="${phys:+$phys }$k"
         done
+        XO_RESET_DEF["|$cls"]=$phys
+    else
+        XO_RESET_DEF["|$cls"]=''
     fi
-    XO_RESET_READY[$cls]=1
+    XO_RESET_DEF["||$cls"]=1
     return 0
 }
 
@@ -1480,8 +1488,9 @@ _xo_reset_prepare ()
 _xo_obj_reset_fields ()
 {
     local cls=$1 obj=$2
-    (( XO_RESET_READY[$cls] )) || _xo_reset_prepare "$cls" || return 1
-    local list=${XO_RESET_FIELDS[$cls]:-}
+    [[ -n "${XO_RESET_DEF["||$cls"]+_}" ]] ||
+        _xo_reset_prepare "$cls" || return 1
+    local list=${XO_RESET_DEF["|$cls"]-}
     if [[ -z "$list" ]] ; then
         # 安全路径：没有声明易变字段 → 用类 KV 串整体重建（等价于 born 的初始化）
         local -n _rs="${cls}ObjStr"
@@ -1489,10 +1498,9 @@ _xo_obj_reset_fields ()
         return 0
     fi
     local -n o=$obj
-    local f k
-    for f in $list ; do
-        _xo_field_key "$cls" "$f" ; k=$REPLY
-        o[$k]=${XO_RESET_DEF["$cls|$f"]}
+    local k
+    for k in $list ; do
+        o[$k]=${XO_RESET_DEF["$cls|$k"]}
     done
     return 0
 }
