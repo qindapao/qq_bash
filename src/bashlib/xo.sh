@@ -442,6 +442,15 @@ declare -gA XO_CLASS_METHODS
 # Mixin 方法资源池
 declare -gA XO_MIXIN_METHODS
 # 类模板(树类)和类对象(扁平类)资源池
+# 注意：<cls>Obj / <cls>StaticTemplate / <cls>ObjStr 仍按每类全局变量保存，
+# 不收进大表。原因：
+#   1. <cls>Obj 是真正的关联数组，Bash 没有嵌套数组；压平成 "cls|key"
+#      或序列化成字符串，会毁掉 local -n 和 born/fire 的热路径。
+#   2. _xo_check_statement_match 的反向校验依赖 compgen 扫描全局变量名
+#      （*Obj / *StaticTemplate），再和这里的注册表比对。收进大表后扫描
+#      不到这些名字，漏注册/多余注册就无法发现。
+#   3. <cls>ObjStr 虽可收编，但 born 每次要多一次 hash 查找，且会割裂
+#      Obj/ObjStr 的命名对应关系，收益不抵成本。
 declare -gA XO_CLASS_TREE_TMPL_VARS
 declare -gA XO_CLASS_FLAT_OBJ_VARS
 

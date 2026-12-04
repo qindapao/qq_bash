@@ -164,6 +164,19 @@ CONSTITUTION.md §3).
 | `XO_FLAT_META` | metakeys kept when a flat class is built (everything else is a user field) |
 | `_XO_INIT_CALLED` | `xo_init` may run only once |
 
+`${cls}Obj`, `${cls}ObjStr`, and `${cls}StaticTemplate` deliberately remain
+per-class globals rather than entries in one large table:
+
+- `${cls}Obj` is a real associative array. Bash has no nested arrays; flattening
+  it to `class|key` or serializing it would destroy the `local -n` fast path in
+  born/fire.
+- `_xo_check_statement_match` reverse-checks by scanning global variable names
+  (`*Obj` / `*StaticTemplate`) and comparing them with the registration tables.
+  Moving them into a large table hides those names from `compgen`, so missing or
+  extra registrations can no longer be detected.
+- `${cls}ObjStr` could be stored in a table, but born would pay one more hash
+  lookup and the Obj/ObjStr naming symmetry would be lost.
+
 **Object system (`xo.sh`) — instances, mixins, resource market**
 
 | Variable | Purpose |

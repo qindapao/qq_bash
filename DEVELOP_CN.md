@@ -149,6 +149,17 @@
 | `XO_FLAT_META` | 构建扁平类时保留的元键（其余一切都算用户字段） |
 | `_XO_INIT_CALLED` | `xo_init` 只能运行一次 |
 
+`${cls}Obj`、`${cls}ObjStr`、`${cls}StaticTemplate` 故意保持每类一个全局变量，
+不塞进一张大表：
+
+- `${cls}Obj` 是真正的关联数组。Bash 没有嵌套数组；压平成 `class|key` 或
+  序列化成字符串，会毁掉 born/fire 的 `local -n` 热路径。
+- `_xo_check_statement_match` 的反向校验依赖 `compgen` 扫描全局变量名
+  （`*Obj` / `*StaticTemplate`），再和注册表比对。收进大表后这些名字扫描
+  不到，漏注册/多余注册就无法发现。
+- `${cls}ObjStr` 虽然可以收编，但 born 每次会多一次 hash 查找，而且会割裂
+  Obj/ObjStr 的命名对应关系。
+
 **对象系统（`xo.sh`）——实例、Mixin、资源市场**
 
 | 变量 | 用途 |
