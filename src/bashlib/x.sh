@@ -764,7 +764,8 @@ x_insert ()
         return ${X_RET_ENUM_OK}
     fi
 
-    local tr_token tr_child_key tr_child_id tr_tokens_str
+    local tr_token tr_child_key tr_child_id tr_tokens_str tr_key tr_token_pack \
+          tr_node=${4:-"$X_ROOT_ID"}
 
     # Here tr_full_key needs to remove the tr_path_key prefix and start traversing
     tr_tokens_str=${2#"$tr_path_key"}
@@ -775,12 +776,9 @@ x_insert ()
 
     local -a w_x_insert__tr_tokens=()
     _x_split_tokens w_x_insert__tr_tokens "$tr_tokens_str" 1 || return $?
-    local tr_node=${4:-"$X_ROOT_ID"}
 
     # Record the ID key of the created intermediate node, all need to be deleted
     local -A tr_tmp_node_ids_map=()
-
-    local tr_key tr_token_pack
     for tr_token in "${w_x_insert__tr_tokens[@]}" ; do
         tr_key="${tr_t[$tr_node.k]}" \
         tr_array_index=-1 \
@@ -824,15 +822,15 @@ x_insert ()
             }
 
             # Fill incomplete null nodes and update tr_token
-            local -a "tr_array=(${tr_t[$tr_node.s]})"
+            local -a "tr_array=(${tr_t[$tr_node.s]})" tr_add_token=()
             local -i tr_i tr_array_len=${#tr_array[@]}
-            local -a tr_add_token=()
+            local tr_new_id
 
             _x_negative_token_to_positive "$tr_token" "$tr_array_len" "$tr_node" || return $?
             tr_token=$REPLY
 
             for((tr_i=tr_array_len;tr_i<${tr_token:1:-1};tr_i++)) ; do
-                local tr_new_id=${tr_t[max_index]} ; ((tr_t[max_index]++))
+                tr_new_id=${tr_t[max_index]} ; ((tr_t[max_index]++))
                 # tr_tmp_node_ids_map[$tr_new_id]=1
                 tr_t[$tr_new_id.k]="$tr_path_key<$tr_new_id>$X"
                 tr_t["$tr_path_key<$tr_new_id>$X"]="$X_VALUE_NULL"
@@ -2357,8 +2355,10 @@ _x_token_to_node_id_fast ()
 #-------------------------------------------------------------------------------
 
 # 纯 Bash 插入排序：小数组用，避免 fork。
+# 自己设置 LC_COLLATE=C，保证按字节序比较，不依赖调用方的 locale。
 _x_dump_sort_keys_insertion ()
 {
+    local LC_COLLATE=C
     local -n _xdski_src=$1
     local -a out=()
     local tok pos
@@ -2428,8 +2428,6 @@ _x_dump ()
     local tr_node=$2 tr_indent_cnt=$3 tr_indent=$4 \
           tr_id_need_print=$5 tr_value_need_print=$6
     local tr_print_array_index=$7 tr_sort_keys=${8:-0}
-    # 只有 bit3 开启时才改 collation；默认路径保持原有 locale/行为。
-    ((tr_sort_keys)) && local LC_COLLATE=C
 
     str_repeat ' ' "$tr_indent_cnt" ; local tr_indent_new=$REPLY
     tr_indent_new+="$tr_indent"
