@@ -244,6 +244,40 @@ check 'dump：数组索引显示为 o' '2' "$(grep -c '^        o = ' <<<"$canon
 check 'dump：数组顺序保持' '1' \
       "$(grep -n '^        o = b' <<<"$canon_arr_d" | cut -d: -f1 | grep -qx 3 && echo 1 || echo 0)"
 
+# 精确覆盖阈值两侧：127 走插入排序，128 走外部 sort。
+check_sort_boundary () {
+    local name=$1 n=$2
+    declare -gA "$name=()"
+    x_init "$name" "$X_TYPE_OBJ"
+    local i key dump first last
+    for ((i=n-1;i>=0;i--)); do
+        printf -v key '{key_%04d}' "$i"
+        x_insert "$name" "$key$X" "value_$i"
+    done
+    dump=$(x_dump "$name" '' 4 10)
+    check "threshold $n：键数" "$n" "$(grep -c '=> value_' <<<"$dump")"
+    first=$(grep -n '=> value_0$' <<<"$dump" | cut -d: -f1)
+    last=$(grep -n "=> value_$((n-1))$" <<<"$dump" | cut -d: -f1)
+    check "threshold $n：首键在前" '1' \
+          "$([[ -n "$first" && -n "$last" && "$first" -lt "$last" ]] && echo 1 || echo 0)"
+}
+check_sort_boundary canon_127 127
+check_sort_boundary canon_128 128
+
+# 130 键会进入 sort -z 路径；key 内换行必须仍能往返。
+declare -A canon_big=() canon_big2=()
+x_init canon_big "$X_TYPE_OBJ"
+for ((i=0;i<130;i++)); do
+    printf -v big_key '{key_%04d}' "$i"
+    x_insert canon_big "$big_key$X" "value_$i"
+done
+x_insert canon_big "{line$'\n'break}$X" 'newline_value'
+canon_big_d=$(x_dump canon_big '' 4 10)
+check 'dump 大对象：含换行 key' '1' "$(grep -c 'line' <<<"$canon_big_d")"
+x_rebuild_from_dump canon_big2 "$canon_big_d" >/dev/null 2>/tmp/test_x_big_sort.err
+check 'dump 大对象：换行 key 可重建' '0' "$?"
+check 'dump 大对象：重建无报错' '' "$(cat /tmp/test_x_big_sort.err)"
+
 # ---------------------------------------------------------------------------
 # 5. 格式错误：必须整体失败，不能静默重建出一棵缺枝的树
 # ---------------------------------------------------------------------------

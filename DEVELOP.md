@@ -996,7 +996,9 @@ supports objects, arrays, nulls, booleans, ordered children, and path access.
   `x_iter`, `x_walk_dict_tree`, `x_dump`, `x_rebuild_from_dump`, node/type queries
 - `x_dump` prints object children in their stored insertion order by default;
   print-mask bit3 enables deterministic object-key sorting. Array order is
-  always preserved.
+  always preserved. With bit3, objects below 128 direct keys use insertion
+  sort; larger objects use GNU `sort -z` through a temporary NUL-delimited
+  file (no process substitution) and fall back to insertion sort on failure.
 - **Extension (`xe.sh`)** — `x_get_leaf` / `x_get_tree`, leaf/tree push/pop/shift,
   flat/layer conversion, `x_equals`, `x_graft`, `x_id_rebuild`
 - `x_walk_dict_tree` — fast walker for **pure `{}` trees**; it rejects arrays
