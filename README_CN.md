@@ -272,6 +272,12 @@ right : normal interactive executor shell
 
 </details>
 
+## 许可证
+
+MIT License。版权归 2026 秦大炮（qindapao）所有。
+
+允许使用、修改和分发，但必须保留版权声明和许可声明。详见 [LICENSE](LICENSE)。
+
 ## 链接
 
 - 项目：<https://github.com/qindapao/qq_bash>

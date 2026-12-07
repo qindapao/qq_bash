@@ -280,6 +280,13 @@ Protocols, synchronized output and the alternate-screen rationale are in
 
 </details>
 
+## License
+
+MIT License. Copyright (c) 2026 秦大炮 (qindapao).
+
+You may use, modify, and redistribute this software, provided the copyright
+notice and permission notice are retained. See [LICENSE](LICENSE).
+
 ## Links
 
 - Project: <https://github.com/qindapao/qq_bash>
