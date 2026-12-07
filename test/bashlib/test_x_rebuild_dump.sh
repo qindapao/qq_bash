@@ -205,7 +205,47 @@ _x_rebuild_from_dump_get_dict_kv 2>/dev/null
 check 'kv => without space rc=2' '2' "$?"
 
 # ---------------------------------------------------------------------------
-# 4. 格式错误：必须整体失败，不能静默重建出一棵缺枝的树
+# 4. x_dump bit3 排序对象键；数组顺序保持不变
+# ---------------------------------------------------------------------------
+declare -A canon_a=() canon_arr=()
+x_init canon_a "$X_TYPE_OBJ"
+x_insert canon_a "{z}$X" 'last'
+x_insert canon_a "{a}$X" 'first'
+x_insert canon_a "{nested}$X{z}$X" 'nz'
+x_insert canon_a "{nested}$X{a}$X" 'na'
+
+canon_d=$(x_dump canon_a '' 4 10)
+line_a=$(grep -n '^    {a} => first' <<<"$canon_d" | cut -d: -f1)
+line_nested=$(grep -n '^    {nested}' <<<"$canon_d" | cut -d: -f1)
+line_z=$(grep -n '^    {z} => last' <<<"$canon_d" | cut -d: -f1)
+check 'dump 排序：a 在 nested 前' '1' \
+      "$([[ -n "$line_a" && -n "$line_nested" && "$line_a" -lt "$line_nested" ]] && echo 1 || echo 0)"
+check 'dump 排序：nested 在 z 前' '1' \
+      "$([[ -n "$line_nested" && -n "$line_z" && "$line_nested" -lt "$line_z" ]] && echo 1 || echo 0)"
+line_nested_a=$(grep -n '^        {a} => na' <<<"$canon_d" | cut -d: -f1)
+line_nested_z=$(grep -n '^        {z} => nz' <<<"$canon_d" | cut -d: -f1)
+check 'dump 排序：嵌套对象也排序' '1' \
+      "$([[ -n "$line_nested_a" && -n "$line_nested_z" && "$line_nested_a" -lt "$line_nested_z" ]] && echo 1 || echo 0)"
+
+# bit3 关闭时保持 .s 的插入顺序：这里先插 z，再插 a。
+canon_default=$(x_dump canon_a '' 4 2)
+line_default_z=$(grep -n '^    {z} => last' <<<"$canon_default" | cut -d: -f1)
+line_default_a=$(grep -n '^    {a} => first' <<<"$canon_default" | cut -d: -f1)
+check 'dump 默认：保持插入顺序' '1' \
+      "$([[ -n "$line_default_z" && -n "$line_default_a" && "$line_default_z" -lt "$line_default_a" ]] && echo 1 || echo 0)"
+
+# 排序关闭时保持原逻辑；这里只验证数组顺序不受 bit3 影响。
+# 数组顺序有语义，不能像对象键那样排序。
+x_init canon_arr "$X_TYPE_OBJ"
+x_insert canon_arr "{arr}$X[0]$X" 'b'
+x_insert canon_arr "{arr}$X[1]$X" 'a'
+canon_arr_d=$(x_dump canon_arr '' 4 10)
+check 'dump：数组索引显示为 o' '2' "$(grep -c '^        o = ' <<<"$canon_arr_d")"
+check 'dump：数组顺序保持' '1' \
+      "$(grep -n '^        o = b' <<<"$canon_arr_d" | cut -d: -f1 | grep -qx 3 && echo 1 || echo 0)"
+
+# ---------------------------------------------------------------------------
+# 5. 格式错误：必须整体失败，不能静默重建出一棵缺枝的树
 # ---------------------------------------------------------------------------
 bad_dump='
 t1 ->

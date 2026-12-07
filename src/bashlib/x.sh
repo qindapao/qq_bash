@@ -1522,8 +1522,11 @@ x_delete ()
 #-------------------------------------------------------------------------------
 
 # 打印整棵树（调试用）。
+# 默认按 .s 的插入顺序输出对象子节点；bit3 开启时对对象键排序。
+# 数组顺序始终有语义，保持原顺序。
 # @in  $1=树名  $2=起始物理全 key（空=根）  $3=缩进宽度（默认 4）
-#      $4=打印掩码（bit0=ID，bit1=值，bit2=数组索引，默认 0b111）
+#      $4=打印掩码（bit0=ID，bit1=值，bit2=数组索引，bit3=对象键排序，
+#         默认 0b0111；bit3 默认关闭）
 # @ret 0
 x_dump ()
 {
@@ -1533,12 +1536,13 @@ x_dump ()
     local -n tr_t=$1
     # bit0: id is need to print
     # bit1: value is need to print
-    # 0: id 1: value 2: array index
-    local tr_id_need_print tr_value_need_print tr_print_array_index
+    # 0: id 1: value 2: array index 3: sort object keys
+    local tr_id_need_print tr_value_need_print tr_print_array_index tr_sort_keys
     var_bitmap_unpack   "$tr_print_mask" \
                         "tr_id_need_print:0" \
                         "tr_value_need_print:1" \
-                        "tr_print_array_index:2"
+                        "tr_print_array_index:2" \
+                        "tr_sort_keys:3"
 
     local tr_node
     local -A w_x_dump__ninfo=()
@@ -1567,7 +1571,7 @@ x_dump ()
 
     _x_dump  "$tr_t_name" "$tr_node" "$tr_indent_cnt" "$tr_indent" \
                 "$tr_id_need_print" "$tr_value_need_print" \
-                "$tr_print_array_index"
+                "$tr_print_array_index" "$tr_sort_keys"
     printf '%smax_index => %s\n' "$tr_indent" "${tr_t[max_index]}"
 }
 
@@ -2353,8 +2357,10 @@ _x_dump ()
     local -n tr_t=$1
     local tr_node=$2 tr_indent_cnt=$3 tr_indent=$4 \
           tr_id_need_print=$5 tr_value_need_print=$6
-    local tr_print_array_index=$7
-    
+    local tr_print_array_index=$7 tr_sort_keys=${8:-0}
+    # 只有 bit3 开启时才改 collation；默认路径保持原有 locale/行为。
+    ((tr_sort_keys)) && local LC_COLLATE=C
+
     str_repeat ' ' "$tr_indent_cnt" ; local tr_indent_new=$REPLY
     tr_indent_new+="$tr_indent"
 
@@ -2362,21 +2368,24 @@ _x_dump ()
     local -a "tr_children=(${tr_t[$tr_node.s]})"
     local -i tr_index=0
 
-    # There cannot be duplicate elements in the array
-    # The output order of hash keys is output in accordance with the hash bucket.
-    # If a conflict occurs in the bucket, it is output in the order of the linked list.
-    # So the order here is very unstable. It is OK when there are few elements,
-    # but if there are too many elements,hash table will trigger expansion,
-    # and if there are too few elements, the hash bucket will trigger shrinkage.
-    # So here is just an approximate fix, It is not absolutely fixed. This
-    # feature can be used to stabilize the display key when the number of
-    # elements is small.
-    [[ "${tr_children[0]}" == '{'* ]] && {
-        local tr_children_sorted=
-        printf -v tr_children_sorted '[%s]= ' "${tr_children[@]@Q}"
-        local -A "tr_children_sorted=($tr_children_sorted)"
-        tr_children=("${!tr_children_sorted[@]}")
-    }
+    if ((tr_sort_keys)) && [[ "${tr_children[0]}" == '{'* ]]; then
+        # bit3：对象键按转义后的字节序排序。
+        # 默认不排序时保持 .s 的插入顺序；不要再绕临时 assoc 取 hash 顺序，
+        # 那既不是排序，也不稳定。
+        local -a tr_children_sorted=()
+        local tr_token_to_sort
+        local -i tr_sort_pos
+        for tr_token_to_sort in "${tr_children[@]}"; do
+            tr_sort_pos=${#tr_children_sorted[@]}
+            while ((tr_sort_pos > 0)) &&
+                  [[ "$tr_token_to_sort" < "${tr_children_sorted[tr_sort_pos-1]}" ]]; do
+                tr_children_sorted[tr_sort_pos]=${tr_children_sorted[tr_sort_pos-1]}
+                ((tr_sort_pos--))
+            done
+            tr_children_sorted[tr_sort_pos]=$tr_token_to_sort
+        done
+        tr_children=("${tr_children_sorted[@]}")
+    fi
 
     local tr_token tr_mark='=>'
     for tr_token in "${tr_children[@]}"; do
@@ -2466,7 +2475,7 @@ _x_dump ()
                 "$tr_child_id_p"
         fi
 
-        _x_dump "$1" "$tr_child_id" "$tr_indent_cnt" "$tr_indent_new" "$tr_id_need_print" "$tr_value_need_print" "$tr_print_array_index"
+        _x_dump "$1" "$tr_child_id" "$tr_indent_cnt" "$tr_indent_new" "$tr_id_need_print" "$tr_value_need_print" "$tr_print_array_index" "$tr_sort_keys"
         ((tr_index++))
     done
 }
