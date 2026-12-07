@@ -5,7 +5,9 @@
 #   1. 简单键值（无转义）：字典叶子、字典树、数组叶子、空字典/空数组叶子、
 #      max_index 行剔除；
 #   2. 一颗真实 dump 出来的复杂树：多行 key（值从下一行开始）、多行值、
-#      转义 \}、控制字符/中文、嵌套数组、注释与空行。
+#      转义 \}、控制字符/中文、嵌套数组、注释与空行；
+#   3. 直接调用 _x_rebuild_from_dump_get_dict_kv：key 内含 \} / \\ / { / }
+#      与换行/tab/控制字符，value 内含 \} / \\ / tab/控制字符。
 #
 # 只依赖 x.sh（x 树库），不需要 xo_init。
 . ../../src/bashlib/x.sh
@@ -143,7 +145,67 @@ check '复杂树：二次 dump 含 190.23' '1' "$(grep -c '190.23' <<<"$complex_
 check '复杂树：二次 dump 含 ge我是中文' '1' "$(grep -c 'ge我是中文' <<<"$complex_dump_out2")"
 
 # ---------------------------------------------------------------------------
-# 3. 格式错误：必须整体失败，不能静默重建出一棵缺枝的树
+# 3. _x_rebuild_from_dump_get_dict_kv 单元测试：key/value 的转义矩阵
+# ---------------------------------------------------------------------------
+# 直接构造“逻辑行”，先用生产端的 escape 函数生成文本，再交给解析函数。
+# 这样既测 key 的 \} / \\ 慢路径，也测 value 的 \} / \\ / 控制字符。
+dict_kv_leaf () {
+    local label=$1 key=$2 value=$3
+    local ek ev
+    str_escape_key "$key" ; ek=$REPLY
+    str_escape_keep_nl "$value" ; ev=$REPLY
+
+    local -a tr_dump_list=("    {$ek} => $ev") tr_key=() tr_value=()
+    local -i tr_i=0
+    _x_rebuild_from_dump_get_dict_kv 2>/dev/null
+    local rc=$?
+
+    check "$label: rc=0" '0' "$rc"
+    check "$label: key" "{$key}$X" "${tr_key[0]-}"
+    check "$label: value" "$value" "${tr_value[0]-}"
+}
+
+dict_kv_leaf 'kv plain' \
+    'plain' 'value'
+dict_kv_leaf 'kv key has }' \
+    'a}b' 'value'
+dict_kv_leaf 'kv key has } and backslash' \
+    'a}b\c' 'value'
+dict_kv_leaf 'kv key has braces and }' \
+    'a{b}c}d' 'value'
+dict_kv_leaf 'kv key has newline/tab/control' \
+    $'a\nb\tc}d\\e\u001c' 'value'
+dict_kv_leaf 'kv value has }' \
+    'key' 'v}x'
+dict_kv_leaf 'kv value has backslash and }' \
+    'key' 'v\w}x'
+dict_kv_leaf 'kv value has tab/control' \
+    'key' $'v\t}x\u001c'
+dict_kv_leaf 'kv key and value complex' \
+    $'a}b\\c{d}' $'v}w\\x{y}'
+
+# 字典树：有 key、没有 => value，返回 1。
+str_escape_key 'tree}key' ; ek_tree=$REPLY
+declare -a tr_dump_list=("    {$ek_tree}") tr_key=() tr_value=()
+tr_i=0
+_x_rebuild_from_dump_get_dict_kv 2>/dev/null
+check 'kv dict-tree rc=1' '1' "$?"
+check 'kv dict-tree key' "{tree}key}$X" "${tr_key[0]-}"
+
+# 格式错误：key 缺少未转义的 }，返回 50。
+tr_dump_list=("    {broken") tr_key=() tr_value=()
+tr_i=0
+_x_rebuild_from_dump_get_dict_kv 2>/dev/null
+check 'kv missing closing brace rc=50' '50' "$?"
+
+# 格式错误：=> 后没有语法空格，返回 2。
+tr_dump_list=("    {k} =>bad") tr_key=() tr_value=()
+tr_i=0
+_x_rebuild_from_dump_get_dict_kv 2>/dev/null
+check 'kv => without space rc=2' '2' "$?"
+
+# ---------------------------------------------------------------------------
+# 4. 格式错误：必须整体失败，不能静默重建出一棵缺枝的树
 # ---------------------------------------------------------------------------
 bad_dump='
 t1 ->
