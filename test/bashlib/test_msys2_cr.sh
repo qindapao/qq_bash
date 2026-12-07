@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 #
-# MSYS2/Git Bash regression test: CR survives the declaration-then-assign
-# workaround, and value paths preserve CR (keys are not guaranteed).
+# MSYS2/Git Bash regression snapshot: CR survives the declaration-then-assign
+# workaround, and the listed value paths preserve CR on this build. Keys are not
+# guaranteed. This is path-specific, not a platform-wide CR contract: MSYS Bash
+# itself has __MSYS__ source patches that may strip CR on other paths.
 #
 # On Linux/macOS/other normal Bash platforms this test is a silent no-op:
-# the platform does not have the MSYS2 CR stripping bug.
+# the platform does not have the MSYS2 CR stripping behavior.
 
 is_msys2=0
 case "${OSTYPE:-}" in

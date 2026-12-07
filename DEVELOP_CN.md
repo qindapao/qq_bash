@@ -771,7 +771,7 @@ enemy_bullet_spawn EnemyMissile x y [fuel] [step]
 - **JSON（`xj.sh`）** —— `x_to_json` / `x_from_json`；需先 source `xj.sh`
 - **gobolt 依赖** —— `xj.sh` 会调用外部程序 `gobolt`，来自 [qindapao/common_tool](https://github.com/qindapao/common_tool)。从 [common_tool Releases](https://github.com/qindapao/common_tool/releases/latest) 下载对应平台的最新构建，并放进 `PATH`。游戏核心不需要 gobolt；只有 JSON 互操作和 JSON 测试需要。
 - 依赖方向：`xe.sh` 和 `xj.sh` 都只 source `x.sh`，彼此独立；`x.sh` 不得 source 或调用 `xe.sh` / `xj.sh`。测试只 source 自己用到的层。
-- MSYS2 CR 约定：**值**在 insert/get/walk/dump/rebuild/iter/flat/JSON 之间保持不变；**键**不做保证。该平台限制与确切保证记录在 `x.sh` 顶部，并由 `test/bashlib/test_msys2_cr.sh` 覆盖。
+- Windows/MSYS 的 CR **不是**稳定的平台契约。MSYS 构建的 Bash 在 POSIX/CRT 层之外还有编译期 `__MSYS__` 补丁（例如 `set_if_not()` 会剥掉默认值尾部的 CR，`strip_trailing()` 会剥掉 LF 前的 CR，命令替换会剥掉与尾部换行配对的 CR，部分文件以文本模式打开）。因此 CR 可能在一条路径保留、在另一条路径消失。**key** 中的裸 CR 不支持。部分 **value** 路径在当前 MSYS2 构建上保留 CR，由 `test/bashlib/test_msys2_cr.sh` 覆盖；但那是针对具体路径的回归快照，不是平台级保证。必须在 I/O 边界显式检测并归一化 CR，不要假设 Bash 或工具会替你处理。
 
 完整参数与返回码见 `src/bashlib/x.sh`、`src/bashlib/xe.sh` 和 `src/bashlib/xj.sh` 的函数头注释。
 

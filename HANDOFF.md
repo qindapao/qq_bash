@@ -600,9 +600,12 @@ render          ≈ 8–9 ms
    明确 NULL/空容器前置条件与“调用方负责”的边界，不把它们改成完整校验。
 6. **MSYS2 CR**：
    - `x_qinserts` 改为先声明、后赋值 `tr_insert_kv=("$@")`；
-   - `x.sh` 顶部明确：MSYS2 只保证 value 的 CR；key 的 CR 不支持；
+   - `x.sh` 顶部明确：Windows/MSYS 的 CR 不是稳定平台契约；MSYS Bash 源码有
+     `__MSYS__` 补丁（`set_if_not`、`strip_trailing`、命令替换、文本模式
+     `fopen`），CR 可能在不同路径被保留或剥掉；key 的裸 CR 不支持；
    - 新增 `test_msys2_cr.sh`，非 MSYS2 静默跳过，MSYS2 验证 workaround 和
-     `x_qinserts` 的 CR 保存。
+     `x_qinserts` 的 CR 保存；它只是当前构建、具体 value 路径的回归快照，
+     不是平台级保证。
 7. **`x_iter` 消费契约**：
    - 每行一个元组、字段独立 `@Q`；
    - 必须用 `local -a "tuple=($line)"` 重新解析，不能 `read -a` / awk；

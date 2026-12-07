@@ -40,20 +40,24 @@ fi
 # tr_
 #
 # ================================================================================
-# MSYS2 / Git Bash limitation: CR (0x0D) in x keys is unsupported.
+# Windows/MSYS CR (0x0D) is not a stable platform contract.
 #
-# MSYS2's Bash strips raw CR when an assignment string is re-parsed, e.g.
-#     local -A "map=($REPLY)"
-#     eval "map=($REPLY)"
-# A CR inside a key is silently lost. The same test on native Linux
-# Bash keeps CR intact. This is an MSYS2 Bash/platform quirk, not an x-tree
-# design rule.
+# MSYS-built Bash contains compile-time __MSYS__ patches beyond the POSIX/CRT
+# layer, for example:
+#   - set_if_not() strips a trailing CR from default variable values;
+#   - strip_trailing() strips CR before LF on newline-only paths;
+#   - command substitution strips CR paired with a trailing newline;
+#   - some files are opened in text mode ("rt"), which performs CRLF conversion.
+# These affect different paths independently: CR may survive one operation and
+# disappear in another. Do not infer a platform-wide rule from one test.
 #
-# Values are stored and returned as raw strings, and @Q token lists encode
-# CR as an escaped form; value paths covered by test_msys2_cr.sh preserve
-# CR on MSYS2. Do not put raw CR into x keys on Windows/MSYS2. If you must
-# transport a CR-containing key, encode it in your own layer and decode
-# after the shell parser has finished. Linux/Bash has no such limitation.
+# x keys containing raw CR are unsupported. Some x value paths preserve CR on
+# the current MSYS2 build (see test_msys2_cr.sh), but that is a test-covered
+# snapshot, not a guarantee for every future MSYS/vendor build or every path.
+# Treat CR as data: detect and normalize it explicitly at the I/O boundary
+# (file, pipe, command substitution, here-doc); encode it if it must survive a
+# parser round-trip. Linux/native Bash has no __MSYS__ patch, but shell parsing
+# rules still apply there.
 # ================================================================================
 #================================================================================
 
@@ -538,9 +542,10 @@ x_walk ()
     _x_token_to_node_id w_x_walk__ninfo \
                         "$1" "$2" 1 || return $?
 
-    # MSYS2 Bash 5.2 的 local 复合数组赋值会吞掉 CR；这里必须
-    # 先声明、再赋值，不能合成 local -a tr_stack=(...)。
-    # 但是库里面类似的风险还有不少，只能 msys2 用户自己去避免
+    # MSYS Bash 的 local 复合数组赋值可能吞掉 CR；这里必须先声明、再赋值，
+    # 不能合成 local -a tr_stack=(...)。具体发生在哪一层并不稳定：MSYS 构建
+    # 有 __MSYS__ 源码补丁，也可能叠加平台/CRT 转换；这是当前构建的规避写法，
+    # 不是对所有 MSYS 版本/Codepath 的保证。
     local -a tr_stack=()
     tr_stack=(
         "${w_x_walk__ninfo[physical_full_key]}"
@@ -1055,13 +1060,14 @@ x_qinserts ()
     local -n tr_w_out=$tr_var
     tr_w_out=()
 
-    # MSYS2/Bash 坑：声明命令里的复合数组赋值会吞掉 \r：
-    #     local -a a=("$@")       # CR 丢失
-    # 分开声明和赋值就正常：
+    # MSYS/Bash 坑：声明命令里的复合数组赋值可能吞掉 \r：
+    #     local -a a=("$@")       # CR 可能丢失
+    # 分开声明和赋值在当前构建上可规避：
     #     local -a a
     #     a=("$@")                # CR 保留
-    # 这不是 "$@" 的语义问题，也不是 Windows 命令行转换；是 local/declare
-    # 复合赋值路径的 CR 处理问题。下面保持“先声明、后赋值”。
+    # 这不是 "$@" 的语义问题。CR 究竟在哪一层被处理并不稳定：MSYS 构建有
+    # __MSYS__ 源码补丁，也可能叠加平台/CRT 转换；先声明、后赋值只是当前
+    # 构建的 workaround，不是平台级保证。
     local -a tr_insert_kv ; tr_insert_kv=("$@")
 
     # If the number of parameters is 1, it means only writing a single value, not a key

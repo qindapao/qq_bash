@@ -1008,10 +1008,16 @@ supports objects, arrays, nulls, booleans, ordered children, and path access.
 - Dependency direction: `xe.sh` and `xj.sh` both source `x.sh` only, and are
   independent of each other; `x.sh` must not source or call into `xe.sh` /
   `xj.sh`. Tests source the layer they use.
-- MSYS2 CR contract: **values** are preserved across insert/get/walk/dump/
-  rebuild/iter/flat/JSON; **keys** are not guaranteed. The platform limitation
-  and the exact guarantee are documented at the top of `x.sh` and covered by
-  `test/bashlib/test_msys2_cr.sh`.
+- Windows/MSYS CR is **not** a stable platform contract. MSYS-built Bash has
+  compile-time `__MSYS__` patches beyond the POSIX/CRT layer (for example
+  `set_if_not()` strips a trailing CR from defaults, `strip_trailing()` strips
+  CR before LF, command substitution strips CR paired with a trailing newline,
+  and some files are opened in text mode). CR may therefore survive one path
+  and disappear in another. **Keys** containing raw CR are unsupported. Some
+  **value** paths preserve CR on the current MSYS2 build and are covered by
+  `test/bashlib/test_msys2_cr.sh`, but that is a path-specific regression
+  snapshot, not a platform-wide guarantee. Detect and normalize CR explicitly
+  at the I/O boundary; do not assume Bash or a tool handles it.
 
 Full parameters and return codes are documented in the function headers of
 `src/bashlib/x.sh`, `src/bashlib/xe.sh` and `src/bashlib/xj.sh`.
