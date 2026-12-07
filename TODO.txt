@@ -60,6 +60,32 @@ Bash 5.4 发布后验证（观察项，不排期）
     - 同时检查 local -A、declare -gA、空 key、含空格/换行的 key/value。
     - 这是兼容性验证，不要假设“更快”。
 
+    - 额外验证：索引数组直接初始化关联数组
+        kv_array=(k1 v1 k2 v2)
+        declare -A assoc
+        assoc=("${kv_array[@]}")
+      发布后分别测 kvpair_split on/off：
+        * 简单 key/value
+        * key 含空格、换行、空 key
+        * value 含空格、换行、`[`、`]`、`=`
+        * local -A、declare -gA、已有 assoc 覆盖/append
+        * 元素数为奇数时的行为（最后一个 key 没有 value）
+      5.3 实测该写法会把整个数组展开当成一个 key，value 为空；
+      5.4 devel 的 kvpair_split 可能让它按交替 key/value 配对，
+      但文档没有承诺这是 assoc-from-array API，必须发布后实测。
+
+      如果 5.4 确实支持：
+        * 只把它当作兼容性/语法验证项，不改现有参数方案；
+        * 函数选项继续用现有的具名 local -A 参数对象：
+              local -A r_<func>__args=([key]=value ...)
+              func r_<func>__args
+          函数内 local -n args=$1，语义清楚、错误边界明确、无需额外数组；
+        * 不采用 args=("$@") 或让调用方另建交替 kv 索引数组：
+          那会多一层构造/复制，可读性更差，也不会更快；
+        * 除非未来出现真实场景：调用方本来就持有交替 kv 数组，
+          且实测证明更简单、更快，才单独评估。
+      如果 5.4 不支持：继续用现有 local -A 参数对象，不引入新语法。
+
 2. NON_RECURSIVE_LISTS
     - devel 默认用显式栈执行命令列表，替代递归实现。
     - 重点验证：长命令列表、深层复合命令、函数、trap、set -e、子 shell。
