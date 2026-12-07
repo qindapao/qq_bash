@@ -915,8 +915,8 @@ blink duration.
 Enemy bullets, boss bullets and homing missiles deliberately **do not** use the
 `xo` object system. They have no mixins, no inheritance and no lifecycle hooks:
 they are a few numbers with a glyph. Through `xo` each of them cost a method
-call, a nameref bind and several hash reads per tick (~155µs); as parallel
-arrays indexed by slot they cost ~30µs.
+call plus several hash reads per tick (~155µs); the `local -n` bind is only a
+small part of that. As parallel arrays indexed by slot they cost ~30µs.
 
 `classes/projectiles/soa_bullets.sh` owns the whole model:
 
