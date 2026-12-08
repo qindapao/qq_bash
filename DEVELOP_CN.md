@@ -765,7 +765,7 @@ enemy_bullet_spawn EnemyMissile x y [fuel] [step]
 
 `x` 是一棵具备 JSON 语义的内存树，用纯 Bash 实现。它支持对象、数组、null、布尔、有序子节点和路径访问。
 
-- **核心（`x.sh`）** —— `x_init`、`x_insert`、`x_delete`、`x_walk`、`x_iter`、`x_walk_dict_tree`、`x_dump`、`x_rebuild_from_dump`、节点/类型查询
+- **核心（`x.sh`）** —— `x_init`、`x_insert`、`x_array_push`、`x_delete`、`x_walk`、`x_iter`、`x_walk_dict_tree`、`x_dump`、`x_rebuild_from_dump`、节点/类型查询
 - `x_dump` 默认按对象子节点的插入顺序输出；打印掩码 bit3 开启对象键的确定性排序。数组顺序始终保留。bit3 下，少于 128 个直接键用插入排序；达到 128 个用 GNU `sort -z` + 临时 NUL 分隔文件（不依赖进程替换），失败时回退插入排序。
 - **扩展（`xe.sh`）** —— `x_get_leaf` / `x_get_tree`、叶子/子树的 push/pop/shift、扁平/分层转换、`x_equals`、`x_graft`、`x_id_rebuild`
 - `x_walk_dict_tree` —— 面向**纯 `{}` 树**的快速遍历器；它拒绝数组和物理 id 节点。混合树请用 `x_walk`。
@@ -805,6 +805,7 @@ Null 是唯一透明的叶子：当 `x_insert` 在任意深度下穿过一个 `L
 | API | 路径 | 校验 | 使用场景 |
 |---|---|---|---|
 | `x_insert` | 完整物理路径 | 完整 | NULL 叶子升级、`[]`/`()`、已存在的容器 |
+| `x_array_push` | 目标数组路径 | 类型检查 | 明确追加；不需要 len，不解析 `.s` |
 | `x_insert_dict` | 完整物理路径 | 轻量 | 父节点已是 OBJ；只用于 `{}` / `<id>`；不做升级 |
 | `x_insert_token_dict` | 已知父节点下的一层 | 无 | 批量插入直接子节点 |
 

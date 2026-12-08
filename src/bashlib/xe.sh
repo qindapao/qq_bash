@@ -66,7 +66,10 @@ x_graft ()
     }
 
     x_walk "$tr_sub_name" "" _x_graft_walk_cb || return $?
-    [[ -n "$tr_out_name" ]] && tr_w_graft=("$tr_graft_start_token_id" "$tr_graft_start_path_token")
+    if [[ -n "$tr_out_name" ]] ; then
+        tr_w_graft=("$tr_graft_start_token_id" "$tr_graft_start_path_token")
+    fi
+    return 0
 }
 
 #-------------------------------------------------------------------------------
@@ -130,9 +133,35 @@ x_push_leaf_fast ()
 #
 # 数组 push/unshift 封装：
 # x_push_leaf/x_push_tree/x_unshift_leaf/x_unshift_tree
+# 父路径已是 ARR 时，x_push_leaf 走 x_array_push 的直接追加；
+# 父路径不存在或还是 null 叶子时，回退通用插入以保持可创建数组的语义。
 # @in  $1=树名  $2=父路径物理全 key  $3=值 或 子树名  $4=输出数组名（可空）
 # @out $4=列表 "node_id physical_key"（$4 非空时）
-x_push_leaf () { _x_array_write "$1" "$2" push leaf "$3" "${4:-}" ; }
+x_push_leaf ()
+{
+    local tr_name=$1 tr_up_key=$2 tr_value=$3 tr_out_name=${4:-}
+    local tr_new_id
+
+    # 已有数组走 x_array_push 的直接追加；父路径不存在或还是 null 叶子时，
+    # 回退到通用插入路径，保持 x_push_leaf 原有的“可创建数组”语义。
+    x_array_push "$tr_name" "$tr_up_key" "$tr_value" 2>/dev/null
+    case $? in
+    0)
+        tr_new_id=$REPLY
+        if [[ -n "$tr_out_name" ]] ; then
+            local -n tr_w_out=$tr_out_name
+            tr_w_out=("$tr_new_id" "$tr_up_key<$tr_new_id>$X")
+        fi
+        return 0
+        ;;
+    "$X_RET_ENUM_KEY_IS_NOTFOUND"|"$X_RET_ENUM_KEY_UP_LEV_TYPE_MISMATCH")
+        _x_array_write "$tr_name" "$tr_up_key" push leaf "$tr_value" "$tr_out_name"
+        ;;
+    *)
+        return $?
+        ;;
+    esac
+}
 x_push_tree () { _x_array_write "$1" "$2" push tree "$3" "${4:-}" ; }
 x_unshift_leaf () { _x_array_write "$1" "$2" unshift leaf "$3" "${4:-}" ; }
 x_unshift_tree () { _x_array_write "$1" "$2" unshift tree "$3" "${4:-}" ; }
@@ -607,13 +636,17 @@ _x_array_next_key ()
     # push/unshift/pop/shift
     local tr_mode=$3
     local tr_child_cnt
+    local -i tr_need_child_cnt=0
+    local -n tr_t=$tr_name
+
+    [[ "$tr_mode" == push ]] && tr_need_child_cnt=1
 
     # Get the up node type, if it exists, it must be an array or null
     # If it does not exist create an array and write position 0
     local tr_node_info_ret
     local -A w__x_array_next_key__ninfo=()
     _x_token_to_node_id w__x_array_next_key__ninfo \
-                        "$tr_name" "$tr_up_key" 0 1 1 2>/dev/null
+                        "$tr_name" "$tr_up_key" 0 "$tr_need_child_cnt" 1 2>/dev/null
     tr_node_info_ret=$?
 
     case "$tr_node_info_ret" in
@@ -630,20 +663,26 @@ _x_array_next_key ()
         # Get the up node type
         if  [[ "${w__x_array_next_key__ninfo[type]}" == "$X_TYPE_ARR" ]] ||
             [[ "${w__x_array_next_key__ninfo[value]}" == "$X_VALUE_NULL" ]] ; then
-            tr_child_cnt=${w__x_array_next_key__ninfo[child_cnt]}
             case "$tr_mode" in
-            push)   REPLY="${w__x_array_next_key__ninfo[physical_full_key]}[$tr_child_cnt]$X" ;;
+            push)
+                tr_child_cnt=${w__x_array_next_key__ninfo[child_cnt]}
+                REPLY="${w__x_array_next_key__ninfo[physical_full_key]}[$tr_child_cnt]$X"
+                ;;
             unshift)
-                    REPLY="${w__x_array_next_key__ninfo[physical_full_key]}(0)$X" ;;
+                REPLY="${w__x_array_next_key__ninfo[physical_full_key]}(0)$X"
+                ;;
             pop|shift)
-                # First check if the child is empty
-                ((tr_child_cnt)) || {
+                # 空数组只需看 .s 是否为空，不需要 child_cnt。
+                [[ -z "${tr_t[${w__x_array_next_key__ninfo[node_id]}.s]}" ]] && {
                     die ERR "node:${w__x_array_next_key__ninfo[node_id]} child cnt is 0."
                     return $X_RET_ENUM_KEY_CHILD_CNT_IS_ZERO
                 }
-                ;;&
-            pop)    REPLY="${w__x_array_next_key__ninfo[physical_full_key]}[$((tr_child_cnt-1))]$X" ;;
-            shift)  REPLY="${w__x_array_next_key__ninfo[physical_full_key]}[0]$X" ;;
+                if [[ "$tr_mode" == pop ]] ; then
+                    REPLY="${w__x_array_next_key__ninfo[physical_full_key]}[-1]$X"
+                else
+                    REPLY="${w__x_array_next_key__ninfo[physical_full_key]}[0]$X"
+                fi
+                ;;
             esac
         else
             die ERR "node:${w__x_array_next_key__ninfo[node_id]} type is not array or null."

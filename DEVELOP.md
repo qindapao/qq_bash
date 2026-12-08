@@ -992,8 +992,9 @@ test reads slots through `eb_field`.
 `x` is an in-memory tree with JSON semantics, implemented in pure Bash. It
 supports objects, arrays, nulls, booleans, ordered children, and path access.
 
-- **Core (`x.sh`)** — `x_init`, `x_insert`, `x_delete`, `x_walk`,
-  `x_iter`, `x_walk_dict_tree`, `x_dump`, `x_rebuild_from_dump`, node/type queries
+- **Core (`x.sh`)** — `x_init`, `x_insert`, `x_array_push`, `x_delete`,
+  `x_walk`, `x_iter`, `x_walk_dict_tree`, `x_dump`, `x_rebuild_from_dump`,
+  node/type queries
 - `x_dump` prints object children in their stored insertion order by default;
   print-mask bit3 enables deterministic object-key sorting. Array order is
   always preserved. With bit3, objects below 128 direct keys use insertion
@@ -1073,6 +1074,7 @@ The light insert paths do not implement this state machine:
 | API | Path | Validation | Use when |
 |---|---|---|---|
 | `x_insert` | full physical path | full | NULL leaf upgrade, `[]`/`()`, existing containers |
+| `x_array_push` | target array path | type check | explicit append; no `len`, no `.s` parse |
 | `x_insert_dict` | full physical path | light | parent is already OBJ; only `{}` / `<id>`; no upgrade |
 | `x_insert_token_dict` | one layer under a known parent | none | batch insertion of direct children |
 

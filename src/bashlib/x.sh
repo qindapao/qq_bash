@@ -715,7 +715,7 @@ x_insert ()
     # local - ; set +x
     local -n tr_t=$1
     # local tr_full_key=$2
-    local -i tr_array_index=-1 tr_has_id_key_list=0
+    local -i tr_array_index=-1 tr_has_id_key_list=0 tr_array_preinserted=0
 
     x_key_is_valid "$2" || return $?
 
@@ -780,6 +780,7 @@ x_insert ()
     # Record the ID key of the created intermediate node, all need to be deleted
     local -A tr_tmp_node_ids_map=()
     for tr_token in "${w_x_insert__tr_tokens[@]}" ; do
+        tr_array_preinserted=0
         tr_key="${tr_t[$tr_node.k]}" \
         tr_array_index=-1 \
         tr_token_pack="${tr_token:0:1}${tr_token: -1}"
@@ -821,39 +822,59 @@ x_insert ()
                 return $X_RET_ENUM_KEY_UP_LEV_TYPE_MISMATCH
             }
 
-            # Fill incomplete null nodes and update tr_token
-            local -a "tr_array=(${tr_t[$tr_node.s]})" tr_add_token=()
-            local -i tr_i tr_array_len=${#tr_array[@]}
+            # 注意：这里刻意不维护 [i] -> <id> 的索引缓存。
+            # 缓存能让随机读 O(1)，但每个元素多一个工具键，且
+            # insert/delete/shift/rebuild/graft 都要同步更新；
+            # 删除头部时所有后续 index 还要整体重映射。
+            # x 数组定位是“结构树里的有序子节点”，不是高频随机数组；
+            # 真要高性能随机数组，使用 data.sh 的扁平 ARR。
+            # (0) 是确定的头插：直接前插 .s，不解析/重排整个数组。
+            # [0] 是替换下标 0，不是头插；不能走这里。
+            # 尾插不做 count 快路径：MSYS Bash 上 ${s//</} 本身就接近解析成本。
             local tr_new_id
-
-            _x_negative_token_to_positive "$tr_token" "$tr_array_len" "$tr_node" || return $?
-            tr_token=$REPLY
-
-            for((tr_i=tr_array_len;tr_i<${tr_token:1:-1};tr_i++)) ; do
+            if [[ "$tr_token_pack" == '()' && "${tr_token:1:-1}" == '0' ]]; then
                 tr_new_id=${tr_t[max_index]} ; ((tr_t[max_index]++))
-                # tr_tmp_node_ids_map[$tr_new_id]=1
                 tr_t[$tr_new_id.k]="$tr_path_key<$tr_new_id>$X"
                 tr_t["$tr_path_key<$tr_new_id>$X"]="$X_VALUE_NULL"
-                # Attach parent node children
-                # ["1.c.<2>"]="2"
-                # array not need to contains child
-                # tr_t["$tr_node.c.<$tr_new_id>"]=$tr_new_id
-                tr_add_token+=("<$tr_new_id>")
-            done
+                local tr_new_token="<$tr_new_id>"
+                tr_t[$tr_node.s]="${tr_new_token@Q}${tr_t[$tr_node.s]:+ ${tr_t[$tr_node.s]}}"
+                tr_token="$tr_new_token"
+                tr_array_preinserted=1
+            fi
+            if ((tr_array_preinserted == 0)); then
+                # Fill incomplete null nodes and update tr_token
+                local -a "tr_array=(${tr_t[$tr_node.s]})" tr_add_token=()
+                local -i tr_i tr_array_len=${#tr_array[@]}
 
-            tr_array_index=${tr_token:1:-1}
+                _x_negative_token_to_positive "$tr_token" "$tr_array_len" "$tr_node" || return $?
+                tr_token=$REPLY
 
-            if ((${#tr_add_token[@]})) ; then
-                # Populate the parent node's children list
-                tr_array=("${tr_array[@]:0:tr_array_len}" "${tr_add_token[@]}" "${tr_array[@]:tr_array_len}")
-                tr_t[$tr_node.s]=${tr_array[*]@Q}
-                tr_token="<${tr_t[max_index]}>"
-            else
-                tr_token="${tr_array[tr_array_index]}"
+                for((tr_i=tr_array_len;tr_i<${tr_token:1:-1};tr_i++)) ; do
+                    tr_new_id=${tr_t[max_index]} ; ((tr_t[max_index]++))
+                    # tr_tmp_node_ids_map[$tr_new_id]=1
+                    tr_t[$tr_new_id.k]="$tr_path_key<$tr_new_id>$X"
+                    tr_t["$tr_path_key<$tr_new_id>$X"]="$X_VALUE_NULL"
+                    # Attach parent node children
+                    # ["1.c.<2>"]="2"
+                    # array not need to contains child
+                    # tr_t["$tr_node.c.<$tr_new_id>"]=$tr_new_id
+                    tr_add_token+=("<$tr_new_id>")
+                done
 
-                if [[ -z "$tr_token" ]] ||
-                   [[ "$tr_token_pack" == '()' ]] ; then
+                tr_array_index=${tr_token:1:-1}
+
+                if ((${#tr_add_token[@]})) ; then
+                    # Populate the parent node's children list
+                    tr_array=("${tr_array[@]:0:tr_array_len}" "${tr_add_token[@]}" "${tr_array[@]:tr_array_len}")
+                    tr_t[$tr_node.s]=${tr_array[*]@Q}
                     tr_token="<${tr_t[max_index]}>"
+                else
+                    tr_token="${tr_array[tr_array_index]}"
+
+                    if [[ -z "$tr_token" ]] ||
+                       [[ "$tr_token_pack" == '()' ]] ; then
+                        tr_token="<${tr_t[max_index]}>"
+                    fi
                 fi
             fi
             ;;
@@ -900,7 +921,10 @@ x_insert ()
             fi
             tr_tmp_node_ids_map[$tr_child_id]=1
 
-            if ((tr_array_index!=-1)) ; then
+            if ((tr_array_preinserted)); then
+                # (0) 快路径已经把 token 前插到 .s，不要再解析/重排。
+                :
+            elif ((tr_array_index!=-1)) ; then
                 local -a "tr_children=(${tr_t[$tr_node.s]})"
                 if [[ "$tr_token_pack" == '()' ]] ; then
                     tr_children=("${tr_children[@]:0:tr_array_index}" "$tr_token" "${tr_children[@]:tr_array_index}")
@@ -971,6 +995,60 @@ x_insert ()
     if ((tr_has_id_key_list)) ; then
         tr_w_k_id_key_list+=("$tr_node" "$tr_path_key")
     fi
+    return $X_RET_ENUM_OK
+}
+
+#-------------------------------------------------------------------------------
+
+# 明确追加一个数组元素到数组节点末尾（push）。
+# 与 x_insert "(len)$X" 不同：调用方直接表达“追加”，无需知道 len，
+# 因此不解析 .s，也不维护 child_count。
+#
+# @in  $1=树名
+#      $2=目标数组的物理路径（空=根；路径必须指向 ARR，不含末尾 []/()）
+#      $3=值（可以是 X_VALUE_NULL_ARR / X_VALUE_NULL_OBJ 或普通标量）
+# @out REPLY=新节点 ID
+# @ret 0=OK  3=KEY_IS_NOTFOUND  4=KEY_IS_INVALID
+#      8=KEY_UP_LEV_TYPE_MISMATCH
+x_array_push ()
+{
+    local tr_t_name=$1 tr_path=$2 tr_value=$3
+    local tr_node tr_node_phys=''
+
+    if [[ -z "$tr_path" ]] ; then
+        tr_node=$X_ROOT_ID
+    else
+        local -A w_x_array_push__ninfo=()
+        _x_token_to_node_id w_x_array_push__ninfo "$tr_t_name" "$tr_path" || return $?
+        tr_node=${w_x_array_push__ninfo[node_id]}
+        tr_node_phys=${w_x_array_push__ninfo[physical_full_key]}
+    fi
+
+    local -n tr_t=$tr_t_name
+    [[ "${tr_t[$tr_node.t]}" == "$X_TYPE_ARR" ]] || {
+        die ERR "x_array_push: node:${tr_node}(path:${tr_path@Q}) is not an array."
+        return $X_RET_ENUM_KEY_UP_LEV_TYPE_MISMATCH
+    }
+
+    local tr_new_id=${tr_t[max_index]} ; ((tr_t[max_index]++))
+    local tr_new_token="<$tr_new_id>"
+    tr_t[$tr_node.s]+="${tr_t[$tr_node.s]:+ }${tr_new_token@Q}"
+
+    local tr_new_key="$tr_node_phys$tr_new_token$X"
+    case "$tr_value" in
+    "$X_VALUE_NULL_ARR")
+        tr_t[$tr_new_id.t]=$X_TYPE_ARR
+        ;;
+    "$X_VALUE_NULL_OBJ")
+        tr_t[$tr_new_id.t]=$X_TYPE_OBJ
+        ;;
+    *)
+        tr_t[$tr_new_id.k]=$tr_new_key
+        tr_t[$tr_new_key]=$tr_value
+        ;;
+    esac
+
+    REPLY=$tr_new_id
     return $X_RET_ENUM_OK
 }
 
