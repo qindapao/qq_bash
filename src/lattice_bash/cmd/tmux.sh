@@ -313,8 +313,8 @@ lattice_tmux_has_role ()
 
 lattice_tmux_executor_command ()
 {
-    printf 'LATTICE_EDITOR=%q exec bash --noprofile --rcfile %q -i' \
-        "$LATTICE_EDITOR" "$LATTICE_EXECUTOR_RC"
+    printf 'LATTICE_EDITOR=%s exec bash --noprofile --rcfile %s -i' \
+        "${LATTICE_EDITOR@Q}" "${LATTICE_EXECUTOR_RC@Q}"
 }
 
 lattice_tmux_select_executor ()

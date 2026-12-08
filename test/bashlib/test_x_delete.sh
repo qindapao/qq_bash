@@ -132,6 +132,30 @@ x_delete T "{x]y}$X"
 x_delete T "{q'uote}$X"
 assert_tree T E
 
+# 6b. .s 是空格分隔的 @Q token；空格/换行 key 必须能精确删除。
+declare -gA T=() E=()
+x_init T "$X_TYPE_OBJ"
+x_init E "$X_TYPE_OBJ"
+x_insert T "{a b}$X" v1
+x_insert T $'{line\nbreak}$X' v2
+x_insert T "{z}$X" v3
+x_insert E "{z}$X" v3
+x_delete T "{a b}$X"
+x_delete T $'{line\nbreak}$X'
+assert_tree T E
+
+# 6c. 删除首、中、末子节点，剩余 .s 顺序不变。
+declare -gA T=() E=()
+x_init T "$X_TYPE_OBJ"
+x_init E "$X_TYPE_OBJ"
+x_insert T "{a}$X" v1
+x_insert T "{m}$X" v2
+x_insert T "{z}$X" v3
+x_insert E "{a}$X" v1
+x_insert E "{z}$X" v3
+x_delete T "{m}$X"
+assert_tree T E
+
 # ---------------------------------------------------------------------------
 # 7. Delete empty object and empty array leaves
 # ---------------------------------------------------------------------------

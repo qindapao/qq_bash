@@ -1504,10 +1504,27 @@ x_delete ()
     # Update the children of the upper node
     local tr_parent=${tr_path_nodes[-2]}
     tr_token=${tr_path_tokens[-1]}
-    local -a "tr_children=(${tr_t[$tr_parent.s]})"
-    array_delete_first_e tr_children "$tr_token"
-    if ((${#tr_children[@]})) ; then
-        tr_t[$tr_parent.s]=${tr_children[*]@Q}
+    # .s 的不变量：
+    #   " Q(t1) Q(t2) ... Q(tn) "
+    # 其中 Q = @Q，Bash 4.4/5.3 下 Q 总是 '...' 或 $'...'，
+    # quoted token 内不会出现未转义的裸单引号。
+    # 注意：右边界单独看并不充分——$'...' 内部可能出现 \' + 空格。
+    # 但完整 pattern 的起点是“空格 + Q(ti) 的裸起始引号/$'”，
+    # 这种起点不可能出现在另一个 Q(tj) 内部；所以 " Q(ti) " 只会在
+    # token 边界出现，不会命中另一个 token 的内部。
+    # token 是否唯一不是边界证明的前提；若有重复，替换第一个，
+    # 与旧的 array_delete_first_e 行为一致。
+    # 替换后用一个空格接回左右分隔符，再各裁掉一个外层空格即可。
+    # 这里依赖 .s 由 x 自己维护；外部伪造的 .s 不在保证范围内。
+    #
+    # x 的 .s 契约要求 IFS 首字符为空格（默认 IFS）。数组节点用
+    # ${array[*]@Q} 序列化，分隔符取 IFS 首字符；x API 不支持调用方在
+    # x 操作之间修改 IFS。非默认 IFS 下 .s 本身已不再是空格分隔。
+    local tr_parent_s=" ${tr_t[$tr_parent.s]} "
+    tr_parent_s=${tr_parent_s/ "${tr_token@Q}" / } \
+    tr_parent_s=${tr_parent_s# } tr_parent_s=${tr_parent_s% }
+    if [[ -n "$tr_parent_s" ]] ; then
+        tr_t[$tr_parent.s]=$tr_parent_s
     else
         unset -v 'tr_t[$tr_parent.s]'
     fi

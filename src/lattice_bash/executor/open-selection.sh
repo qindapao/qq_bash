@@ -67,7 +67,7 @@ if (( ${#editor_args[@]} == 0 )) ; then
     pane=$(tmux list-panes -t "$session" -F '#{pane_id} #{@lattice_role}' 2>/dev/null |
         awk '$2 == "executor" { print $1; exit }')
     if [[ -n "$pane" ]] ; then
-        printf -v open_cmd '%q +%q %q' "$editor" "$line" "$file"
+        printf -v open_cmd '%s +%s %s' "${editor@Q}" "${line@Q}" "${file@Q}"
         tmux send-keys -t "$pane" -l "$open_cmd" 2>/dev/null || exit 1
         tmux send-keys -t "$pane" Enter 2>/dev/null || exit 1
         exit 0

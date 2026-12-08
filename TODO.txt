@@ -103,7 +103,21 @@ Bash 5.4 发布后验证（观察项，不排期）
     - ${ command; }：无 fork 命令替换，可作为 5.3+ 的可选快路径。
     - compgen -V：项目已经在用，继续确认 5.4 行为不变。
 
-5. 发布后完整回归
+6. @Q 引用形态（x_delete 的 .s 快路径依赖）
+    - 5.4 发布后直接跑：
+        bash test/bash/test_bash_atq_form.sh
+    - 必须验证：
+        * 标量 ${v@Q} 仍然只产生 '...' 或 $'...'，不能变成裸安全字符串
+        * 数组 ${a[*]@Q} 在默认 IFS 下仍是单空格分隔的严格 quoted token
+        * 含空格、换行、tab、控制字符、单引号、反斜杠、glob 字符、空串
+          都能通过 eval/declare 原样 roundtrip
+        * " SP Q(t) SP " 只在 token 边界命中，不命中另一个 token 内部
+    - 若 5.4 改变 @Q 形态或数组 join 规则：
+        * x_delete 的 .s 精确删除快路径必须关闭或回退
+        * 重新评估 @Q 与 %q 的宪法规则
+    - 另外确认 x 的 .s 仍要求默认 IFS 首字符为空格；自定义 IFS 不支持。
+
+7. 发布后完整回归
     - ./test.sh
     - test/bashlib/test_x.sh
     - test/bashlib/test_xo_*.sh
