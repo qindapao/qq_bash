@@ -137,6 +137,8 @@ x_push_leaf_fast ()
 # 父路径不存在或还是 null 叶子时，回退通用插入以保持可创建数组的语义。
 # @in  $1=树名  $2=父路径物理全 key  $3=值 或 子树名  $4=输出数组名（可空）
 # @out $4=列表 "node_id physical_key"（$4 非空时）
+# @ret 0=OK  3=KEY_IS_NOTFOUND  7=KEY_IS_NULL
+#      8=KEY_UP_LEV_TYPE_MISMATCH
 x_push_leaf ()
 {
     local tr_name=$1 tr_up_key=$2 tr_value=$3 tr_out_name=${4:-}

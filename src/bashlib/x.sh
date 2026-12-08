@@ -1008,7 +1008,7 @@ x_insert ()
 #      $2=目标数组的物理路径（空=根；路径必须指向 ARR，不含末尾 []/()）
 #      $3=值（可以是 X_VALUE_NULL_ARR / X_VALUE_NULL_OBJ 或普通标量）
 # @out REPLY=新节点 ID
-# @ret 0=OK  3=KEY_IS_NOTFOUND  4=KEY_IS_INVALID
+# @ret 0=OK  3=KEY_IS_NOTFOUND  4=KEY_IS_INVALID  7=KEY_IS_NULL
 #      8=KEY_UP_LEV_TYPE_MISMATCH
 x_array_push ()
 {
