@@ -27,28 +27,32 @@ array_sorted_insert ()
     ">")
         while ((ar_left < ar_right)); do
             local a_mid=$(((ar_left + ar_right) / 2))
-            [[ "${arr[a_mid]}" < "${value}" ]] && ar_left=$((a_mid + 1)) || ar_right=$a_mid
+            [[ "${arr[a_mid]}" < "${value}" ]] && ar_left=$((a_mid + 1)) ||
+                ar_right=$a_mid
         done
         ;;
     # descending order
     "<")
         while ((ar_left < ar_right)); do
             local a_mid=$(((ar_left + ar_right) / 2))
-            [[ "${arr[a_mid]}" > "${value}" ]] && ar_left=$((a_mid + 1)) || ar_right=$a_mid
+            [[ "${arr[a_mid]}" > "${value}" ]] && ar_left=$((a_mid + 1)) ||
+                ar_right=$a_mid
         done
         ;;
     # Ascending order
     "-gt")
         while ((ar_left < ar_right)); do
             local a_mid=$(((ar_left + ar_right) / 2))
-            (( arr[a_mid] < value )) && ar_left=$((a_mid + 1)) || ar_right=$a_mid
+            (( arr[a_mid] < value )) && ar_left=$((a_mid + 1)) ||
+                ar_right=$a_mid
         done
         ;;
     # descending order
     "-lt")
         while ((ar_left < ar_right)); do
             local a_mid=$(((ar_left + ar_right) / 2))
-            (( arr[a_mid] > value )) && ar_left=$((a_mid + 1)) || ar_right=$a_mid
+            (( arr[a_mid] > value )) && ar_left=$((a_mid + 1)) ||
+                ar_right=$a_mid
         done
         ;;
     *)

@@ -80,11 +80,15 @@ str_count ()
         REPLY=-1 ; return 1
     }
     ((${#1}>_STR_BUILT_IN_THRESHOLDS)) && {
-        # -z Treat the input as a whole (because there are no nulls in shell variables)
+        # -z Treat the input as a whole (because there are no nulls in shell
+        #    variables)
         # --null Output with null delimiter
         # -F Search according to literals, not according to regular rules
         # -dc Only keep empty characters
-        REPLY=$( printf '%s' "$1" | grep -zFo --null -- "$2" | tr -dc '\0' | wc -c )
+        REPLY=$( printf '%s' "$1" |
+                 grep -zFo --null -- "$2" |
+                 tr -dc '\0' |
+                 wc -c )
         return 0
     }
     local text=${1//"$2"}
@@ -311,7 +315,8 @@ awk_cut_regex ()
 #
 # Performance notes:
 #   . Cutting ~400,000 characters takes ~0.16 seconds
-#   . For strings < 3000 characters, str_cut is significantly faster than awk (no fork)
+#   . For strings < 3000 characters, str_cut is significantly faster than awk
+#       (no fork)
 #   . For very large strings (> 3000 characters), awk becomes faster (C engine)
 #
 # Examples:
@@ -404,7 +409,8 @@ function str_index_of
 {
     REPLY=
     local haystack=$1 needle=$2 count=${3:-1}
-    ((${#haystack}>_STR_BUILT_IN_THRESHOLDS||${#needle}>_STR_BUILT_IN_THRESHOLDS)) && {
+    ((${#haystack}>_STR_BUILT_IN_THRESHOLDS||
+      ${#needle}>_STR_BUILT_IN_THRESHOLDS)) && {
         awk_str_index_of "$@" ; return $?
     }
     
@@ -504,7 +510,8 @@ str_unescape ()
     # 三次 C 层替换比逐反斜杠切片快，连单个常见转义也更快；
     # 不需要反斜杠计数阈值，也不需要 extglob。
     if [[ $1 != *\\[\\ubrf]* && $1 == *\\[nt}]* ]] ; then
-        REPLY=${1//'\n'/$'\n'} REPLY=${REPLY//'\t'/$'\t'} REPLY=${REPLY//'\}'/\}}
+        REPLY=${1//'\n'/$'\n'} REPLY=${REPLY//'\t'/$'\t'}\
+        REPLY=${REPLY//'\}'/\}}
         return 0
     fi
 

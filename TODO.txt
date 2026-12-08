@@ -1,10 +1,15 @@
 
 ===============================================================================
-当前主线（2026-11-28）
+当前主线（2026-12-08）
 
 项目状态
     Lattice + qq_bash 基础库是当前主线。
     strafe_bash 暂时搁浅；下面 2026-11-17 至 11-24 的 backlog 保留为历史参考。
+
+当前阶段（2026-12-08）
+    Code free：不再主动扩展库功能。
+    只修真实复现、会重复打断工作流的问题。
+    Bash 5.4 发布后再执行对应验证项，不提前改代码。
 
 当前原则
     * 先用起来，不为了体验而体验。
@@ -13,12 +18,13 @@
     * 任何性能改动先测量，再决定是否保留。
 
 当前待办（按优先级）
-    [P0] Lattice 输入所有权
+    [P0] Lattice 输入所有权（暂缓）
+        - 等真实多开/重量级使用出现后再动。
         - 继续验证：焦点切到 executor 后，TUI 不执行任何排队键。
         - 覆盖 Enter、双击、树操作、命令派发。
         - 只修真实复现，不再主动制造快速输入测试。
 
-    [P1] Lattice 已知边界
+    [P1] Lattice 已知边界（暂缓）
         - 多 session 的全局 tmux 绑定/状态仍未完全隔离。
         - SSH 普通命令可发送，但本地 WB_* 上下文和执行器路径不适用。
         - 终端编辑器在不同终端/环境下的行为仍需实际使用验证。
@@ -29,11 +35,14 @@
         - 保持 local - 的选项局部化，不要拆成 local IFS。
         - 不为微优化破坏可读性；有明确热点再动。
         - 新增 API 必须写清输入契约、返回码、复杂度和副作用。
+        - x_array_push 已落地；后续不再为假设场景增加数组缓存/count。
 
     [P3] 文档
         - HANDOFF.md 是唯一交接入口；旧游戏内容放在附录。
         - README / DEVELOP 中英文同步。
         - 已知边界不要包装成“已完成”。
+        - HANDOFF 的数组 API/测试清单需补 x_array_push、x_push_leaf 快路径
+          以及 test_x_array_ops/test_x_array_returns/test_x_array_push。
 
     [P4] strafe_bash
         - 暂停，不排期。
@@ -103,7 +112,7 @@ Bash 5.4 发布后验证（观察项，不排期）
     - ${ command; }：无 fork 命令替换，可作为 5.3+ 的可选快路径。
     - compgen -V：项目已经在用，继续确认 5.4 行为不变。
 
-6. @Q 引用形态（x_delete 的 .s 快路径依赖）
+5. @Q 引用形态（x_delete 的 .s 快路径依赖）
     - 5.4 发布后直接跑：
         bash test/bash/test_bash_atq_form.sh
     - 必须验证：
@@ -117,7 +126,7 @@ Bash 5.4 发布后验证（观察项，不排期）
         * 重新评估 @Q 与 %q 的宪法规则
     - 另外确认 x 的 .s 仍要求默认 IFS 首字符为空格；自定义 IFS 不支持。
 
-7. 数组复合赋值性能（ble.sh 历史回归）
+6. 数组复合赋值性能（ble.sh 历史回归）
     - 5.4 发布后运行：
         bash test/bash/test_bash_array_copy_perf.sh 50000 10
     - 覆盖：
@@ -133,7 +142,7 @@ Bash 5.4 发布后验证（观察项，不排期）
       不要先改业务代码；确认后再决定是否采用 eval 绕法。
     - 注意 eval 只是验证对照，不进入库的正常路径。
 
-8. 发布后完整回归
+7. 发布后完整回归
     - ./test.sh
     - test/bashlib/test_x.sh
     - test/bashlib/test_xo_*.sh
@@ -216,26 +225,37 @@ Bash 5.4 发布后验证（观察项，不排期）
       317 行完全一致（含 REPLY 的 node_id/physical key）。
 
   未来可做（按收益/风险排序，暂不动）
-    * [x1] x_insert 增加“不要 REPLY”模式（或 x_insert_fast）：
-      xo 类构建等调用点明确忽略 REPLY；早退路径可省掉整次节点查找，
-      预估 0.96ms -> ~0.2ms（接近 x_insert_dict 的 0.19ms）。
-      风险：API/调用点变更，需要逐个确认调用方不依赖 REPLY。
     * [x2] _x_token_to_node_id 完整版的通用提速：
       - 增加“调用方已校验”标志，跳过 x_key_is_valid（~0.1ms）；
       - 字典 token 内联快速分支，减少 _x_resolve_index_token 调用；
       - 只取 2 个字段的调用方改走轻量返回（不建 assoc、不做 @K）。
       风险：x_dump/x_graft 依赖完整字段，必须保留完整入口。
+      无真实热点，继续搁置。
     * [x3] tr_tmp_node_ids_map -> 开始时记录 max_index，用
       “node_id >= 起始值”判断本次新建；省 assoc 写/查。收益小，需验证预分配节点。
-    * [x4] 数组 .s 的 O(n) 解析/序列化：每次追加都要解析整张数组。
-      方向：每节点缓存长度键，或提供批量 append API；改动涉及 x_dump/删除/
-      graft 的索引维护，属于结构级改动，先不做。
-    * [x5] x_insert_dict 目前不返回 REPLY；它已经知道最终 node/物理路径，
-      返回两个值几乎免费。可让“只建字典树且需要 node_id”的调用方避开
-      x_insert 的完整校验（不改变 x_insert 的语义）。
+      无真实热点，继续搁置。
+    * [x4] 数组 .s 的 O(n) 解析/序列化（部分完成）：
+      - 已完成：x_array_push 明确 append；(0) 头插；shift/pop 删除快路径；
+        x_push_leaf 对已有数组走直接追加。
+      - 仍未做：(len) 通用尾插、[i] 替换仍需解析 .s。
+      - 不引入 child_count/[i] 缓存；宽数组随机访问请用 data.sh 的扁平 ARR。
+    * [x5] x_insert_dict 返回 node_id/physical_key：
+      目前没有真实调用方，不增加 API；等明确需求再评估。
     * [x6] _x_split_tokens/_x_split_tokens_fast 的 @Q 往返：目前 token 先转 @Q
       字符串、再由调用方用 `local -a "x=($str)"` 解析回来；可探索直接回数组，
       但会牵动 CR/MSYS2 约定，先保留现状。
+
+  2026-12-08 已完成（保持冻结，不再继续扩展）
+    * [x1] 关闭：x_insert 没有 REPLY 返回节点 ID 的契约；节点 ID/物理路径
+      只通过可选 $6 输出列表返回。$6 为空时 tr_has_id_key_list=0，
+      叶子覆盖早退路径直接返回，不做节点查找；不需要 x_insert_fast。
+    * x_delete 的父 .s token 删除改为精确 @Q 字符串替换，不再解析整张数组。
+    * x_insert 的 (0) 头插直接前插 .s；[0] 仍是替换。
+    * 新增 x_array_push；x_push_leaf 对已有数组走直接追加。
+    * unshift/pop/shift 不再为定位解析 child_cnt；空数组直接看 .s 是否为空。
+    * 修复 x_graft 成功但无输出变量时返回 1 的问题。
+    * 新增 @Q 形态、数组头插、数组 API、返回码契约和数组复合赋值性能探针。
+    * 明确不引入 [i] -> <id> 缓存或 child_count；宽数组用 data.sh 的扁平 ARR。
 
 ===============================================================================
 

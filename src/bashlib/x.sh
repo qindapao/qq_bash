@@ -14,7 +14,7 @@ fi
 . "${BASH_SOURCE[0]%/*}/var.sh"
 . "${BASH_SOURCE[0]%/*}/str.sh"
 
-# ================================================================================
+# ==============================================================================
 # Importantly, if you want to save x data, there are two recommended ways:
 #
 #   1. Serialize it into JSON standard format (x_to_json in xj.sh), and convert
@@ -39,7 +39,7 @@ fi
 # Be careful to avoid external variables.
 # tr_
 #
-# ================================================================================
+# ==============================================================================
 # Windows/MSYS CR (0x0D) is not a stable platform contract.
 #
 # MSYS-built Bash contains compile-time __MSYS__ patches beyond the POSIX/CRT
@@ -58,14 +58,16 @@ fi
 # (file, pipe, command substitution, here-doc); encode it if it must survive a
 # parser round-trip. Linux/native Bash has no __MSYS__ patch, but shell parsing
 # rules still apply there.
-# ================================================================================
-#================================================================================
+# ==============================================================================
+#===============================================================================
 
 #-------------------------------------------------------------------------------
 
-# If you want more powerful anti-collision capabilities, you can set it as follows
+# If you want more powerful anti-collision capabilities, you can set it as
+# follows
 # But usually $'\034' is enough.
-# Be careful not to change this value casually, as it may affect the re-import of the variable.
+# Be careful not to change this value casually, as it may affect the re-import 
+# of the variable.
 # The semantics will change after importing
 # X 当前是单字符：切分器优先走 IFS word splitting。
 # 多字符分隔符保留逐段慢路径；未来优化方向是：先把分隔符替换成数据中不存在的
@@ -211,11 +213,12 @@ x_get_leaf ()
     local -A w_x_get_leaf__ninfo=()
     _x_token_to_node_id w_x_get_leaf__ninfo "$1" "$tr_full_key" || return $?
     local tr_physical_full_key=${w_x_get_leaf__ninfo[physical_full_key]}
-    if [[ ${tr_t["$tr_physical_full_key"]+_} ]] ; then
+    if [[ -n ${tr_t["$tr_physical_full_key"]+_} ]] ; then
         REPLY=${tr_t["$tr_physical_full_key"]}
         return $X_RET_ENUM_OK
     else
-        die ERR "full key:${tr_full_key@Q} physical full key:${tr_physical_full_key@Q} not found leaf!"
+        die ERR "full key:${tr_full_key@Q} physical full"\
+                "key:${tr_physical_full_key@Q} not found leaf!"
         return $X_RET_ENUM_KEY_IS_NOT_LEAF
     fi
 }
@@ -487,7 +490,9 @@ x_iter ()
             tr_key="${tr_t["$tr_child_id.k"]}"
             [[ -n "$tr_key" ]] && tr_value_p=${tr_t["$tr_key"]}
 
-            ((tr_is_iter_type)) || { x_get_node_type "$1" "$tr_child_id" ; tr_type=$? ; }
+            ((tr_is_iter_type)) || {
+                x_get_node_type "$1" "$tr_child_id" ; tr_type=$?
+            }
 
             # Empty objects and empty arrays return simulated values
             case "$tr_type" in
@@ -600,7 +605,8 @@ x_walk ()
 
             case "$tr_node_kind" in
             "$X_NODE_KIND_OBJ"|"$X_NODE_KIND_ARR")
-                tr_stack+=("$tr_physical_full_key" "$tr_index_full_key" "$tr_child_id")
+                tr_stack+=(
+                    "$tr_physical_full_key" "$tr_index_full_key" "$tr_child_id")
                 ;;
             esac
 
@@ -633,7 +639,8 @@ x_walk_dict_tree ()
     fi
 
     local -a tr_stack_ids=("$tr_root_id") tr_stack_paths=("$tr_root_path")
-    local tr_node_id tr_node_path tr_tk tr_child_id tr_child_path tr_kind tr_value tr_child_key
+    local tr_node_id tr_node_path tr_tk tr_child_id tr_child_path tr_kind \
+          tr_value tr_child_key
 
     while ((${#tr_stack_ids[@]})) ; do
         tr_node_id=${tr_stack_ids[-1]} tr_node_path=${tr_stack_paths[-1]}
@@ -661,18 +668,22 @@ x_walk_dict_tree ()
                     tr_value=$X_VALUE_NULL_OBJ
                 fi
             elif [[ "${tr_t[$tr_child_id.t]}" == "$X_TYPE_ARR" ]] ; then
-                die ERR "x_walk_dict_tree: array node is not supported (path:${tr_child_path@Q})"
+                die ERR "x_walk_dict_tree: array node is not"\
+                        "supported (path:${tr_child_path@Q})"
                 return $X_RET_ENUM_KEY_IS_INVALID
             else
-                die ERR "x_walk_dict_tree: unknown node kind (path:${tr_child_path@Q})"
+                die ERR "x_walk_dict_tree: unknown node kind"\
+                        "(path:${tr_child_path@Q})"
                 return $X_RET_ENUM_KEY_IS_INVALID
             fi
 
-            "${3:-x_cb_print}" "$tr_kind" "$tr_tk" "$tr_child_path" "$tr_value" \
-                     "$tr_tk" "$tr_child_path" "$tr_child_id" "$tr_node_id" || return $?
+            "${3:-x_cb_print}" "$tr_kind" "$tr_tk" "$tr_child_path" \
+                               "$tr_value" "$tr_tk" "$tr_child_path" \
+                               "$tr_child_id" "$tr_node_id" || return $?
 
             [[ "$tr_kind" == "$X_NODE_KIND_OBJ" ]] && {
-                tr_stack_ids+=("$tr_child_id") tr_stack_paths+=("$tr_child_path")
+                tr_stack_ids+=("$tr_child_id") \
+                tr_stack_paths+=("$tr_child_path")
             }
         done
     done
@@ -683,12 +694,14 @@ x_walk_dict_tree ()
 
 #-------------------------------------------------------------------------------
 
-# Returns the inserted node ID, used by external or object tracking systems to track the ID of the object.
+# Returns the inserted node ID, used by external or object tracking systems to
+# track the ID of the object.
 #
 # 核心插入：把 $3 插入到 $1 的 $2 位置，支持自动创建路径节点。
 # @in  $1=树名  $2=物理全 key  $3=值（X_VALUE_NULL_OBJ/ARR 或叶值）
 #      $4=起始节点 ID（默认 ROOT）  $5=已遍历物理前缀（默认空）
-#      $6=可选输出数组名（调用方先声明 local -a；函数只追加，不清理；不传则不返回列表）
+#      $6=可选输出数组名（调用方先声明 local -a；函数只追加，不清理；
+#                       不传则不返回列表）
 # @out $6=追加 "node_id physical_key"（可选）
 # @ret 0=OK  4=X_RET_ENUM_KEY_IS_INVALID  8=X_RET_ENUM_KEY_UP_LEV_TYPE_MISMATCH
 #
@@ -738,9 +751,9 @@ x_insert ()
     fi
 
     # If it is a leaf node, update the value directly
-    if  [[ ${tr_t["$2"]+_} ]] &&
-        [[ "$3" != "$X_VALUE_NULL_ARR" ]] &&
-        [[ "$3" != "$X_VALUE_NULL_OBJ" ]] ; then
+    if  [[ -n ${tr_t["$2"]+_} &&
+           "$3" != "$X_VALUE_NULL_ARR" &&
+           "$3" != "$X_VALUE_NULL_OBJ" ]] ; then
         tr_t["$2"]=$3
         # 只有调用方要返回列表时才解析 node_id；纯更新不付路径查找成本。
         if ((tr_has_id_key_list)) ; then
@@ -786,39 +799,44 @@ x_insert ()
         tr_token_pack="${tr_token:0:1}${tr_token: -1}"
         case "$tr_token_pack" in
         '{}') 
-            # The previous level must be null or obj or nothing (only nodes have tags)
+            # The previous level must be null or obj or nothing (only nodes
+            # have tags)
             if [[ "${tr_t[$tr_node.t]}" == "$X_TYPE_OBJ" ]] ; then
                 :
-            elif [[ -n "$tr_key" ]] && [[ "${tr_t[$tr_key]}" == "$X_VALUE_NULL" ]] ; then
+            elif [[ -n "$tr_key" &&
+                    "${tr_t[$tr_key]}" == "$X_VALUE_NULL" ]] ; then
                 # Become path empty obj
                 unset -v 'tr_t[$tr_node.k]' 'tr_t[$tr_key]'
                 tr_t[$tr_node.t]=$X_TYPE_OBJ
             # If tr_node has only node tags, then turn it into empty obj
-            elif [[ ${tr_tmp_node_ids_map[$tr_node]+_} ]] &&
-                [[ -z ${tr_t[$tr_node.k]+_} ]] &&
-                [[ -z ${tr_t[$tr_node.s]+_} ]] &&
-                [[ "${tr_t[$tr_node.t]}" != "$X_TYPE_ARR" ]] ; then
+            elif [[ -n ${tr_tmp_node_ids_map[$tr_node]+_} &&
+                    -z ${tr_t[$tr_node.k]+_} &&
+                    -z ${tr_t[$tr_node.s]+_} &&
+                    "${tr_t[$tr_node.t]}" != "$X_TYPE_ARR" ]] ; then
                 tr_t[$tr_node.t]=$X_TYPE_OBJ
             else
-                die ERR "node:${tr_node}(token:${tr_token@Q}) is not obj or null."
+                die ERR "node:${tr_node}(token:${tr_token@Q}) is"\
+                    "not obj or null."
                 return $X_RET_ENUM_KEY_UP_LEV_TYPE_MISMATCH
             fi
             ;;
         '[]'|'()')
             # If the previous layer is null, create an empty array path node.
-            if [[ -n "$tr_key" ]] && [[ "${tr_t[$tr_key]}" == "$X_VALUE_NULL" ]] ; then
+            if [[ -n "$tr_key" &&
+                  "${tr_t[$tr_key]}" == "$X_VALUE_NULL" ]] ; then
                 unset -v 'tr_t[$tr_node.k]' 'tr_t[$tr_key]'
                 tr_t[$tr_node.t]=$X_TYPE_ARR
             # Contains only node existence flags
-            elif [[ ${tr_tmp_node_ids_map[$tr_node]+_} ]] &&
-                [[ -z ${tr_t[$tr_node.k]+_} ]] &&
-                [[ -z ${tr_t[$tr_node.s]+_} ]] &&
-                [[ "${tr_t[$tr_node.t]}" != "$X_TYPE_OBJ" ]] ; then
+            elif [[ -n ${tr_tmp_node_ids_map[$tr_node]+_} &&
+                    -z ${tr_t[$tr_node.k]+_} &&
+                    -z ${tr_t[$tr_node.s]+_} &&
+                    "${tr_t[$tr_node.t]}" != "$X_TYPE_OBJ" ]] ; then
                 tr_t[$tr_node.t]=$X_TYPE_ARR
             fi
 
             [[ "${tr_t[$tr_node.t]}" != "$X_TYPE_ARR" ]] && {
-                die ERR "node:${tr_node}(token:${tr_token@Q}) up layer is not array or null."
+                die ERR "node:${tr_node}(token:${tr_token@Q}) up layer is"\
+                        "not array or null."
                 return $X_RET_ENUM_KEY_UP_LEV_TYPE_MISMATCH
             }
 
@@ -846,7 +864,8 @@ x_insert ()
                 local -a "tr_array=(${tr_t[$tr_node.s]})" tr_add_token=()
                 local -i tr_i tr_array_len=${#tr_array[@]}
 
-                _x_negative_token_to_positive "$tr_token" "$tr_array_len" "$tr_node" || return $?
+                _x_negative_token_to_positive "$tr_token" "$tr_array_len" \
+                    "$tr_node" || return $?
                 tr_token=$REPLY
 
                 for((tr_i=tr_array_len;tr_i<${tr_token:1:-1};tr_i++)) ; do
@@ -865,14 +884,18 @@ x_insert ()
 
                 if ((${#tr_add_token[@]})) ; then
                     # Populate the parent node's children list
-                    tr_array=("${tr_array[@]:0:tr_array_len}" "${tr_add_token[@]}" "${tr_array[@]:tr_array_len}")
+                    tr_array=(
+                        "${tr_array[@]:0:tr_array_len}"
+                        "${tr_add_token[@]}"
+                        "${tr_array[@]:tr_array_len}"
+                    )
                     tr_t[$tr_node.s]=${tr_array[*]@Q}
                     tr_token="<${tr_t[max_index]}>"
                 else
                     tr_token="${tr_array[tr_array_index]}"
 
-                    if [[ -z "$tr_token" ]] ||
-                       [[ "$tr_token_pack" == '()' ]] ; then
+                    if [[ -z "$tr_token" ||
+                          "$tr_token_pack" == '()' ]] ; then
                         tr_token="<${tr_t[max_index]}>"
                     fi
                 fi
@@ -881,15 +904,16 @@ x_insert ()
         '<>')
             # The previous level must be an array and elements must exist
             if [[ "${tr_t[$tr_node.t]}" != "$X_TYPE_ARR" ]] ; then
-                die ERR "node:${tr_node}(token:${tr_token@Q}) up layer is not array."
+                die ERR "node:${tr_node}(token:${tr_token@Q}) up layer"\
+                        "is not array."
                 return $X_RET_ENUM_KEY_UP_LEV_TYPE_MISMATCH
             fi
 
             # <id> 中的 id 是全局唯一节点 id，直接检查节点是否活跃即可
             local tr_ref_id=${tr_token:1:-1}
-            if [[ -z "${tr_t[$tr_ref_id.k]+_}" ]] && \
-               [[ -z "${tr_t[$tr_ref_id.t]+_}" ]] && \
-               [[ -z "${tr_t[$tr_ref_id.s]+_}" ]] ; then
+            if [[ -z "${tr_t[$tr_ref_id.k]+_}" &&
+                  -z "${tr_t[$tr_ref_id.t]+_}" &&
+                  -z "${tr_t[$tr_ref_id.s]+_}" ]] ; then
                 die ERR "node:${tr_node}(token:${tr_token@Q}) is not exist."
                 return $X_RET_ENUM_KEY_UP_LEV_TYPE_MISMATCH
             fi
@@ -907,11 +931,12 @@ x_insert ()
         #   - 非 <id> token：按 .c. 查不到
         #   - <id> token：节点三个标记键都不存在（预分配节点有 .k）
         if [[ -z "$tr_child_id" || ( "$tr_token" == '<'*'>' &&
-            -z "${tr_t[${tr_token:1:-1}.k]+_}"  &&
-            -z "${tr_t[${tr_token:1:-1}.t]+_}"  &&
-            -z "${tr_t[${tr_token:1:-1}.s]+_}" ) ]] ; then
+              -z "${tr_t[${tr_token:1:-1}.k]+_}"  &&
+              -z "${tr_t[${tr_token:1:-1}.t]+_}"  &&
+              -z "${tr_t[${tr_token:1:-1}.s]+_}" ) ]] ; then
             if [[ "$tr_token" == '<'*'>' ]] ; then
-                # 全新 <id> token（来自 tr_token="<max_index>"）：id 就是 max_index 当前值
+                # 全新 <id> token（来自 tr_token="<max_index>"）：id 就是
+                # max_index 当前值
                 tr_child_id=${tr_token:1:-1}
                 ((tr_t[max_index]++))
             else
@@ -927,15 +952,19 @@ x_insert ()
             elif ((tr_array_index!=-1)) ; then
                 local -a "tr_children=(${tr_t[$tr_node.s]})"
                 if [[ "$tr_token_pack" == '()' ]] ; then
-                    tr_children=("${tr_children[@]:0:tr_array_index}" "$tr_token" "${tr_children[@]:tr_array_index}")
+                    tr_children=(
+                        "${tr_children[@]:0:tr_array_index}"
+                        "$tr_token"
+                        "${tr_children[@]:tr_array_index}"
+                    )
                 else
                     tr_children[$tr_array_index]="$tr_token"
                 fi
                 tr_t[$tr_node.s]=${tr_children[*]@Q}
             else
-                # 字典/<id> 的新子节点只追加到末尾：.c 已确认不存在，直接拼到 .s。
-                # 用 += 保留旧 .s；:+ 只在旧值非空时补空格（判空，不是判“是否设置”），
-                # 这样 .s 未设置或被置空都不会产生前导空格。
+                # 字典/<id> 的新子节点只追加到末尾：.c 已确认不存在，直接
+                # 拼到 .s。用 += 保留旧 .s；:+ 只在旧值非空时补空格（判空，
+                # 不是判“是否设置”），这样 .s 未设置或被置空都不会产生前导空格。
                 tr_t[$tr_node.s]+=${tr_t[$tr_node.s]:+ }${tr_token@Q}
             fi
         fi
@@ -947,7 +976,8 @@ x_insert ()
     # Write leaf key
     # Leaf nodes may be empty obj or empty array
     # Leaf nodes are set to provide better coverage.
-    # Intermediate nodes are strictly limited. x_graft (xe.sh) maintains the same semantics.
+    # Intermediate nodes are strictly limited. x_graft (xe.sh) maintains the
+    # same semantics.
     # If it is found at the end that there are children at the inserted place,
     # it proves to be an existing structure node,
     # and the leaf is not allowed to be inserted.
@@ -959,15 +989,17 @@ x_insert ()
     # If it is found at the end that the inserted place is an empty obj or an
     # empty array, but the content to be inserted does not match,
     # an error will be reported.
-    if  [[ "${tr_t[$tr_node.t]}" == "$X_TYPE_OBJ" ]] &&
-        [[ "$3" != "$X_VALUE_NULL_OBJ" ]] ; then
-        die ERR "node:${tr_node}(token:${tr_token@Q}) is null obj,but insert is not."
+    if  [[ "${tr_t[$tr_node.t]}" == "$X_TYPE_OBJ" &&
+           "$3" != "$X_VALUE_NULL_OBJ" ]] ; then
+        die ERR "node:${tr_node}(token:${tr_token@Q}) is null obj,but insert"\
+                "is not."
         return $X_RET_ENUM_KEY_UP_LEV_TYPE_MISMATCH
     fi
 
-    if  [[ "${tr_t[$tr_node.t]}" == "$X_TYPE_ARR" ]] &&
-        [[ "$3" != "$X_VALUE_NULL_ARR" ]] ; then
-        die ERR "node:${tr_node}(token:${tr_token@Q}) is null array,but insert is not."
+    if  [[ "${tr_t[$tr_node.t]}" == "$X_TYPE_ARR" &&
+           "$3" != "$X_VALUE_NULL_ARR" ]] ; then
+        die ERR "node:${tr_node}(token:${tr_token@Q}) is null array,but insert"\
+                "is not."
         return $X_RET_ENUM_KEY_UP_LEV_TYPE_MISMATCH
     fi
 
@@ -1019,14 +1051,16 @@ x_array_push ()
         tr_node=$X_ROOT_ID
     else
         local -A w_x_array_push__ninfo=()
-        _x_token_to_node_id w_x_array_push__ninfo "$tr_t_name" "$tr_path" || return $?
+        _x_token_to_node_id w_x_array_push__ninfo "$tr_t_name" "$tr_path" ||
+            return $?
         tr_node=${w_x_array_push__ninfo[node_id]}
         tr_node_phys=${w_x_array_push__ninfo[physical_full_key]}
     fi
 
     local -n tr_t=$tr_t_name
     [[ "${tr_t[$tr_node.t]}" == "$X_TYPE_ARR" ]] || {
-        die ERR "x_array_push: node:${tr_node}(path:${tr_path@Q}) is not an array."
+        die ERR "x_array_push: node:${tr_node}(path:${tr_path@Q}) is not an"\
+                "array."
         return $X_RET_ENUM_KEY_UP_LEV_TYPE_MISMATCH
     }
 
@@ -1150,7 +1184,8 @@ x_qinserts ()
     # 构建的 workaround，不是平台级保证。
     local -a tr_insert_kv ; tr_insert_kv=("$@")
 
-    # If the number of parameters is 1, it means only writing a single value, not a key
+    # If the number of parameters is 1, it means only writing a single value,
+    # not a key
     ((${#tr_insert_kv[@]}==1)) && {
         x_insert "$tr_t_name" "$tr_common_prefix" "${tr_insert_kv[0]}" \
                  "" "" "$tr_var"
@@ -1168,14 +1203,15 @@ x_qinserts ()
 
     # The first insertion uses the original KEY
     if [[ "$tr_return_mode" == 'leaves' ]] ; then
-        x_insert "$tr_t_name" "$tr_common_prefix${tr_insert_kv[0]}" "${tr_insert_kv[1]}" \
-                 "" "" "$tr_var" || return $?
+        x_insert "$tr_t_name" "$tr_common_prefix${tr_insert_kv[0]}" \
+                 "${tr_insert_kv[1]}" "" "" "$tr_var" || return $?
     else
-        x_insert "$tr_t_name" "$tr_common_prefix${tr_insert_kv[0]}" "${tr_insert_kv[1]}" \
-                 || return $?
+        x_insert "$tr_t_name" "$tr_common_prefix${tr_insert_kv[0]}" \
+                 "${tr_insert_kv[1]}" || return $?
     fi
 
-    # The subsequent insertion prefix uses the physical key and brings the node id for acceleration.
+    # The subsequent insertion prefix uses the physical key and brings the node
+    # id for acceleration.
     local tr_k_index=2 tr_v_index=3
 
     _x_tokens_insert_to_overwrite "$tr_common_prefix" ; tr_common_prefix=$REPLY
@@ -1192,7 +1228,9 @@ x_qinserts ()
         tr_out_name=$tr_var
     fi
 
-    for((tr_k_index=2,tr_v_index=3;tr_v_index<${#tr_insert_kv[@]};tr_k_index+=2,tr_v_index+=2)) ; do
+    for((tr_k_index=2,tr_v_index=3;
+         tr_v_index<${#tr_insert_kv[@]};
+         tr_k_index+=2,tr_v_index+=2)) ; do
         x_insert "$tr_t_name" \
                     "${tr_common_prefix}${tr_insert_kv[tr_k_index]}" \
                     "${tr_insert_kv[tr_v_index]}" \
@@ -1288,9 +1326,9 @@ x_insert_dict ()
             # 物理 id：直接取，必须已存在。物理 id 不能凭空创建，
             # 出现不存在的 <id> 说明调用者传了非物理路径或结构已坏。
             tr_child_id=${tr_token:1:-1}
-            if [[ -z "${tr_t[$tr_child_id.k]+_}" ]] && \
-               [[ -z "${tr_t[$tr_child_id.t]+_}" ]] && \
-               [[ -z "${tr_t[$tr_child_id.s]+_}" ]] ; then
+            if [[ -z "${tr_t[$tr_child_id.k]+_}" &&
+                  -z "${tr_t[$tr_child_id.t]+_}" &&
+                  -z "${tr_t[$tr_child_id.s]+_}" ]] ; then
                 die ERR "node:${tr_node}(token:${tr_token@Q}) is not exist."
                 return $X_RET_ENUM_KEY_IS_NOTFOUND
             fi
@@ -1310,7 +1348,8 @@ x_insert_dict ()
             ;;
         *)
             # [i] / () 不在本函数支持范围：本函数不做索引解析
-            die ERR "token:${tr_token@Q} is not supported by x_insert_dict (only '{k}' or '<id>')."
+            die ERR "token:${tr_token@Q} is not supported by x_insert_dict"\
+                    "(only '{k}' or '<id>')."
             return $X_RET_ENUM_KEY_IS_INVALID
             ;;
         esac
@@ -1519,7 +1558,7 @@ x_delete ()
     for tr_token in "${w_x_delete__tr_tokens[@]}"; do
         _x_resolve_index_token "$1" "$tr_token" "$tr_node" 1 || {
             local tr_resolve_rc=$?
-            (( tr_resolve_rc == X_RET_ENUM_KEY_OUT_OF_INDEX )) && \
+            (( tr_resolve_rc == X_RET_ENUM_KEY_OUT_OF_INDEX )) &&
                 return $X_RET_ENUM_OK
             return $tr_resolve_rc
         }
@@ -1649,7 +1688,8 @@ x_dump ()
     tr_node=${w_x_dump__ninfo[node_id]}
     str_repeat ' ' "$tr_indent_cnt" ; local tr_indent=$REPLY
 
-    printf '%s(%s) -> %s\n' "$tr_t_name" "$tr_node" "${w_x_dump__ninfo[physical_full_key]}"
+    printf '%s(%s) -> %s\n' "$tr_t_name" "$tr_node" \
+                            "${w_x_dump__ninfo[physical_full_key]}"
 
     [[ "${tr_t[$tr_node.t]}" == "$X_TYPE_OBJ" ]] &&
     [[ -z "${tr_t[$tr_node.s]}" ]] && {
@@ -1659,8 +1699,8 @@ x_dump ()
         return
     }
 
-    [[ "${tr_t[$tr_node.t]}" == "$X_TYPE_ARR" ]] &&
-    [[ -z "${tr_t[$tr_node.s]}" ]] && {
+    [[ "${tr_t[$tr_node.t]}" == "$X_TYPE_ARR" &&
+       -z "${tr_t[$tr_node.s]}" ]] && {
         str_escape_keep_nl "$X_VALUE_NULL_ARR"
         printf '%s%s\n' "$tr_indent" "$REPLY"
         printf '%smax_index => %s\n' "$tr_indent" "${tr_t[max_index]}"
@@ -2188,9 +2228,8 @@ _x_resolve_index_token ()
     local -i tr_quiet=${4:-0}
     if [[ "${tr_token:0:1}${tr_token: -1}" == '[]' ]] ; then
         local -a "tr_child_ids=(${tr_t[$tr_node.s]})"
-        _x_negative_token_to_positive "$tr_token" "${#tr_child_ids[@]}" "$tr_node" "$tr_quiet" || {
-            return $?
-        }
+        _x_negative_token_to_positive "$tr_token" "${#tr_child_ids[@]}" \
+            "$tr_node" "$tr_quiet" || return $?
         tr_token=${tr_child_ids[${REPLY:1:-1}]} REPLY=
     fi
     REPLY="$tr_token"
@@ -2214,7 +2253,8 @@ _x_resolve_physical_token ()
     if [[ "${tr_token:0:1}${tr_token: -1}" == '<>' ]] ; then
         local -a "tr_child_ids=(${tr_t[$3.s]})"
 
-        array_index "${tr_token}" "${tr_child_ids[@]}" ; local -i tr_index=$REPLY
+        array_index "${tr_token}" "${tr_child_ids[@]}"
+        local -i tr_index=$REPLY
 
         ((tr_index==-1)) && {
             die ERR "node:$3(token:${tr_token@Q}) can not find index."
@@ -2246,7 +2286,8 @@ _x_negative_token_to_positive ()
     local -i n=${1:1:-1}
     (( -n > $2 )) && {
         REPLY=
-        (( ${4:-0} )) || die ERR "node:$3(token:${1@Q}) index:${n} is out of index."
+        (( ${4:-0} )) ||
+            die ERR "node:$3(token:${1@Q}) index:${n} is out of index."
         return $X_RET_ENUM_KEY_OUT_OF_INDEX
     }
     REPLY="[$(( $2 + n ))]"
@@ -2259,7 +2300,8 @@ _x_negative_token_to_positive ()
 #
 # 校验子树是否合法（关联数组、非空、有根节点）。
 # @in  $1=树名
-# @ret 0=OK  50=X_RET_ENUM_TREE_IS_INVALID  51=TREE_IS_EMPTY  52=TREE_NOT_HAVE_ROOT
+# @ret 0=OK  50=X_RET_ENUM_TREE_IS_INVALID  51=TREE_IS_EMPTY
+#      52=TREE_NOT_HAVE_ROOT
 _x_tree_is_valid ()
 {
     local -n tr_tree=$1
@@ -2294,7 +2336,8 @@ _x_tokens_insert_to_overwrite ()
 {
     [[ "$1" != *')'$X* ]] && { REPLY=$1 ; return $X_RET_ENUM_OK ; }
 
-    REPLY=$X$1 REPLY=${REPLY//"$X("/"$X["} REPLY=${REPLY//")$X"/"]$X"} REPLY=${REPLY#"$X"}
+    REPLY=$X$1 REPLY=${REPLY//"$X("/"$X["} REPLY=${REPLY//")$X"/"]$X"} \
+    REPLY=${REPLY#"$X"}
     return $X_RET_ENUM_OK
 }
 
@@ -2345,24 +2388,28 @@ _x_token_to_node_id ()
     local -a w__x_token_to_node_id__tr_tokens=()
     _x_split_tokens w__x_token_to_node_id__tr_tokens \
                   "$3" || return $?
-    local tr_node=$X_ROOT_ID tr_token tr_child_id tr_token_raw tr_real_full_key=''
-    local tr_token_index= tr_index_full_key=
+    local tr_node=$X_ROOT_ID tr_token tr_child_id tr_token_raw \
+          tr_real_full_key='' tr_token_index= tr_index_full_key=
     for tr_token in "${w__x_token_to_node_id__tr_tokens[@]}" ; do
         tr_token_raw=$tr_token
 
         _x_resolve_index_token "$2" "$tr_token" "$tr_node" || return $?
         tr_token=$REPLY
         [[ -z "$tr_token" ]] && {
-            die ERR "node:${tr_node}(token:${tr_token_raw@Q}) is not found physical token!"
+            die ERR "node:${tr_node}(token:${tr_token_raw@Q}) is not found"\
+                    "physical token!"
             return $X_RET_ENUM_KEY_IS_NOTFOUND
         }
         tr_real_full_key+="$tr_token$X"
 
         ((tr_need_index_full_key)) && {
-            # 树默认合法：<id> 不应缺失；这里不接 4=KEY_IS_INVALID，统一按空值返回 3=NOTFOUND。
-            _x_resolve_physical_token "$2" "$tr_token" "$tr_node" ; tr_token_index=$REPLY
+            # 树默认合法：<id> 不应缺失；这里不接 4=KEY_IS_INVALID，
+            # 统一按空值返回 3=NOTFOUND。
+            _x_resolve_physical_token "$2" "$tr_token" "$tr_node"
+            tr_token_index=$REPLY
             [[ -z "$tr_token_index" ]] && {
-                die ERR "node:${tr_node}(token:${tr_token_raw@Q}) is not found index token!"
+                die ERR "node:${tr_node}(token:${tr_token_raw@Q}) is not"\
+                        "found index token!"
                 return $X_RET_ENUM_KEY_IS_NOTFOUND
             }
             tr_index_full_key+="$tr_token_index$X"
@@ -2380,7 +2427,8 @@ _x_token_to_node_id ()
         tr_node=$tr_child_id
     done
 
-    ((tr_need_index_full_key)) && w_tr_node_info[index_full_key]=$tr_index_full_key
+    ((tr_need_index_full_key)) &&
+        w_tr_node_info[index_full_key]=$tr_index_full_key
 
     if ((tr_need_child_cnt)) ; then
         if [[ -n "${tr_t[$tr_node.s]}" ]] ; then
@@ -2591,7 +2639,8 @@ _x_dump ()
                 "$tr_child_id_p" \
                 "$tr_mark" \
                 "$tr_value_p"
-        elif [[ "${tr_t[$tr_child_id.t]}" == "$X_TYPE_ARR" ]] && [[ -z "${tr_t[$tr_child_id.s]}" ]] ; then
+        elif [[ "${tr_t[$tr_child_id.t]}" == "$X_TYPE_ARR" &&
+                -z "${tr_t[$tr_child_id.s]}" ]] ; then
             ((tr_value_need_print)) && {
                 str_escape_keep_nl "$X_VALUE_NULL_ARR"
                 tr_value_p=$REPLY
@@ -2604,7 +2653,8 @@ _x_dump ()
                 "$tr_child_id_p" \
                 "$tr_mark" \
                 "$tr_value_p"
-        elif [[ "${tr_t[$tr_child_id.t]}" == "$X_TYPE_OBJ" ]] && [[ -z "${tr_t[$tr_child_id.s]}" ]] ; then
+        elif [[ "${tr_t[$tr_child_id.t]}" == "$X_TYPE_OBJ" &&
+                -z "${tr_t[$tr_child_id.s]}" ]] ; then
             ((tr_value_need_print)) && {
                 str_escape_keep_nl "$X_VALUE_NULL_OBJ"
                 tr_value_p=$REPLY
@@ -2623,7 +2673,9 @@ _x_dump ()
                 "$tr_child_id_p"
         fi
 
-        _x_dump "$1" "$tr_child_id" "$tr_indent_cnt" "$tr_indent_new" "$tr_id_need_print" "$tr_value_need_print" "$tr_print_array_index" "$tr_sort_keys"
+        _x_dump "$1" "$tr_child_id" "$tr_indent_cnt" "$tr_indent_new"\
+                     "$tr_id_need_print" "$tr_value_need_print"\
+                     "$tr_print_array_index" "$tr_sort_keys"
         ((tr_index++))
     done
 }
@@ -2640,7 +2692,8 @@ _x_rebuild_from_dump_get_dict_kv ()
     if [[ "$tr_after_key" != *'}'* ]] ; then
         # key 没有结束符。多行 key 会先被规范化成完整行，这里仍没有
         # 未转义的 }，说明 dump 已经坏了；不能静默当成字典树。
-        die ERR "malformed dict key (missing unescaped }): ${tr_dump_list[tr_i]@Q}"
+        die ERR "malformed dict key (missing unescaped }):"\
+                "${tr_dump_list[tr_i]@Q}"
         return $X_RET_ENUM_TREE_IS_INVALID
     fi
     tr_out=${tr_after_key%%'}'*}
@@ -2673,7 +2726,8 @@ _x_rebuild_from_dump_get_dict_kv ()
         else
             # 正则失败说明 key 没有合法的结束 }，属于格式错误。
             # 不能静默降级成空 key/字典树，否则会重建出一棵缺枝的树。
-            die ERR "malformed dict key (missing unescaped }): ${tr_dump_list[tr_i]@Q}"
+            die ERR "malformed dict key (missing unescaped }):"\
+                    "${tr_dump_list[tr_i]@Q}"
             return $X_RET_ENUM_TREE_IS_INVALID
         fi
     else
@@ -2692,7 +2746,8 @@ _x_rebuild_from_dump_get_dict_kv ()
     if [[ "$tr_rest_after" == *'=>'* ]] ; then
         # 规范：=> 后必须跟一个空格（语法空格）
         [[ "$tr_rest_after" == *'=> '* ]] || {
-            die ERR "template line has '=>' without trailing space: ${tr_dump_list[tr_i]@Q}"
+            die ERR "template line has '=>' without trailing space:"\
+                    "${tr_dump_list[tr_i]@Q}"
             return 2
         }
 

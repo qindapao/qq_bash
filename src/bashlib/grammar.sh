@@ -141,7 +141,8 @@ grammar_set_locale ()
     fi
 
     if [[ -z "$chosen" ]] ; then
-        die WARN '[grammar] Warning: no UTF-8 locale available; str funcs will operate on bytes.'
+        die WARN '[grammar] Warning: no UTF-8 locale available; '\
+                 'str funcs will operate on bytes.'
         return 0
     fi
 

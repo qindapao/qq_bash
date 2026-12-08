@@ -17,7 +17,7 @@ lattice_tree_apply_filter ()
     if [[ -z "$q" ]] ; then
         LATTICE_ENTRIES=("${LATTICE_ALL_ENTRIES[@]}")
         LATTICE_ENTRY_IS_DIR=("${LATTICE_ALL_ENTRY_IS_DIR[@]}")
-        (( LATTICE_TREE_SELECTED >= ${#LATTICE_ENTRIES[@]} )) && \
+        (( LATTICE_TREE_SELECTED >= ${#LATTICE_ENTRIES[@]} )) &&
             LATTICE_TREE_SELECTED=$(( ${#LATTICE_ENTRIES[@]} - 1 ))
         (( LATTICE_TREE_SELECTED < 0 )) && LATTICE_TREE_SELECTED=0
         return 0
@@ -32,7 +32,7 @@ lattice_tree_apply_filter ()
             LATTICE_ENTRY_IS_DIR+=("${LATTICE_ALL_ENTRY_IS_DIR[i]}")
         fi
     done
-    (( LATTICE_TREE_SELECTED >= ${#LATTICE_ENTRIES[@]} )) && \
+    (( LATTICE_TREE_SELECTED >= ${#LATTICE_ENTRIES[@]} )) &&
         LATTICE_TREE_SELECTED=$(( ${#LATTICE_ENTRIES[@]} - 1 ))
     (( LATTICE_TREE_SELECTED < 0 )) && LATTICE_TREE_SELECTED=0
 }

@@ -153,7 +153,7 @@ lattice_handle_tree_key ()
         case "$key" in
         j|$'\033[B'|$'\016')
             ((LATTICE_RECENT_SELECTED++))
-            (( LATTICE_RECENT_SELECTED >= ${#LATTICE_RECENT_CMDS[@]} )) && \
+            (( LATTICE_RECENT_SELECTED >= ${#LATTICE_RECENT_CMDS[@]} )) &&
                 LATTICE_RECENT_SELECTED=$(( ${#LATTICE_RECENT_CMDS[@]} - 1 ))
             (( LATTICE_RECENT_SELECTED < 0 )) && LATTICE_RECENT_SELECTED=0
             ;;
@@ -542,7 +542,7 @@ lattice_handle_commands_key ()
         ;;
     esac
     (( LATTICE_CMD_SELECTED < 0 )) && LATTICE_CMD_SELECTED=0
-    (( LATTICE_CMD_SELECTED >= ${#LATTICE_CMD_VIEW[@]} )) && \
+    (( LATTICE_CMD_SELECTED >= ${#LATTICE_CMD_VIEW[@]} )) &&
         LATTICE_CMD_SELECTED=$(( ${#LATTICE_CMD_VIEW[@]} - 1 ))
     (( LATTICE_CMD_SELECTED < 0 )) && LATTICE_CMD_SELECTED=0
 }

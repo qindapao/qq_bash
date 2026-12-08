@@ -29,7 +29,8 @@ declare -gA _BASHLIB_IMPORTED
 #      In this way `${!#}` always points to the bitmap itself.
 #
 #   2. while (($#>1))
-#      The loop processes all "var:bit" parameters, except the last parameter (bitmap).
+#      The loop processes all "var:bit" parameters, except the last parameter
+#      (bitmap).
 #
 #   3. ${1%:*}
 #      Extract the variable name (remove the :bit part)

@@ -93,7 +93,8 @@ x_to_json ()
             esac
         done
 
-        printf -v 'tr_gobolt_params[${#tr_gobolt_params[@]}]' "%s" "${bjson_params[@]}"
+        printf -v 'tr_gobolt_params[${#tr_gobolt_params[@]}]' "%s"\
+            "${bjson_params[@]}"
         tr_gobolt_params+=("$value")
 
         return $X_RET_ENUM_OK
@@ -123,7 +124,8 @@ x_to_json ()
     str_bytes "${tr_gobolt_params[*]}"
     local -i tr_all_param_byte_len=$REPLY
 
-    if ((tr_all_param_byte_len>=${w_x_to_json__system_limits[AVAILABLE]})) ; then
+    if ((tr_all_param_byte_len>=\
+        ${w_x_to_json__system_limits[AVAILABLE]})) ; then
         _x_to_json_slow "$tr_name" "$tr_full_key" ; return $?
     else
         _x_capture_stdout _x_gobolt_write_fast \
@@ -286,7 +288,8 @@ _x_bjson_key_escape ()
     bjsonKeyEscapeR_ekey="$1"
 
     if ((${#bjsonKeyEscapeR_ekey}>6666)) ; then
-        _x_capture_stdout _x_gobolt_escape_key "$bjsonKeyEscapeR_ekey" || return $?
+        _x_capture_stdout _x_gobolt_escape_key "$bjsonKeyEscapeR_ekey" ||
+            return $?
         bjsonKeyEscapeR_ekey=$REPLY
         bjsonKeyEscapeR_ekey=${bjsonKeyEscapeR_ekey%?}
     else
@@ -299,7 +302,8 @@ _x_bjson_key_escape ()
 
             # 5.2 patsub_replacement
             bjsonKeyEscapeR_ekey=${bjsonKeyEscapeR_ekey//[$'][\\.*?|@#{}!']/\\&}
-            ((bjsonKeyEscapeR_is_patsub_replacement_on)) && shopt -u patsub_replacement
+            ((bjsonKeyEscapeR_is_patsub_replacement_on)) &&
+                shopt -u patsub_replacement
         else
             # Backslashes must be handle first
             bjsonKeyEscapeR_ekey=${bjsonKeyEscapeR_ekey//'\'/'\\'}
@@ -357,7 +361,8 @@ _x_to_json_slow ()
         local node_kind=$1
         local index_full_key=$3 value=$4
         local -a w_x_to_json_slow_cb__tokens=()
-        _x_split_tokens w_x_to_json_slow_cb__tokens "$index_full_key" || return $?
+        _x_split_tokens w_x_to_json_slow_cb__tokens "$index_full_key" ||
+            return $?
         local -a bjson_params=()
         local token
         local write_jstr_param='-f'

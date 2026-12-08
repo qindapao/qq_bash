@@ -124,7 +124,7 @@ lattice_registry_rebuild_view ()
     local -a terms=() patterns=()
     LATTICE_CMD_VIEW=()
 
-    (( ${#LATTICE_CMD_HAY[@]} == ${#LATTICE_CMD_NAMES[@]} )) || \
+    (( ${#LATTICE_CMD_HAY[@]} == ${#LATTICE_CMD_NAMES[@]} )) ||
         lattice_registry_build_hay
 
     [[ -n "$LATTICE_CMD_QUERY" ]] && read -ra terms <<< "${LATTICE_CMD_QUERY,,}"
@@ -144,7 +144,7 @@ lattice_registry_rebuild_view ()
             ((ok)) && LATTICE_CMD_VIEW+=("$i")
         done
     fi
-    (( LATTICE_CMD_SELECTED >= ${#LATTICE_CMD_VIEW[@]} )) && \
+    (( LATTICE_CMD_SELECTED >= ${#LATTICE_CMD_VIEW[@]} )) &&
         LATTICE_CMD_SELECTED=$(( ${#LATTICE_CMD_VIEW[@]} - 1 ))
     (( LATTICE_CMD_SELECTED < 0 )) && LATTICE_CMD_SELECTED=0
 }

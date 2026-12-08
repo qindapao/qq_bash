@@ -1096,8 +1096,8 @@ test_case19 ()
         local obj_id="${t1[$key_obj]}"
         local arr_id="${t1[$key_arr]}"
 
-        if  ((ret1==0 && ret2==0)) && \
-            [[ "${t1[$obj_id.t]}" == "$X_TYPE_OBJ" ]] && \
+        if  ((ret1==0 && ret2==0)) &&
+            [[ "${t1[$obj_id.t]}" == "$X_TYPE_OBJ" ]] &&
             [[ "${t1[$arr_id.t]}" == "$X_TYPE_ARR" ]] ; then
             log_test 1 1
         else

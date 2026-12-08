@@ -42,8 +42,10 @@ x_graft ()
         local tr_prefix=$tr_graft_prefix
 
         case "$1" in
-        "$X_NODE_KIND_LEAF"|"$X_NODE_KIND_LEAF_NULL"|"$X_NODE_KIND_OBJ_EMPTY"|"$X_NODE_KIND_ARR_EMPTY")
-
+        "$X_NODE_KIND_LEAF" | \
+        "$X_NODE_KIND_LEAF_NULL" | \
+        "$X_NODE_KIND_OBJ_EMPTY" | \
+        "$X_NODE_KIND_ARR_EMPTY")
             x_insert "$tr_target_name" \
                         "$tr_prefix$3" \
                         "$4" \
@@ -52,10 +54,12 @@ x_graft ()
 
             if ((tr_graft_is_first_insert)) ; then
                 tr_graft_is_first_insert=0
-                _x_tokens_insert_to_overwrite "$tr_graft_prefix" ; tr_graft_prefix=$REPLY
+                _x_tokens_insert_to_overwrite "$tr_graft_prefix"
+                tr_graft_prefix=$REPLY
                 local -A w_x_graft__ninfo=()
                 _x_token_to_node_id w_x_graft__ninfo \
-                                    "$tr_target_name" "$tr_graft_prefix" || return $?
+                                    "$tr_target_name" "$tr_graft_prefix" ||
+                                    return $?
                 tr_graft_start_token_id=${w_x_graft__ninfo[node_id]}
                 tr_graft_start_path_token=${w_x_graft__ninfo[physical_full_key]}
                 tr_graft_prefix=$tr_graft_start_path_token
@@ -158,7 +162,8 @@ x_push_leaf ()
         return 0
         ;;
     "$X_RET_ENUM_KEY_IS_NOTFOUND"|"$X_RET_ENUM_KEY_UP_LEV_TYPE_MISMATCH")
-        _x_array_write "$tr_name" "$tr_up_key" push leaf "$tr_value" "$tr_out_name"
+        _x_array_write "$tr_name" "$tr_up_key" push leaf "$tr_value"\
+                       "$tr_out_name"
         ;;
     *)
         die ERR "x_push_leaf: cannot push to ${tr_up_key@Q} (rc=${tr_rc})."
@@ -558,7 +563,8 @@ x_equals ()
         return $X_RET_ENUM_TREE_IS_NOT_SAME
     }
 
-    [[ "${tr_x_equals_1[$X_ROOT_ID.t]}" == "${tr_x_equals_2[$X_ROOT_ID.t]}" ]] || {
+    [[ "${tr_x_equals_1[$X_ROOT_ID.t]}" == \
+       "${tr_x_equals_2[$X_ROOT_ID.t]}" ]] || {
         _x_equals_fail ; return $?
     }
 
@@ -597,7 +603,8 @@ x_equals ()
         [[ ${tr_x_equals_2_check[$tr_key]+_} ]] || {
             _x_equals_fail ; return $?
         }
-        [[ "${tr_x_equals_1_check[$tr_key]}" == "${tr_x_equals_2_check[$tr_key]}" ]] || {
+        [[ "${tr_x_equals_1_check[$tr_key]}" == \
+           "${tr_x_equals_2_check[$tr_key]}" ]] || {
             _x_equals_fail ; return $?
         }
     done
@@ -606,7 +613,8 @@ x_equals ()
         [[ ${tr_x_equals_1_check[$tr_key]+_} ]] || {
             _x_equals_fail ; return $?
         }
-        [[ "${tr_x_equals_1_check[$tr_key]}" == "${tr_x_equals_2_check[$tr_key]}" ]] || {
+        [[ "${tr_x_equals_1_check[$tr_key]}" == \
+           "${tr_x_equals_2_check[$tr_key]}" ]] || {
             _x_equals_fail ; return $?
         }
     done
@@ -650,7 +658,8 @@ _x_array_next_key ()
     local tr_node_info_ret
     local -A w__x_array_next_key__ninfo=()
     _x_token_to_node_id w__x_array_next_key__ninfo \
-                        "$tr_name" "$tr_up_key" 0 "$tr_need_child_cnt" 1 2>/dev/null
+                        "$tr_name" "$tr_up_key" 0 "$tr_need_child_cnt" \
+                        1 2>/dev/null
     tr_node_info_ret=$?
 
     case "$tr_node_info_ret" in
@@ -665,8 +674,8 @@ _x_array_next_key ()
         ;;
     "$X_RET_ENUM_OK")
         # Get the up node type
-        if  [[ "${w__x_array_next_key__ninfo[type]}" == "$X_TYPE_ARR" ]] ||
-            [[ "${w__x_array_next_key__ninfo[value]}" == "$X_VALUE_NULL" ]] ; then
+        if  [[ "${w__x_array_next_key__ninfo[type]}" == "$X_TYPE_ARR" ||
+            "${w__x_array_next_key__ninfo[value]}" == "$X_VALUE_NULL" ]] ; then
             case "$tr_mode" in
             push)
                 tr_child_cnt=${w__x_array_next_key__ninfo[child_cnt]}
@@ -678,7 +687,8 @@ _x_array_next_key ()
             pop|shift)
                 # 空数组只需看 .s 是否为空，不需要 child_cnt。
                 [[ -z "${tr_t[${w__x_array_next_key__ninfo[node_id]}.s]}" ]] && {
-                    die ERR "node:${w__x_array_next_key__ninfo[node_id]} child cnt is 0."
+                    die ERR "node:${w__x_array_next_key__ninfo[node_id]}"\
+                            "child cnt is 0."
                     return $X_RET_ENUM_KEY_CHILD_CNT_IS_ZERO
                 }
                 if [[ "$tr_mode" == pop ]] ; then
@@ -689,7 +699,8 @@ _x_array_next_key ()
                 ;;
             esac
         else
-            die ERR "node:${w__x_array_next_key__ninfo[node_id]} type is not array or null."
+            die ERR "node:${w__x_array_next_key__ninfo[node_id]} type is not"\
+                    "array or null."
             return $X_RET_ENUM_KEY_UP_LEV_TYPE_MISMATCH
         fi
         ;;
@@ -788,7 +799,10 @@ _x_array_get ()
 _x_layer_child_is_flat ()
 {
     case "$1" in
-    "$X_NODE_KIND_OBJ_EMPTY"|"$X_NODE_KIND_ARR_EMPTY"|"$X_NODE_KIND_LEAF_NULL"|"$X_NODE_KIND_LEAF")
+    "$X_NODE_KIND_OBJ_EMPTY"|\
+    "$X_NODE_KIND_ARR_EMPTY"|\
+    "$X_NODE_KIND_LEAF_NULL"|\
+    "$X_NODE_KIND_LEAF")
         return 0
         ;;
     esac

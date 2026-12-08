@@ -36,7 +36,7 @@ _lattice_env_names=(
     LATTICE_HISTORY_LIMIT
 )
 for _lattice_env_name in "${_lattice_env_names[@]}" ; do
-    [[ -n "${!_lattice_env_name+x}" ]] && \
+    [[ -n "${!_lattice_env_name+x}" ]] &&
         LATTICE_EXPLICIT_ENV[$_lattice_env_name]=${!_lattice_env_name}
 done
 unset _lattice_env_name _lattice_env_names

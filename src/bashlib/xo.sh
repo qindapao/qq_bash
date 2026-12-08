@@ -682,11 +682,14 @@ _xo_check_mixin_to_class_match ()
     local -n mixin_tmpl="${mixin}StaticTemplate"
     flat=${cls_obj[{FLT}$X]}
     # 约定：FLT 必须是 {REQUIRES} 的第一个 token（见文件头的"Mixin 扁平声明约定"）。
-    # 用 regex 匹配 token 边界：FLT 写在行尾、后面跟换行/空格都能识别；FLT=10 不会误判。
-    if ((flat==1)) && [[ "$mixin_tmpl" =~ (^|[[:space:]])FLT=0([[:space:]]|$) ]] ; then
+    # 用 regex 匹配 token 边界：FLT 写在行尾、后面跟换行/空格都能识别；FLT=10
+    # 不会误判。
+    if ((flat==1)) &&
+        [[ "$mixin_tmpl" =~ (^|[[:space:]])FLT=0([[:space:]]|$) ]] ; then
         die ERR "Cls:${cls} FLT=1 but mixin:${mixin} FLT=0"
         return 1
-    elif ((flat==0)) && [[ "$mixin_tmpl" =~ (^|[[:space:]])FLT=1([[:space:]]|$) ]] ; then
+    elif ((flat==0)) &&
+        [[ "$mixin_tmpl" =~ (^|[[:space:]])FLT=1([[:space:]]|$) ]] ; then
         die ERR "Cls:${cls} FLT=0 but mixin:${mixin} FLT=1"
         return 1
     fi
@@ -709,7 +712,9 @@ _xo_check_mixin_to_class_match ()
 #
 _xo_progress_count ()
 {
-    XO_INIT_TOTAL=$(( ${#XO_CLASS_TREE_TMPL_VARS[@]} + ${#XO_CLASS_FLAT_OBJ_VARS[@]} ))
+    XO_INIT_TOTAL=$((
+        ${#XO_CLASS_TREE_TMPL_VARS[@]} + ${#XO_CLASS_FLAT_OBJ_VARS[@]}
+    ))
 }
 
 #-------------------------------------------------------------------------------
@@ -733,7 +738,8 @@ _xo_progress_draw ()
     (( width > linelen )) && padv=$(( (width - linelen) / 2 ))
     (( padv > 0 )) && printf -v pad '%*s' "$padv" ''
     printf '\r%sloading classes %3d/%d  [%s] %3d%% ' \
-        "$pad" "$XO_INIT_DONE" "$XO_INIT_TOTAL" "$bar" "$pct" >&"$XO_INIT_PROGRESS_FD"
+        "$pad" "$XO_INIT_DONE" "$XO_INIT_TOTAL" \
+        "$bar" "$pct" >&"$XO_INIT_PROGRESS_FD"
 }
 
 #-------------------------------------------------------------------------------
@@ -800,11 +806,13 @@ _xo_init_class ()
         # 定义方式与类类型必须一一对应：
         #   扁平类 -> 直接数组（唯一写法）；树类 -> StaticTemplate（唯一写法）。
         if (( flat )) && (( ! _direct )) ; then
-            die ERR "Cls:${cls} is flat: define ${cls}Obj, StaticTemplate is tree-class only"
+            die ERR "Cls:${cls} is flat: define ${cls}Obj, StaticTemplate"\
+                    "is tree-class only"
             return 1
         fi
         if (( ! flat )) && (( _direct )) ; then
-            die ERR "Cls:${cls} is a tree class: use ${cls}StaticTemplate, not ${cls}Obj"
+            die ERR "Cls:${cls} is a tree class: use ${cls}StaticTemplate,"\
+                    "not ${cls}Obj"
             return 1
         fi
 
@@ -852,7 +860,8 @@ _xo_init_class ()
             # Base 只有元键，所以 BaseX 合法；其它情况直接报错，不允许"扁平升变为树"。
             for k in "${!father_obj0[@]}" ; do
                 [[ -n "${XO_FLAT_META[$k]+_}" ]] || {
-                    die ERR "Cls:${cls}: 树类的父类 ${father} 是扁平类且含用户字段 '${k}'（禁止扁平升变为树）"
+                    die ERR "Cls:${cls}: 树类的父类 ${father}"\
+                            "是扁平类且含用户字段 '${k}'（禁止扁平升变为树）"
                     return 1
                 }
             done
@@ -891,18 +900,21 @@ _xo_init_class ()
                         x_insert "${cls}Obj" "$index_key" "$value"
                         return $? ;;
                     "$X_NODE_KIND_OBJ"|"$X_NODE_KIND_ARR")
-                        # 非空容器不显式写：子节点会自动建/合并；类型冲突由子节点报错。
+                        # 非空容器不显式写：子节点会自动建/合并；类型冲突由子
+                        # 节点报错。
                         return 0 ;;
                     "$X_NODE_KIND_OBJ_EMPTY")
                         expected=$X_NODE_KIND_OBJ sentinel=$X_VALUE_NULL_OBJ ;;
                     "$X_NODE_KIND_ARR_EMPTY")
                         expected=$X_NODE_KIND_ARR sentinel=$X_VALUE_NULL_ARR ;;
                     *)
-                        die ERR "class:$cls father:$father key:$index_key has bad template node kind:$type."
+                        die ERR "class:$cls father:$father key:$index_key has"\
+                                "bad template node kind:$type."
                         return 1 ;;
                 esac
 
-                # 空容器必须查父类现状：x_insert 遇到普通标量会静默覆盖，不能交给它兜底。
+                # 空容器必须查父类现状：x_insert 遇到普通标量会静默覆盖，不能交
+                # 给它兜底。
                 # 普通叶子，叶子层覆盖，null还有穿透的特权
                 # 状态机如下：
                 #     父类已有节点      当前要写空对象  当前要写空数组
@@ -919,30 +931,36 @@ _xo_init_class ()
                     "$X_NODE_KIND_UNKNOWN"|"$X_NODE_KIND_LEAF_NULL")
                         x_insert "${cls}Obj" "$index_key" "$sentinel" ;;
                     "$X_NODE_KIND_LEAF")
-                        die ERR "class:$cls father:$father key:$index_key is a normal leaf."
+                        die ERR "class:$cls father:$father key:$index_key is"\
+                                "a normal leaf."
                         return 1 ;;
                     "$X_NODE_KIND_OBJ"|"$X_NODE_KIND_OBJ_EMPTY")
                         if [[ "$expected" != "$X_NODE_KIND_OBJ" ]] ; then
-                            die ERR "class:$cls father:$father key:$index_key is a dict."
+                            die ERR "class:$cls father:$father key:$index_key"\
+                                    "is a dict."
                             return 1
                         fi
                         if [[ "$node_type" == "$X_NODE_KIND_OBJ" ]] ; then
-                            die ERR "class:$cls father:$father key:$index_key is not an empty dict."
+                            die ERR "class:$cls father:$father key:$index_key"\
+                                    "is not an empty dict."
                             return 1
                         fi
                         return 0 ;;
                     "$X_NODE_KIND_ARR"|"$X_NODE_KIND_ARR_EMPTY")
                         if [[ "$expected" != "$X_NODE_KIND_ARR" ]] ; then
-                            die ERR "class:$cls father:$father key:$index_key is an array."
+                            die ERR "class:$cls father:$father key:$index_key"\
+                                    "is an array."
                             return 1
                         fi
                         if [[ "$node_type" == "$X_NODE_KIND_ARR" ]] ; then
-                            die ERR "class:$cls father:$father key:$index_key is not an empty array."
+                            die ERR "class:$cls father:$father key:$index_key"\
+                                    "is not an empty array."
                             return 1
                         fi
                         return 0 ;;
                     *)
-                        die ERR "class:$cls father:$father key:$index_key has bad existing node type:$node_type."
+                        die ERR "class:$cls father:$father key:$index_key has"\
+                                "bad existing node type:$node_type."
                         return 1 ;;
                 esac
             }
@@ -1021,7 +1039,7 @@ _xo_init_class ()
                 # 路径压缩：父类方法若是透传/Mixin，映射表里存的已是最终目标
                 local target_cls=$father
                 local parent_fn="${father}_${m}"
-                [[ -n "${XO_METHOD_INHERITED[$parent_fn]+_}" ]] && \
+                [[ -n "${XO_METHOD_INHERITED[$parent_fn]+_}" ]] &&
                     target_cls=${XO_METHOD_INHERITED[$parent_fn]}
 
                 eval -- "${fn} () { ${target_cls}_${m} \"\$@\" ; }"
@@ -1472,7 +1490,8 @@ _xo_reset_prepare ()
         for f in $list ; do
             _xo_field_key "$cls" "$f" ; k=$REPLY
             if [[ -z "${_c[$k]+_}" ]] ; then
-                die ERR "xo: class '${cls}' ResetFields lists unknown field '${f}'"
+                die ERR "xo: class '${cls}' ResetFields lists unknown"\
+                        "field '${f}'"
                 return 1
             fi
             XO_RESET_DEF["$cls|$k"]=${_c[$k]}
@@ -1606,11 +1625,13 @@ xo_fire_stats ()
 {
     local cls
     if [[ -n "${1:-}" ]] ; then
-        printf '%-16s %s / %s\n' "$1" "${XO_RES_COUNT[$1]:-0}" "${XO_RES_LIMIT[$1]:-$XO_RES_LIMIT_DEFAULT}"
+        printf '%-16s %s / %s\n' "$1" "${XO_RES_COUNT[$1]:-0}" \
+            "${XO_RES_LIMIT[$1]:-$XO_RES_LIMIT_DEFAULT}"
         return 0
     fi
     for cls in $( printf '%s\n' "${!XO_RES_COUNT[@]}" | sort ) ; do
-        printf '%-16s %s / %s\n' "$cls" "${XO_RES_COUNT[$cls]}" "${XO_RES_LIMIT[$cls]:-$XO_RES_LIMIT_DEFAULT}"
+        printf '%-16s %s / %s\n' "$cls" "${XO_RES_COUNT[$cls]}" \
+            "${XO_RES_LIMIT[$cls]:-$XO_RES_LIMIT_DEFAULT}"
     done
     return 0
 }
@@ -1759,7 +1780,8 @@ xo_debug_classes ()
                 _xd_kv+=("{${_xd_key}}" "${_xd_co[$_xd_key]}")
             done
             if ((${#_xd_kv[@]})) ; then
-                x_insert_token_dict "_xd_tree" "" "$_xd_prefix" "${_xd_kv[@]}" || return $?
+                x_insert_token_dict "_xd_tree" "" "$_xd_prefix"\
+                                    "${_xd_kv[@]}" || return $?
             fi
         else
             # 树类：只复制用户字段，过滤类元数据。
@@ -1822,7 +1844,11 @@ xo_call () { "${XO_OBJ_POOL[$1]}_${2}" "$1" "${@:3}" ; }
 # d = direct；只覆盖类方法和类级 Mixin，对象级 Mixin 仍用 xo_obj_call。
 # XO_METHOD_INHERITED 有记录 = 最终实现类/Mixin；无记录 = 当前类自己实现。
 # 与 xo_call 行为等价，不是幂等。
-xo_dcall () { "${XO_METHOD_INHERITED[${XO_OBJ_POOL[$1]}_${2}]:-${XO_OBJ_POOL[$1]}}_$2" "$1" "${@:3}" ; }
+xo_dcall ()
+{
+    "${XO_METHOD_INHERITED[${XO_OBJ_POOL[$1]}_${2}]:-${XO_OBJ_POOL[$1]}}_$2"\
+        "$1" "${@:3}"
+}
 
 #-------------------------------------------------------------------------------
 
@@ -1946,7 +1972,9 @@ _xo_obj_mixin_drop_table ()
 xo_obj_mixin_add ()
 {
     local obj=$1 ; shift
-    (( $# )) || { die ERR "xo: mixin add needs at least one mixin name" ; return 1 ; }
+    (( $# )) || {
+        die ERR "xo: mixin add needs at least one mixin name" ; return 1
+    }
 
     [[ -n "${XO_OBJ_POOL[$obj]+_}" ]] || {
         die ERR "xo: mixin add on unknown object '${obj}'"
@@ -1959,7 +1987,8 @@ xo_obj_mixin_add ()
     local _cls=${XO_OBJ_POOL[$obj]}
     local -n _co="${_cls}Obj"
     if [[ -z "${_co[{OBJMIX}$X]+_}" ]] ; then
-        die ERR "xo: class '${_cls}' must declare '{OBJMIX} => ' to use object mixins"
+        die ERR "xo: class '${_cls}' must declare '{OBJMIX} => ' to use"\
+                "object mixins"
         return 1
     fi
 
@@ -1972,7 +2001,8 @@ xo_obj_mixin_add ()
     local mixin methods m
     local -A seen=()
     for mixin in "$@" ; do
-        # 同一次调用里重复列同一个名字没有意义（add 是集合并集语义）：一次性能力被重复
+        # 同一次调用里重复列同一个名字没有意义（add 是集合并集语义）：一次性能
+        # 力被重复
         # 列出会连放两次（例如两条电网），属于写错。去重后 add A A 等价于 add A；
         # 想让它再触发一次，请在另一次调用里 add（那时它已经不在名单里了）。
         [[ -n "${seen[$mixin]+_}" ]] && continue
@@ -1987,10 +2017,14 @@ xo_obj_mixin_add ()
         _xo_check_mixin_to_class_match "$_cls" "$mixin" || return $?
 
         methods=${XO_MIXIN_METHODS[$mixin]}
-        # 只提供钩子、没有公共方法的能力也允许：它"获得即生效"，不对外提供可调用能力。
-        # 但"既无公共方法又无 _init"的 Mixin 必然是名字写错，拒绝注入（否则会静默生效的空壳）。
-        if [[ -z "$methods" ]] && ! declare -F "${mixin}__init" >/dev/null ; then
-            die ERR "xo: mixin '${mixin}' has neither public methods (M_${mixin}_*) nor _init"
+        # 只提供钩子、没有公共方法的能力也允许：它"获得即生效"，不对外提供可调
+        # 用能力。
+        # 但"既无公共方法又无 _init"的 Mixin 必然是名字写错，拒绝注入（否则会静
+        # 默生效的空壳）。
+        if [[ -z "$methods" ]] &&
+            ! declare -F "${mixin}__init" >/dev/null ; then
+            die ERR "xo: mixin '${mixin}' has neither public methods"\
+                    "(M_${mixin}_*) nor _init"
             return 1
         fi
 
@@ -2075,7 +2109,9 @@ xo_obj_mixin_delete ()
             # 剩下的 Mixin，按名单原顺序
             for k in "${keep[@]}" ; do
                 # 找到第一个能提供 m 的就接任；keep 的顺序就是优先级
-                [[ " ${XO_MIXIN_METHODS[$k]} " == *" $m "* ]] && { pick=$k ; break ; }
+                [[ " ${XO_MIXIN_METHODS[$k]} " == *" $m "* ]] && {
+                    pick=$k ; break
+                }
             done
             if [[ -n "$pick" ]] ; then
                 # 有人接任
