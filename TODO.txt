@@ -117,7 +117,23 @@ Bash 5.4 发布后验证（观察项，不排期）
         * 重新评估 @Q 与 %q 的宪法规则
     - 另外确认 x 的 .s 仍要求默认 IFS 首字符为空格；自定义 IFS 不支持。
 
-7. 发布后完整回归
+7. 数组复合赋值性能（ble.sh 历史回归）
+    - 5.4 发布后运行：
+        bash test/bash/test_bash_array_copy_perf.sh 50000 10
+    - 覆盖：
+        * dst=("${src[@]}")           indexed values
+        * dst=("${!src[@]}")          indexed indices
+        * dst=("${!assoc[@]}")        assoc keys
+        * dst=("${assoc[@]}")         assoc values
+        * dst=("$@")                  positional values
+        * dst=("${@:2}")              positional slice
+        * 上述各项的 eval 绕法对照
+    - 只比较 5.3/5.4 同机同参数的相对变化，不设跨机器绝对阈值。
+    - 若 indexed values 出现数量级回退，优先怀疑 Bash 复合赋值路径，
+      不要先改业务代码；确认后再决定是否采用 eval 绕法。
+    - 注意 eval 只是验证对照，不进入库的正常路径。
+
+8. 发布后完整回归
     - ./test.sh
     - test/bashlib/test_x.sh
     - test/bashlib/test_xo_*.sh
