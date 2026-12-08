@@ -140,12 +140,13 @@ x_push_leaf_fast ()
 x_push_leaf ()
 {
     local tr_name=$1 tr_up_key=$2 tr_value=$3 tr_out_name=${4:-}
-    local tr_new_id
+    local tr_new_id tr_rc
 
     # 已有数组走 x_array_push 的直接追加；父路径不存在或还是 null 叶子时，
     # 回退到通用插入路径，保持 x_push_leaf 原有的“可创建数组”语义。
     x_array_push "$tr_name" "$tr_up_key" "$tr_value" 2>/dev/null
-    case $? in
+    tr_rc=$?
+    case $tr_rc in
     0)
         tr_new_id=$REPLY
         if [[ -n "$tr_out_name" ]] ; then
@@ -158,7 +159,8 @@ x_push_leaf ()
         _x_array_write "$tr_name" "$tr_up_key" push leaf "$tr_value" "$tr_out_name"
         ;;
     *)
-        return $?
+        die ERR "x_push_leaf: cannot push to ${tr_up_key@Q} (rc=${tr_rc})."
+        return "$tr_rc"
         ;;
     esac
 }
