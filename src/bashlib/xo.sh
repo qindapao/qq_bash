@@ -1393,18 +1393,10 @@ xo_obj_bury ()
         return 1
     }
 
-    # 2.5 动态能力的路由随对象一起销毁：否则具名句柄重建时，旧能力会串到新对象上。
-    # XO_OBJ_MIXED 是「该对象是否有动态能力」的集合门控；没有能力的对象只做一次
-    # 哈希查询就返回。纯钩子型 Mixin 没有公共方法，也必须靠这个标记命中。
-    #
-    # 这里**不调 _cleanup**：对象变量接下来会被整个 unset，能力写在对象里的
-    # 状态随之消失；具名句柄重建是从类模板重新 born，字段回到模板初值，不会残留。
-    # 路由则是对象之外的状态（XO_OBJ_METHOD），所以必须在这里单独清。
-    # _cleanup 的适用场景只有「对象还活着、中途摘掉某个能力」（xo_obj_mixin_delete）。
-    # 将来若某个能力在对象之外持有资源（全局注册、它拥有的其它对象），届时才需要在
-    # bury 里补清理——目前没有这种能力，先不加。
+    # 2.5 动态能力必须走 delete：对象即将销毁，但能力可能改过别的对象/
+    # 世界状态（例如 Boss 的减速 buff 写在玩家身上），必须先 cleanup。
     if [[ -n "${XO_OBJ_MIXED[$obj]+_}" ]] ; then
-        _xo_obj_mixin_drop_table "$obj"
+        xo_obj_mixin_delete "$obj" || return 1
     fi
 
     # 3. unset 全局变量 + 从池子移除
@@ -1898,11 +1890,11 @@ xo_is_a ()
 #
 #   生命周期钩子（可选；方法名以 _ 开头 = 私有，不参与路由注入，多个能力同时实现也不会覆盖）：
 #          _init     obj    注入完成后立刻调用：初始化状态 + "获得即生效"的效果
-#          _cleanup  obj    卸载前（还在册时）调用一次：收尾
+#          _cleanup  obj    删除/销毁前调用一次：清理状态 + 撤回对象外影响
 #     完整函数名 = M_<mixin>_<方法名>，即 M_Xxx__init / M_Xxx__cleanup。
 #     _init 里可以自卸（一次性能力放完就调 xo_obj_mixin_delete 删掉自己），
 #     所以 add 的列表循环每轮都会重读 {OBJMIX}。
-#     bury 不调 _cleanup：整个对象变量会被销毁，对象内状态随之消失（详见 bury 处注释）。
+#     delete/fire/bury 都会调 _cleanup；对象自身字段消失不能替代对象外清理。
 #
 #   约定（框架不强制，靠 review 与测试兜底）：
 #     - 有对象状态的能力：_init / _cleanup **成对实现**——进时建状态，出时清状态；
@@ -1912,8 +1904,7 @@ xo_is_a ()
 #
 # 边界：
 #   - 热路径继续用 xo_call（零额外开销），只有需要动态能力的调用点用 xo_obj_call
-#   - bury 只清路由与持有集合（具名句柄重用不串味），不调 _cleanup：
-#     中途换能力才需要显式 xo_obj_mixin_delete
+#   - bury 也走 xo_obj_mixin_delete，先 cleanup 再销毁；具名句柄重用不串味
 #   - {OBJMIX} 是纯运行时状态，但类模板必须声明空字段 '{OBJMIX} => '（值留空）：
 #     节点进了类对象，运行期直接赋值才与对象树一致（x_walk/x_dump 才看得见）
 #   - born 不注入任何能力：初始能力由调用方在 born 之后自行 add（用现成的 _born 钩子）
@@ -1924,9 +1915,8 @@ xo_is_a ()
 #-------------------------------------------------------------------------------
 
 # 内部：只删路由表项，不动 {OBJMIX}。
-# xo_obj_bury 在 retire 后调用；对象随后整体 unset，所以不需要清名单。
-# 名单非空时调用会短暂出现「名单有、路由没有」，只允许在对象即将销毁的内部
-# 路径使用。外部活体摘能力请用 xo_obj_mixin_delete（它会先调 _cleanup）。
+# 当前只由 add 在 {OBJMIX} 为空时做防呆调用：清掉具名句柄重用残留的旧路由。
+# 外部活体摘能力请用 xo_obj_mixin_delete（它会先调 _cleanup）。
 _xo_obj_mixin_drop_table ()
 {
     local obj=$1 k

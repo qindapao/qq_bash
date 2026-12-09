@@ -447,6 +447,11 @@ test_case1 ()
     check '减速同时压射速（cd ×1.5）' \
         "$(( cd_normal * BOSS_BUFF_SLOW_CD_PCT / 100 ))" "$cd_slow"
 
+    # Boss 带减速死亡：bury 必须先 cleanup，把玩家速度立即恢复
+    xo_obj_bury OBJ_rb7 >/dev/null 2>&1
+    check 'Boss 死亡后玩家不再减速' 100 "$(field OBJ_player spd_pct)"
+    check 'Boss 死亡后减速计时器清零' 0 "$(field OBJ_player slow)"
+
     local -n _pl=OBJ_player
     _pl[slow]=0
     _pl[spd_pct]=100

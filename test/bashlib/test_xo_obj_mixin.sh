@@ -16,7 +16,7 @@ M_T2_ping () { REPLY='T2' ; }
 M_T2_extra () { REPLY='T2extra' ; }
 M_T3_ping () { REPLY='T3' ; }
 
-# 生命周期钩子测试用：_init 在注入后调用、_cleanup 在卸载前调用（bury 不调，见 case12 f）。
+# 生命周期钩子测试用：_init 注入后调用、_cleanup 在卸载/销毁前调用。
 # 钩子方法名必须以下划线开头（完整函数名是 M_Xxx__init 这种双下划线），否则会被当成
 # 公共方法注入路由（两个能力都实现 init 时会被"先加先赢"吞掉第二个）。
 HOOK_LOG=()
@@ -343,12 +343,13 @@ test_case12 ()
     joined="${HOOK_LOG[*]}"
     [[ "$joined" == 'clean:OBJ_h1:H2' ]] || bad=1
 
-    # f) bury 不调 cleanup：整个对象变量被销毁，状态随对象消失，无需清理
+    # f) bury 也要 cleanup：能力可能改过别的对象/世界状态
     reset_obj OBJ_h2
     xo_obj_mixin_add OBJ_h2 M_H1 || bad=1
     HOOK_LOG=()
     xo_obj_bury OBJ_h2 >/dev/null 2>&1 || bad=1
-    (( ${#HOOK_LOG[@]} == 0 )) || bad=1
+    joined="${HOOK_LOG[*]}"
+    [[ "$joined" == 'clean:OBJ_h2:H1' ]] || bad=1
 
     # g) 纯钩子型能力（无公共方法）允许注入，且 init/cleanup 都跑
     reset_obj OBJ_h3
@@ -414,6 +415,27 @@ test_case13 ()
     [[ "$joined" == 'clean:OBJ_f13:H1' ]] || bad=1
     xo_obj_mixin_list OBJ_f13
     [[ -z "$REPLY" ]] || bad=1
+
+    # pure-hook mixin + fire：没有公共方法，也必须 cleanup
+    reset_obj OBJ_f13b
+    HOOK_LOG=()
+    xo_obj_mixin_add OBJ_f13b M_H3 || bad=1
+    HOOK_LOG=()
+    xo_obj_fire OBJ_f13b || bad=1
+    joined="${HOOK_LOG[*]}"
+    [[ "$joined" == 'clean:OBJ_f13b:H3' ]] || bad=1
+    [[ -z "${XO_OBJ_MIXED[OBJ_f13b]+_}" ]] || bad=1
+
+    # 多个 mixin + fire：每个都 cleanup，路由整体清空
+    reset_obj OBJ_f13c
+    HOOK_LOG=()
+    xo_obj_mixin_add OBJ_f13c M_H1 M_H2 || bad=1
+    HOOK_LOG=()
+    xo_obj_fire OBJ_f13c || bad=1
+    joined="${HOOK_LOG[*]}"
+    [[ "$joined" == 'clean:OBJ_f13c:H1 clean:OBJ_f13c:H2' ]] || bad=1
+    [[ -z "${XO_OBJ_METHOD[OBJ_f13c]+_}" ]] || bad=1
+    [[ -z "${XO_OBJ_MIXED[OBJ_f13c]+_}" ]] || bad=1
 
     if (( bad )) ; then log_test 0 13 ; return 1 ; fi
     log_test 1 13

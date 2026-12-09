@@ -1030,7 +1030,7 @@ Lifecycle summary:
 add     -> _init
 delete  -> _cleanup
 fire    -> _cleanup, then the body goes to the resource market
-bury    -> no _cleanup; the whole object variable is destroyed
+bury    -> _cleanup, then the whole object variable is destroyed
 ```
 
 Why both? They cover different moments:
@@ -1065,11 +1065,15 @@ it has no effect outside the object
 nobody reads those fields while the ability is absent
 ```
 
-Burying an object does not run `_cleanup`: the whole object variable is
-destroyed, so its state goes with it, and a reused handle is born fresh from
-the template. Everything an ability does when it is acquired — including
-effects on the world, such as firing the Boss wave or slowing the player —
-belongs in `_init`; there is no separate "on gain" hook.
+Burying an object still runs `_cleanup`: the object's own fields disappear with
+the variable, but an ability may have changed another object or world state.
+For example, the Boss slow buff writes `spd_pct` and `slow` into `OBJ_player`;
+if the Boss is buried while that buff is active, `_cleanup` must restore the
+player immediately. Only after cleanup is the object variable unset.
+
+Everything an ability does when it is acquired — including effects on the
+world, such as firing the Boss wave or slowing the player — belongs in `_init`;
+there is no separate "on gain" hook.
 
 Neither hook is required. The convention is: an ability that owns object state
 implements `_init` and `_cleanup` as a pair (create on the way in, clear on the

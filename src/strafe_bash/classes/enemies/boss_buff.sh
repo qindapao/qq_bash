@@ -362,11 +362,18 @@ M_BuffWave__cleanup () {
 # 能力：30 秒内我方子弹速度 -50%
 # 一次性挂到玩家身上（百分比 + 计时器）；到期由 _play_game_tick 的计时器循环恢复。
 # 只影响之后发射的子弹，已经在飞的子弹速度已定。
-# 状态在玩家身上、由独立计时器收尾，所以只有 _init（获得即生效），没有 cleanup。
+# 状态在玩家身上；Boss 被 bury 时必须由 cleanup 立即撤回，不能等计时器。
 # ---------------------------------------------------------------------------
 M_BuffSlow__init () {
     [[ -n "${XO_OBJ_POOL[OBJ_player]+_}" ]] || return 0
     OBJ_player[spd_pct]=$BOSS_BUFF_SLOW_PCT \
     OBJ_player[slow]=$BONUS_SLOW
+    return 0
+}
+
+M_BuffSlow__cleanup () {
+    [[ -n "${XO_OBJ_POOL[OBJ_player]+_}" ]] || return 0
+    OBJ_player[spd_pct]=100
+    OBJ_player[slow]=0
     return 0
 }

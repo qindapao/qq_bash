@@ -19,7 +19,9 @@ declare -gA SaveBaseObj=(
     ["{CLS}$X"]=SaveBase
     ["{SUP}$X"]=Base
     ["{FLT}$X"]=1
+    ["{OBJMIX}$X"]=''
     [hp]=10
+    [mixin_state]=''
 )
 declare -gA SaveObj=(
     ["{CLS}$X"]=Save
@@ -37,6 +39,17 @@ SaveBase_print () { : ; }
 Save_born () { : ; }
 Save_retire () { : ; }
 Save_print () { : ; }
+
+M_Save_ping () { REPLY='mixin-ok' ; }
+M_Save__init () {
+    local -n _s=$1
+    _s[mixin_state]='init'
+}
+M_Save__cleanup () {
+    local -n _s=$1
+    _s[mixin_state]='clean'
+}
+XO_MIXIN_METHODS[M_Save]='ping'
 
 # The child class has no hook; it must inherit the parent hook.
 declare -g SAVE_HOOK_LOADED=0
@@ -77,6 +90,10 @@ xo_init
 xo_obj_born Save ; obj=$REPLY
 declare -n live_ref=$obj
 live_ref[hp]=42
+xo_obj_mixin_add "$obj" M_Save || {
+    echo 'FAIL: mixin add'
+    exit 1
+}
 
 xo_data_born_arr ; data_handle=$REPLY
 declare -n data_ref=$data_handle
@@ -132,6 +149,11 @@ xo_load "$tmp/save" my_save_hook || {
 declare -n obj_ref=$obj
 check 'object restored' 42 "${obj_ref[hp]}"
 check 'object in pool' Save "${XO_OBJ_POOL[$obj]}"
+xo_obj_mixin_list "$obj"
+check 'mixin list restored' M_Save "$REPLY"
+xo_obj_call "$obj" ping
+check 'mixin route restored' mixin-ok "$REPLY"
+check 'mixin state restored' init "${obj_ref[mixin_state]}"
 check 'class hook restored' 1 "$SAVE_HOOK_LOADED"
 check 'user SOA restored' '1 2 3' "${GLOBAL_SOA[*]}"
 check 'user counter restored' 7 "$GLOBAL_COUNTER"
