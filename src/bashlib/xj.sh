@@ -51,8 +51,7 @@ x_to_json ()
 
     _x_to_json_cb ()
     {
-        local node_kind=$1
-        local index_full_key=$3 value=$4
+        local node_kind=$1 index_full_key=$3 value=$4
         local w_x_to_json_cb__tokens=()
         _x_split_tokens w_x_to_json_cb__tokens "$index_full_key" || return $?
         local -a bjson_params=()
@@ -145,8 +144,7 @@ x_from_json ()
     REPLY=
     # local - ; set +x
     local -n w_tree=$1 ; w_tree=()
-    local tr_json_str=$2
-    local tr_bjson_keys="${@:3}"
+    local tr_json_str=$2 tr_bjson_keys="${@:3}"
 
     command -v gobolt &>/dev/null || {
         die ERR "gobolt tool is not installed."
@@ -358,14 +356,12 @@ _x_to_json_slow ()
 
     _x_to_json_slow_cb ()
     {
-        local node_kind=$1
-        local index_full_key=$3 value=$4
+        local node_kind=$1 index_full_key=$3 value=$4
         local -a w_x_to_json_slow_cb__tokens=()
         _x_split_tokens w_x_to_json_slow_cb__tokens "$index_full_key" ||
             return $?
         local -a bjson_params=()
-        local token
-        local write_jstr_param='-f'
+        local token write_jstr_param='-f'
 
         case "$node_kind" in
         "$X_NODE_KIND_LEAF")

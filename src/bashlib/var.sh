@@ -1,9 +1,7 @@
 declare -gA _BASHLIB_IMPORTED
 ((_BASHLIB_IMPORTED[var]++)) && return 0
 
-# var_ as a reserved prefix
-
-. "${BASH_SOURCE[0]%/*}/array.sh"
+. "${BASH_SOURCE[0]%/*}/grammar.sh"
 
 #-------------------------------------------------------------------------------
 

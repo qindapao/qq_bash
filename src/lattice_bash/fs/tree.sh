@@ -75,8 +75,13 @@ lattice_tree_load ()
     LATTICE_DIR=$dir
 
     # One find pass gets entry type and name without a Bash stat per entry.
-    # -printf is GNU find (MSYS2); NUL separation keeps spaces/newlines safe.
-    while IFS= read -r -d '' rec ; do
+    # Line records + here-string avoid process substitution. This cannot
+    # represent a filename containing a newline; NUL-safe mode would require
+    # process substitution or a temp file.
+    # 文件名本身带换行时不支持：TUI 的导航列表按行展示，这种名字无法稳定
+    # 表示；要 NUL 安全只能回到 process substitution/临时文件，老环境不具备。
+    # 进程替换能 NUL 安全并流式并行，能力更强；这里是兼容性取舍。
+    while IFS= read -r rec ; do
         type=${rec:0:1}
         n=${rec:2}
         [[ -n "$n" ]] || continue
@@ -90,11 +95,12 @@ lattice_tree_load ()
         kind[$n]=$type
     # -- 只结束 find 自己的前置选项；$dir 是起始路径，
     # 后面的 -mindepth/-maxdepth/-printf 是 find 表达式，不是 shell 选项。
-    done < <(find -- "$dir" -mindepth 1 -maxdepth 1 -printf '%y %f\0' 2>/dev/null)
+    done <<< "$(find -- "$dir" -mindepth 1 -maxdepth 1 \
+        -printf '%y %f\n' 2>/dev/null)"
 
     # sort once in C order; this is a navigation list, not a hot render path.
     if ((${#names[@]})) ; then
-        mapfile -t names < <(printf '%s\n' "${names[@]}" | LC_ALL=C sort)
+        mapfile -t names <<< "$(printf '%s\n' "${names[@]}" | LC_ALL=C sort)"
     fi
 
     LATTICE_ALL_ENTRIES=()

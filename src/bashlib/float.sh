@@ -1,6 +1,8 @@
 declare -gA _BASHLIB_IMPORTED
 ((_BASHLIB_IMPORTED[float]++)) && return 0
 
+. "${BASH_SOURCE[0]%/*}/grammar.sh"
+
 #-------------------------------------------------------------------------------
 
 # Return value

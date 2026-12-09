@@ -166,7 +166,8 @@ lattice_create_session ()
         return 1
     fi
 
-    mapfile -t panes < <(lattice_tmux_quick list-panes -t "$session:work" -F '#{pane_id}')
+    mapfile -t panes <<< "$(lattice_tmux_quick list-panes -t "$session:work" \
+        -F '#{pane_id}')"
     if (( ${#panes[@]} < 2 )) ; then
         printf 'lattice: tmux session has fewer than two panes\n' >&2
         lattice_tmux_quick kill-session -t "$session" 2>/dev/null || true

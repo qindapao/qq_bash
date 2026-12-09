@@ -238,10 +238,7 @@ x_get_tree ()
     local -n tr_w_tree=$1 ; tr_w_tree=()
     local tr_t_name=$2
     local -n tr_t=$2
-    local tr_full_key=$3
-    local tr_node=$4
-    local tr_real_full_key=$5
-    local tr_k
+    local tr_full_key=$3 tr_node=$4 tr_real_full_key=$5 tr_k
 
     if [[ -n "$tr_node" && -n "$tr_real_full_key" ]] ; then
         # 2. Determine whether tr_full_key is legal
@@ -346,9 +343,7 @@ x_get_node_type ()
 {
     # local - ; set +x
     local -n tr_t=$1
-    local tr_node=$2
-    local tr_input_kind=${3:-id}
-    local tr_key
+    local tr_node=$2 tr_input_kind=${3:-id} tr_key
 
     if [[ "$tr_input_kind" == 'path' ]] ; then
         local -A w_x_get_node_type__ninfo=()
@@ -411,10 +406,9 @@ x_get_node_type ()
 #     while IFS= read -r line || [[ -n "$line" ]] ; do
 #         local -a "tuple=($line)"
 #     done
-# 管道会开 subshell；如果需要让循环修改外层变量，改用进程替换：
-#     while IFS= read -r line || [[ -n "$line" ]] ; do
-#         local -a "tuple=($line)"
-#     done < <(printf '%s' "$iter_str")
+# 管道会开 subshell；如果要让循环修改外层变量，用上面的 here-string 形式。
+# 进程替换本身支持 NUL 和流式并行，能力更强；这里不用它只是为了兼容
+# 没有提供该功能的老环境（宪法禁止，不是因为它慢或不好）。
 #
 # @in  $1=树名  $2=物理前缀（默认空=根）  $3=迭代掩码
 #      （bit0=phy_token bit1=type bit2=index_token bit3=value bit4=node）
@@ -428,8 +422,7 @@ x_iter ()
     local -n tr_t=$1
     local tr_prefix=$2
     local -i tr_is_iter_{phy_token,type,index_token,value,node}=0
-    local tr_iter_bitmap=${3:-$((2#00011))}
-    local tr_node_id=$4
+    local tr_iter_bitmap=${3:-$((2#00011))} tr_node_id=$4
     var_bitmap_unpack   "$tr_iter_bitmap"          \
                         "tr_is_iter_phy_token:0"   \
                         "tr_is_iter_type:1"        \
@@ -1044,8 +1037,7 @@ x_insert ()
 #      8=KEY_UP_LEV_TYPE_MISMATCH
 x_array_push ()
 {
-    local tr_t_name=$1 tr_path=$2 tr_value=$3
-    local tr_node tr_node_phys=''
+    local tr_t_name=$1 tr_path=$2 tr_value=$3 tr_node tr_node_phys=''
 
     if [[ -z "$tr_path" ]] ; then
         tr_node=$X_ROOT_ID
@@ -2093,10 +2085,7 @@ x_cb_print ()
     # Internal tokens like "<123>" (if needed)
     local physical_token=$5
     # "{a}$X<12>$X<56>$X"
-    local physical_full_key=$6
-    local node_id=$7
-    local parent_id=$8
-    local printf_info
+    local physical_full_key=$6 node_id=$7 parent_id=$8 printf_info
     printf_info+="node kind:$node_kind "
     printf_info+="index token:$index_token "
     printf_info+="index full key:$index_full_key "

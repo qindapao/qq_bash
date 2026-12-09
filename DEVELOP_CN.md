@@ -125,6 +125,74 @@ Bullet_move "$obj"
 +----------------------------------------------------------------------------+
 ```
 
+#### 1.1.1 基础库模块依赖图
+
+除 `grammar.sh` 外，所有模块最终都依赖 `grammar.sh` 设置的语言环境和
+`BASH_GRAMMAR`。真正的根只有 `grammar.sh`。
+
+```text
+grammar.sh                  根：locale + BASH_GRAMMAR；不 import 任何模块
+├── array.sh                原子模块
+├── binary.sh               原子模块
+├── float.sh                原子模块
+├── str.sh                  原子模块
+├── var.sh                  原子模块
+└── x.sh                    x 树核心
+    ├── data.sh             dataclass 层；不 source xo
+    ├── xe.sh               可选 x 扩展
+    ├── xj.sh               可选 JSON 扩展
+    └── xo.sh               对象系统
+        └── xoe.sh          可选快照扩展
+```
+
+精确的 source 依赖：
+
+```text
+array.sh, binary.sh, float.sh, str.sh, var.sh -> grammar.sh
+x.sh   -> grammar.sh, array.sh, var.sh, str.sh
+data.sh -> x.sh
+xe.sh  -> x.sh
+xj.sh  -> x.sh
+xo.sh  -> x.sh
+xoe.sh -> xo.sh
+```
+
+规则：
+
+- `grammar.sh` 不 import 任何库模块。
+- 当前图里原子模块只依赖 `grammar.sh`，彼此不依赖。这只是当前状态，
+  不是永久禁令。
+- `x.sh` 不 import `xe.sh`、`xj.sh`、`xo.sh`、`xoe.sh`。
+- `data.sh` 在 source 层面独立于 `xo.sh`，只依赖 `x.sh`。快照把
+  dataclass 当作可选层，不是硬依赖。
+- `xoe.sh` 是可选的：`xo.sh` 绝不 import 它。
+- 任何可选模块都不允许被核心模块反向 import。
+
+### 1.1.2 source 图 vs 调用图
+
+这是两张不同的图：
+
+```text
+source 图：  A -> B 表示 A source B
+调用图：    A -> B 表示 A 里的函数调用 B 里的函数
+```
+
+source 图有环是允许的：
+
+```text
+array.sh source str.sh
+str.sh source array.sh
+```
+
+`_BASHLIB_IMPORTED` 会截断递归 source，两个模块都能完成定义。但前提是：
+
+- 两个模块的顶层代码都不调用对方尚未定义的函数；
+- 真正的函数调用图无环；
+- 这个环是有意为之并记录在文档里。
+
+容易做到单向 source 时优先单向，但不要因为 source 有环就直接判死。
+source 有环不等于调用有环。
+
 ### 1.2 对象生命周期
 
 四个动词，两个钩子。真正的"生死"只有 born/bury；hire/fire 属于存储层的复用。
@@ -164,7 +232,9 @@ Bullet_move "$obj"
 
 `xo_save` 写入 `state.sh`、`manifest.txt`，以及每个对象/每个 hook 的 sidecar
 目录。`xo_save` / `xo_load` 位于可选的 `xoe.sh` 扩展中；需要快照时 source
-`xoe.sh`，只 source `xo.sh` 不会得到这两个函数。`manifest.txt` 只保留格式
+`xoe.sh`，只 source `xo.sh` 不会得到这两个函数。`xoe.sh` 不 source
+`data.sh`；只有 `data.sh` 已加载时，dataclass 才会进入快照。如果快照里
+包含 dataclass，加载前也要先 source `data.sh`。`manifest.txt` 只保留格式
 版本和 hook 顺序；对象清单从恢复后的池/市场推导。它只保存运行时状态；
 类对象和 `*ObjStr` 由 `xo_init` 重建。
 

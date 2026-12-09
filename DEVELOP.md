@@ -137,6 +137,77 @@ stay aligned in any editor, terminal or diff viewer.
 +----------------------------------------------------------------------------+
 ```
 
+#### 1.1.1 Library module dependency graph
+
+Every module except `grammar.sh` ultimately depends on `grammar.sh` for the
+locale and `BASH_GRAMMAR` environment. Only `grammar.sh` is a true root.
+
+```text
+grammar.sh                  root: locale + BASH_GRAMMAR; imports nothing
+├── array.sh                atomic
+├── binary.sh               atomic
+├── float.sh                atomic
+├── str.sh                  atomic
+├── var.sh                  atomic
+└── x.sh                    x tree core
+    ├── data.sh             dataclass layer; does not source xo
+    ├── xe.sh               optional x extension
+    ├── xj.sh               optional JSON extension
+    └── xo.sh               object system
+        └── xoe.sh          optional snapshot extension
+```
+
+Exact source edges:
+
+```text
+array.sh, binary.sh, float.sh, str.sh, var.sh -> grammar.sh
+x.sh   -> grammar.sh, array.sh, var.sh, str.sh
+data.sh -> x.sh
+xe.sh  -> x.sh
+xj.sh  -> x.sh
+xo.sh  -> x.sh
+xoe.sh -> xo.sh
+```
+
+Rules:
+
+- `grammar.sh` imports no library module.
+- Atomic modules import only `grammar.sh` in the current graph; they do not
+  import each other *yet*. This is current state, not a permanent prohibition.
+- `x.sh` does not import `xe.sh`, `xj.sh`, `xo.sh`, or `xoe.sh`.
+- `data.sh` is source-level independent of `xo.sh`; it depends on `x.sh`.
+  Snapshot support treats dataclasses as an optional layer, not a hard
+  dependency.
+- `xoe.sh` is optional: `xo.sh` never imports it.
+- No optional module may be imported back by a core module.
+
+### 1.1.2 Source graph vs call graph
+
+They are different graphs:
+
+```text
+source graph:  A -> B means A sources B
+call graph:    A -> B means a function in A calls a function in B
+```
+
+A source cycle is allowed:
+
+```text
+array.sh sources str.sh
+str.sh sources array.sh
+```
+
+`_BASHLIB_IMPORTED` breaks the recursive source; both modules can finish
+defining. This is safe only when:
+
+- neither module's top-level code calls a function from the other before both
+  are loaded;
+- the actual function-call graph is acyclic;
+- the cycle is intentional and documented.
+
+Prefer one-way source when it is easy, but do not reject a source cycle merely
+because it is a cycle. A source cycle is not automatically a call cycle.
+
 ### 1.2 Object lifecycle
 
 Four verbs, two hooks. Life is only born/bury; hire/fire is storage-level reuse.
@@ -182,10 +253,12 @@ Hard constraints:
 
 `xo_save` writes `state.sh`, `manifest.txt`, and per-object/per-hook sidecar
 directories. `xo_save` / `xo_load` live in the optional `xoe.sh` extension;
-source `xoe.sh`, not `xo.sh` alone, when you need snapshots. `manifest.txt`
-keeps only the format version and hook order; the object list is derived from
-the restored pool/market. It saves runtime state only; class objects and
-`*ObjStr` are rebuilt by `xo_init`.
+source `xoe.sh`, not `xo.sh` alone, when you need snapshots. `xoe.sh` does not
+source `data.sh`; dataclasses are included only when `data.sh` is already
+loaded. If a snapshot contains dataclasses, source `data.sh` before `xo_load`
+too. `manifest.txt` keeps only the format version and hook order; the object
+list is derived from the restored pool/market. It saves runtime state only;
+class objects and `*ObjStr` are rebuilt by `xo_init`.
 
 #### User global hook
 

@@ -86,8 +86,7 @@ x_graft ()
 x_push_leaf_fast ()
 {
     local -n tr_t=$1
-    local tr_node=$2 tr_prefix=$3 tr_leaf= tr_token=
-    local tr_out_name=${4:-""}
+    local tr_node=$2 tr_prefix=$3 tr_leaf= tr_token= tr_out_name=${4:-""}
     local -i tr_child_id
 
     if [[ -n "$tr_out_name" ]] ; then
@@ -234,9 +233,7 @@ x_layer_get_flat ()
     # local - ; set +x
     local tr_expect=$1
     local -n tr_t=$2
-    local tr_full_key=$3
-    local tr_out_name=$4
-    local tr_node_id=$5
+    local tr_full_key=$3 tr_out_name=$4 tr_node_id=$5
 
     [[ -n "$tr_out_name" ]] || {
         die ERR "x_layer_get_flat: output variable is required."
@@ -461,8 +458,7 @@ x_id_rebuild ()
     # There is absolutely no need to waste time sorting here.
     # array_qsort tr_id_list '-gt'
     local -A tr_id_map=()
-    local tr_new_id=$((X_ROOT_ID+1))
-    local tr_old_id
+    local tr_new_id=$((X_ROOT_ID+1)) tr_old_id
     for tr_old_id in "${tr_id_list[@]}" ; do
         tr_id_map[$tr_old_id]=$tr_new_id
         ((tr_new_id++))
@@ -477,9 +473,7 @@ x_id_rebuild ()
     _x_id_rebuild_key ()
     {
         REPLY=
-        local old_key=$1
-        local new_key=''
-        local tk
+        local old_key=$1 new_key='' tk
         local -a w__x_id_rebuild_key__tokens=()
 
         if [[ -n "$old_key" ]] ; then
@@ -551,8 +545,7 @@ x_equals ()
 {
     # local - ; set +x
     local -n tr_x_equals_1=$1 tr_x_equals_2=$2
-    local tr_x_equals_1_name=$1 tr_x_equals_2_name=$2
-    local tr_ok=1
+    local tr_x_equals_1_name=$1 tr_x_equals_2_name=$2 tr_ok=1
     local -A tr_x_equals_1_check=()
     local -A tr_x_equals_2_check=()
     local tr_key
@@ -728,8 +721,7 @@ _x_array_write ()
     # leaf / tree
     local tr_write=$4
     # leaf value or subtree name
-    local tr_value=$5
-    local tr_out_name=${6:-""}
+    local tr_value=$5 tr_out_name=${6:-""}
 
     if [[ -n "$tr_out_name" ]] ; then
         local -n tr_w_out=$tr_out_name
@@ -765,8 +757,7 @@ _x_array_get ()
     # pop / shift
     local tr_mode=$3
     # leaf / tree
-    local tr_read=$4
-    local tr_out_name=$5
+    local tr_read=$4 tr_out_name=$5
 
     [[ -n "$tr_out_name" ]] || {
         die ERR "_x_array_get: output variable is required."

@@ -902,8 +902,7 @@ _xo_init_class ()
 
             _xo_init_class_cb_insert_cb ()
             {
-                local type=$1 value=$4 index_key=$3
-                local expected sentinel
+                local type=$1 value=$4 index_key=$3 expected sentinel
                 case "$type" in
                     "$X_NODE_KIND_LEAF"|"$X_NODE_KIND_LEAF_NULL")
                         x_insert "${cls}Obj" "$index_key" "$value"
@@ -1046,8 +1045,7 @@ _xo_init_class ()
                 declare -F "$fn" >/dev/null && continue
 
                 # 路径压缩：父类方法若是透传/Mixin，映射表里存的已是最终目标
-                local target_cls=$father
-                local parent_fn="${father}_${m}"
+                local target_cls=$father parent_fn="${father}_${m}"
                 [[ -n "${XO_METHOD_INHERITED[$parent_fn]+_}" ]] &&
                     target_cls=${XO_METHOD_INHERITED[$parent_fn]}
 
@@ -1569,11 +1567,10 @@ xo_obj_fire ()
     _xo_obj_reset_fields "$cls" "$obj" || return 1
 
     # 4. 进市场；超过容量就当场销毁，不囤货
-    local -i n=${XO_RES_COUNT[$cls]:-0}
-    local -i lim=${XO_RES_LIMIT[$cls]:-$XO_RES_LIMIT_DEFAULT}
+    local -i n=${XO_RES_COUNT[$cls]:-0} \
+             lim=${XO_RES_LIMIT[$cls]:-$XO_RES_LIMIT_DEFAULT}
     if (( n < lim )) ; then
-        XO_RES_MARKET["$cls|$n"]=$obj
-        XO_RES_COUNT[$cls]=$(( n + 1 ))
+        XO_RES_MARKET["$cls|$n"]=$obj XO_RES_COUNT[$cls]=$(( n + 1 ))
         unset -v 'XO_OBJ_POOL[$obj]'
     else
         unset -v "$obj" 'XO_OBJ_POOL[$obj]'
@@ -1613,11 +1610,9 @@ xo_obj_hire ()
 # 一次返聘 N 个：省掉调用方 N 次函数调用（环形弹幕用）。REPLY=空格分隔的句柄。
 xo_obj_hire_n ()
 {
-    local -i n=$1
-    local cls=$2
+    local -i n=$1 i
+    local cls=$2 out= h
     shift 2
-    local out='' h
-    local -i i
     for (( i=0 ; i<n ; i++ )) ; do
         xo_obj_hire "$cls" "$@" || { REPLY=$out ; return 1 ; }
         h=$REPLY

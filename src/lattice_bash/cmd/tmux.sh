@@ -306,8 +306,8 @@ lattice_tmux_has_role ()
     local role=$1 pane r
     while read -r pane r ; do
         [[ "$r" == "$role" ]] && return 0
-    done < <(lattice_tmux_quick list-panes -t "$LATTICE_TMUX_SESSION" \
-                -F '#{pane_id} #{@lattice_role}' 2>/dev/null)
+    done <<< "$(lattice_tmux_quick list-panes -t "$LATTICE_TMUX_SESSION" \
+                -F '#{pane_id} #{@lattice_role}' 2>/dev/null)"
     return 1
 }
 
@@ -327,8 +327,8 @@ lattice_tmux_select_executor ()
             LATTICE_TMUX_TARGET=$pane
             return 0
         fi
-    done < <(lattice_tmux_quick list-panes -t "$LATTICE_TMUX_SESSION" \
-                -F '#{pane_id} #{@lattice_role}' 2>/dev/null)
+    done <<< "$(lattice_tmux_quick list-panes -t "$LATTICE_TMUX_SESSION" \
+                -F '#{pane_id} #{@lattice_role}' 2>/dev/null)"
     return 1
 }
 
@@ -346,8 +346,8 @@ lattice_tmux_select_role ()
         [[ "$r" == "$role" ]] || continue
         lattice_tmux_quick select-pane -t "$pane" 2>/dev/null || true
         return 0
-    done < <(lattice_tmux_quick list-panes -t "$LATTICE_TMUX_SESSION" \
-                -F '#{pane_id} #{@lattice_role}' 2>/dev/null)
+    done <<< "$(lattice_tmux_quick list-panes -t "$LATTICE_TMUX_SESSION" \
+                -F '#{pane_id} #{@lattice_role}' 2>/dev/null)"
     return 1
 }
 

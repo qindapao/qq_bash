@@ -60,8 +60,7 @@ xo_save ()
     (($#)) && shift
     local -a hooks=("$@")
     local state=$dir/state.sh manifest=$dir/manifest.txt
-    local tmp=$state.tmp.$$
-    local mtmp=$manifest.tmp.$$
+    local tmp=$state.tmp.$$ mtmp=$manifest.tmp.$$
     local var obj cls key hook
 
     [[ -n "$dir" ]] || {
@@ -304,28 +303,25 @@ _xo_save_collect_objects ()
 
 _xo_load_clear_runtime ()
 {
-    local obj key h v
-    for obj in "${!XO_OBJ_POOL[@]}" ; do
-        unset -v "$obj"
-    done
-    for key in "${!XO_RES_MARKET[@]}" ; do
-        obj=${XO_RES_MARKET[$key]}
-        unset -v "$obj"
-    done
+    # 池里的对象和市场的对象句柄一起清掉；空数组时 unset -v 也是 0。
+    unset -v "${!XO_OBJ_POOL[@]}" "${XO_RES_MARKET[@]}"
 
     # 清理所有 OBJ_*，包括不在当前池里的遗留句柄。
-    while IFS= read -r v ; do
-        [[ "$v" == OBJ_* ]] && unset -v "$v"
-    done < <(compgen -A variable)
+    # 只让 compgen 返回 OBJ_*，不要扫描全部变量。
+    local -a obj_vars=()
+    if ((BASH_GRAMMAR[compgen_v])) ; then
+        compgen -V obj_vars -A variable -X '!OBJ_*'
+    else
+        obj_vars=($(compgen -A variable -X '!OBJ_*'))
+    fi
+    unset -v "${obj_vars[@]}"
 
     XO_OBJ_POOL=() XO_OBJ_METHOD=() XO_OBJ_MIXED=()
     XO_RES_COUNT=() XO_RES_MARKET=() XO_RES_LIMIT=()
     XO_OBJ_SEQ=10
 
     if declare -p XO_DATA_CLASS_POOL >/dev/null 2>&1 ; then
-        for h in "${!XO_DATA_CLASS_POOL[@]}" ; do
-            unset -v "$h"
-        done
+        unset -v "${!XO_DATA_CLASS_POOL[@]}"
         XO_DATA_CLASS_POOL=() XO_DATA_CLASS_IDX=0
     fi
     return 0
