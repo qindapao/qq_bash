@@ -148,6 +148,7 @@ src/bashlib/
   xe.sh        x 扩展：graft、flat、leaf/tree push/pop/shift
   xj.sh        x 的 JSON 层
   xo.sh        xo 对象系统：类、对象池、mixin、生命周期
+  xoe.sh       xo 可选扩展：xo_save / xo_load 快照
 
 src/lattice_bash/
   lattice.sh   启动器：创建 tmux session / TUI / executor
@@ -470,6 +471,7 @@ src/bashlib/             基础库（全部为手写 .sh）
     xe.sh                x 扩展 API（graft、leaf/tree push/pop/shift、flat 转换等）
     xj.sh                x 的 JSON 层（x_to_json / x_from_json / gobolt 限流）
     xo.sh                xo 对象系统（类、实例、Mixin、对象池、资源市场）
+    xoe.sh               xo 可选扩展（xo_save / xo_load 快照）
 
 src/strafe_bash/         游戏本体
     strafe_bash.sh       入口

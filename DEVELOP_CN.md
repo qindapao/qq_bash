@@ -116,6 +116,9 @@ Bullet_move "$obj"
 |   mixins      {OBJMIX} field + XO_OBJ_METHOD routing (boss abilities)      |
 |   market      where fired objects wait; hire reuses them first             |
 |----------------------------------------------------------------------------|
+| OPTIONAL SNAPSHOT  src/bashlib/xoe.sh  (需要时才 source)                    |
+|   xo_save / xo_load: state.sh + manifest.txt + 每对象/hook sidecar          |
+|----------------------------------------------------------------------------|
 | DATA STRUCTURE  src/bashlib/x.sh                                           |
 |   x tree: node ids, .c child table, .s order, <id>.k key, <id> value       |
 |   x_walk / x_dump / XO_CLASS_INHER_TREE (class inheritance)                |
@@ -157,7 +160,147 @@ Bullet_move "$obj"
 - **调用方必须在 fire 之前把句柄从自己的数组里移除**，并且在使用句柄之前先检查 `XO_OBJ_POOL`。
 - **市场为空时，hire 与 born 完全相同**，所以从不 fire 的代码行为与以前一模一样。
 
-### 1.3 单帧逻辑流水线（`_play_game_tick`）
+### 1.3 对象快照（`xo_save` / `xo_load`）
+
+`xo_save` 写入 `state.sh`、`manifest.txt`，以及每个对象/每个 hook 的 sidecar
+目录。`xo_save` / `xo_load` 位于可选的 `xoe.sh` 扩展中；需要快照时 source
+`xoe.sh`，只 source `xo.sh` 不会得到这两个函数。`manifest.txt` 只保留格式
+版本和 hook 顺序；对象清单从恢复后的池/市场推导。它只保存运行时状态；
+类对象和 `*ObjStr` 由 `xo_init` 重建。
+
+#### 用户全局 hook
+
+用于自己的管理器和 SOA 数组：
+
+```bash
+my_world_hook ()
+{
+    local mode=$1 root=$2 dir=$3
+    case "$mode" in
+    save)
+        xo_save_declare "$dir/world.sh" \
+            MY_SOA_X MY_SOA_Y MY_MANAGER
+        printf '%s\n' "$MY_LEVEL" > "$dir/level.txt"
+        ;;
+    load)
+        xo_load_declare "$dir/world.sh"
+        MY_LEVEL=$(<"$dir/level.txt")
+        ;;
+    esac
+}
+
+xo_save ./save my_world_hook
+xo_load ./save my_world_hook
+```
+
+hook 可以在 `$dir` 下写任意多个文件。`save` 不能修改运行时状态；
+`load` 在核心对象状态恢复后执行。
+
+完整快照目录类似这样：
+
+```text
+./save/
+    state.sh                     # 版本行 + declare -g 状态
+    manifest.txt                 # 版本 + 有序 hook 列表
+    objects/
+        OBJ_11/                  # 每个存活/市场对象一个目录
+            hp
+            art.bin
+        OBJ_12/
+            payload.bin
+            index.txt
+    hooks/
+        my_world_hook/           # root/hooks/<hook 名>/
+            world.sh
+            level.txt
+        my_audio_hook/
+            mixer.sh
+            sounds.idx
+```
+
+调用方式：
+
+```bash
+xo_save ./save my_world_hook my_audio_hook
+```
+
+`xo_save` 内部会依次调用每个 hook：
+
+```bash
+# 以下是 xo_save 的内部调用，不是调用方要执行的命令
+my_world_hook save ./save ./save/hooks/my_world_hook
+my_audio_hook save ./save ./save/hooks/my_audio_hook
+```
+
+`root` 是整个快照目录；`dir` 是该 hook 的私有目录。只有真正需要共享的
+文件才写 `root`，每个 hook 自己的文件写 `dir`。
+
+#### 类 hook
+
+只有需要处理外部文件的类才实现；没有 hook 的类直接跳过，
+子类会继承父类的 hook。
+
+```bash
+MyEnemy_save_state ()
+{
+    local obj=$1 dir=$2
+    local -n o=$obj
+    printf '%s\n' "${o[{hp}$X]}" > "$dir/hp"
+    printf '%s\n' "${o[{art}$X]}" > "$dir/art"
+}
+
+MyEnemy_load_state ()
+{
+    local obj=$1 dir=$2
+    local -n o=$obj
+    o[{hp}$X]=$(<"$dir/hp")
+    o[{art}$X]=$(<"$dir/art")
+}
+```
+
+扁平类使用裸字段键（`${o[hp]}`），不要用 `{hp}$X`。不要保存
+`FRAME_BUF`、帧缓冲、终端状态或渲染缓存；这些应该重建，不是恢复。
+
+hook 是普通类方法。如果某个类定义了 hook，并且希望子类继承，必须把方法名
+登记到该类的 `XO_CLASS_METHODS`：
+
+```bash
+XO_CLASS_METHODS[MyEnemy]='save_state load_state ...'
+```
+
+`Base` 已经提供 no-op hook，所以没有外部文件的类什么都不用写。子类没有
+自己实现 hook 时，不要在子类的 `XO_CLASS_METHODS` 里重复登记
+`save_state`/`load_state`。
+
+#### 加载
+
+调用方只执行：
+
+```bash
+# 1. source 类文件
+# 2. xo_init
+# 3. xo_load
+xo_load ./save my_world_hook my_audio_hook
+```
+
+`xo_load` 内部按顺序做：
+
+```bash
+# 以下是 xo_load 的内部调用，不是调用方要执行的命令
+my_world_hook load ./save ./save/hooks/my_world_hook
+my_audio_hook load ./save ./save/hooks/my_audio_hook
+
+# 然后对每个存活/市场对象：
+Save_load_state OBJ_11 ./save/objects/OBJ_11
+```
+
+不要手动调用这些 hook。`xo_load` 已经负责顺序：校验 hook 列表、恢复
+`state.sh`，再调用户 hook，最后调类 hook。
+
+`xo_load` 不是原子操作：它会先清空当前运行时状态；`state.sh` 或 hook
+失败不会自动回滚。应在干净进程/新会话中加载，不要把它当热切换。
+
+### 1.4 单帧逻辑流水线（`_play_game_tick`）
 
 ```text
  0      bonus timers decay (invulnerability, slow, laser, ...)

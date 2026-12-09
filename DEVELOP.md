@@ -128,6 +128,9 @@ stay aligned in any editor, terminal or diff viewer.
 |   mixins      {OBJMIX} field + XO_OBJ_METHOD routing (boss abilities)      |
 |   market      where fired objects wait; hire reuses them first             |
 |----------------------------------------------------------------------------|
+| OPTIONAL SNAPSHOT  src/bashlib/xoe.sh  (source only when needed)           |
+|   xo_save / xo_load: state.sh + manifest.txt + per-object/hook sidecars    |
+|----------------------------------------------------------------------------|
 | DATA STRUCTURE  src/bashlib/x.sh                                           |
 |   x tree: node ids, .c child table, .s order, <id>.k key, <id> value       |
 |   x_walk / x_dump / XO_CLASS_INHER_TREE (class inheritance)                |
@@ -175,7 +178,151 @@ Hard constraints:
 - **With an empty market, hire is identical to born**, so code that never fires
   behaves exactly as before.
 
-### 1.3 Tick pipeline (`_play_game_tick`)
+### 1.3 Object snapshots (`xo_save` / `xo_load`)
+
+`xo_save` writes `state.sh`, `manifest.txt`, and per-object/per-hook sidecar
+directories. `xo_save` / `xo_load` live in the optional `xoe.sh` extension;
+source `xoe.sh`, not `xo.sh` alone, when you need snapshots. `manifest.txt`
+keeps only the format version and hook order; the object list is derived from
+the restored pool/market. It saves runtime state only; class objects and
+`*ObjStr` are rebuilt by `xo_init`.
+
+#### User global hook
+
+Use this for your own managers and SOA arrays:
+
+```bash
+my_world_hook ()
+{
+    local mode=$1 root=$2 dir=$3
+    case "$mode" in
+    save)
+        xo_save_declare "$dir/world.sh" \
+            MY_SOA_X MY_SOA_Y MY_MANAGER
+        printf '%s\n' "$MY_LEVEL" > "$dir/level.txt"
+        ;;
+    load)
+        xo_load_declare "$dir/world.sh"
+        MY_LEVEL=$(<"$dir/level.txt")
+        ;;
+    esac
+}
+
+xo_save ./save my_world_hook
+xo_load ./save my_world_hook
+```
+
+The hook may write any number of files in `$dir`. `save` must not mutate
+runtime state; `load` runs after the core object state is restored.
+
+A more complete snapshot looks like this:
+
+```text
+./save/
+    state.sh                     # version line + declare -g state
+    manifest.txt                 # version + ordered hook list
+    objects/
+        OBJ_11/                  # one directory per live/market object
+            hp
+            art.bin
+        OBJ_12/
+            payload.bin
+            index.txt
+    hooks/
+        my_world_hook/           # root/hooks/<hook name>/
+            world.sh
+            level.txt
+        my_audio_hook/
+            mixer.sh
+            sounds.idx
+```
+
+The invocation is:
+
+```bash
+xo_save ./save my_world_hook my_audio_hook
+```
+
+`xo_save` then calls each hook internally:
+
+```bash
+# internal calls, not commands for the caller
+my_world_hook save ./save ./save/hooks/my_world_hook
+my_audio_hook save ./save ./save/hooks/my_audio_hook
+```
+
+`root` is the whole snapshot; `dir` is that hook's private directory. Use
+`root` only for genuinely shared artifacts, not for per-hook files.
+
+#### Class hook
+
+Only classes with external files need this. A class without a hook is skipped;
+a child class inherits its parent hook.
+
+```bash
+MyEnemy_save_state ()
+{
+    local obj=$1 dir=$2
+    local -n o=$obj
+    printf '%s\n' "${o[{hp}$X]}" > "$dir/hp"
+    printf '%s\n' "${o[{art}$X]}" > "$dir/art"
+}
+
+MyEnemy_load_state ()
+{
+    local obj=$1 dir=$2
+    local -n o=$obj
+    o[{hp}$X]=$(<"$dir/hp")
+    o[{art}$X]=$(<"$dir/art")
+}
+```
+
+For a flat class, use bare field keys (`${o[hp]}`) instead of
+`{hp}$X`. Do not save `FRAME_BUF`, framebuffer state, terminal state, or
+render caches; those are rebuilt, not restored.
+
+Hooks are ordinary class methods. If a class defines them and children should
+inherit them, register the names in that class's method table:
+
+```bash
+XO_CLASS_METHODS[MyEnemy]='save_state load_state ...'
+```
+
+`Base` already supplies no-op hooks, so a class with no external files needs
+nothing. Do not list `save_state`/`load_state` on a child unless the child
+implements its own hook.
+
+#### Loading
+
+The caller only runs:
+
+```bash
+# 1. source the class files
+# 2. xo_init
+# 3. xo_load
+xo_load ./save my_world_hook my_audio_hook
+```
+
+`xo_load` internally does, in order:
+
+```bash
+# not commands for the caller
+my_world_hook load ./save ./save/hooks/my_world_hook
+my_audio_hook load ./save ./save/hooks/my_audio_hook
+
+# then for every live/market object:
+Save_load_state OBJ_11 ./save/objects/OBJ_11
+```
+
+Do not call the hook functions manually. `xo_load` already knows the order,
+validates the hook list, restores `state.sh`, then invokes the user hooks and
+the class hooks.
+
+`xo_load` is not atomic: it clears the current runtime state first. A failed
+source or hook does not roll back. Load in a fresh session/process, not as a
+live hot-swap.
+
+### 1.4 Tick pipeline (`_play_game_tick`)
 
 ```text
  0      bonus timers decay (invulnerability, slow, laser, ...)

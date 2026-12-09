@@ -419,6 +419,11 @@ declare -gi XO_OBJ_SEQ=10
 declare -gA XO_RES_COUNT=() XO_RES_MARKET=() XO_RES_LIMIT=()
 # 回收市场默认容量
 declare -gi XO_RES_LIMIT_DEFAULT=512
+
+# xo_save / xo_load 的快照格式版本与默认目录。
+# 格式版本和库版本分开：库升级不一定要改快照格式。
+readonly XO_SAVE_FORMAT_VERSION='2'
+XO_SAVE_DEFAULT_DIR='./xo_save'
 # XO_RESET_FIELDS: 类声明的裸字段名
 # XO_RESET_DEF["$cls|$key"]: 物理 key 的默认值
 # XO_RESET_DEF["|$cls"]:     物理 key 列表（prepare 时算一次）
@@ -476,7 +481,7 @@ declare -gA XO_CLASS_FLAT_OBJ_VARS
 # 注册类方法
 declare -gA XO_CLASS_METHODS
 declare -gA XO_CLASS_FLAT_OBJ_VARS
-XO_CLASS_METHODS[Base]='print born retire'
+XO_CLASS_METHODS[Base]='print born retire save_state load_state'
 XO_CLASS_FLAT_OBJ_VARS[BaseObj]=1
 
 
@@ -526,6 +531,10 @@ Base_retire ()
     # $1=对象句柄
     :
 }
+
+# 默认快照钩子：没有外部文件的类不需要覆盖。
+Base_save_state () { : ; }
+Base_load_state () { : ; }
 
 # ----------------------------------------------------------------------------
 
@@ -2333,6 +2342,7 @@ xo_get ()
     return 0
 }
 
+#-------------------------------------------------------------------------------
 
 return 0
 
