@@ -358,12 +358,12 @@ test_case12 ()
     joined="${HOOK_LOG[*]}"
     [[ "$joined" == 'init:OBJ_h3:H3 clean:OBJ_h3:H3' ]] || bad=1
 
-    # h) 同一次调用里重复列同一个一次性能力：只触发一次（去重），且不会复活
+    # h) 同一次调用里重复列同一个一次性能力：调用方错误，直接拒绝
     reset_obj OBJ_h4
     HOOK_LOG=()
-    xo_obj_mixin_add OBJ_h4 M_H4 M_H4 || bad=1
+    if xo_obj_mixin_add OBJ_h4 M_H4 M_H4 2>/dev/null ; then bad=1 ; fi
     joined="${HOOK_LOG[*]}"
-    [[ "$joined" == 'init:OBJ_h4:H4' ]] || bad=1
+    [[ -z "$joined" ]] || bad=1
     xo_obj_mixin_list OBJ_h4
     [[ -z "$REPLY" ]] || bad=1
 
@@ -383,6 +383,40 @@ test_case12 ()
 
     if (( bad )) ; then log_test 0 12 ; return 1 ; fi
     log_test 1 12
+}
+
+# 13) 同一次 delete 传重复参数是用户误用，直接报错；fire 会走 cleanup
+test_case13 ()
+{
+    local -i bad=0
+    local joined
+
+    reset_obj OBJ_m13
+    HOOK_LOG=()
+    xo_obj_mixin_add OBJ_m13 M_H1 || bad=1
+    HOOK_LOG=()
+    if xo_obj_mixin_delete OBJ_m13 M_H1 M_H1 2>/dev/null ; then bad=1 ; fi
+    joined="${HOOK_LOG[*]}"
+    [[ -z "$joined" ]] || bad=1
+    xo_obj_mixin_list OBJ_m13
+    [[ "$REPLY" == 'M_H1' ]] || bad=1
+
+    xo_obj_mixin_delete OBJ_m13 M_H1 || bad=1
+    joined="${HOOK_LOG[*]}"
+    [[ "$joined" == 'clean:OBJ_m13:H1' ]] || bad=1
+
+    reset_obj OBJ_f13
+    HOOK_LOG=()
+    xo_obj_mixin_add OBJ_f13 M_H1 || bad=1
+    HOOK_LOG=()
+    xo_obj_fire OBJ_f13 || bad=1
+    joined="${HOOK_LOG[*]}"
+    [[ "$joined" == 'clean:OBJ_f13:H1' ]] || bad=1
+    xo_obj_mixin_list OBJ_f13
+    [[ -z "$REPLY" ]] || bad=1
+
+    if (( bad )) ; then log_test 0 13 ; return 1 ; fi
+    log_test 1 13
 }
 
 eval -- "$(AS_RUN_TEST_CASES)"

@@ -1003,15 +1003,71 @@ so they are never injected as callable methods and two abilities can both
 implement them:
 
 ```bash
-M_BuffMissile__init    () { local -n s=$1 ; s["{ms_cd}$X"]=0 ; }   # after add
-M_BuffMissile__cleanup () { local -n s=$1 ; s["{ms_cd}$X"]=0 ; }   # before delete
+# _init: create state / start the effect when the ability is gained.
+M_Shield__init () {
+    local -n s=$1
+    s["{shield_ttl}$X"]=300
+    s["{shield_on}$X"]=1
+}
+
+# _cleanup: clear state / stop the effect before the ability is removed.
+M_Shield__cleanup () {
+    local -n s=$1
+    s["{shield_ttl}$X"]=0
+    s["{shield_on}$X"]=0
+}
 ```
 
-`_init` runs after the ability is registered, `_cleanup` before it is
-unregistered. Burying an object does not run `_cleanup`: the whole object
-variable is destroyed, so its state goes with it, and a reused handle is born
-fresh from the template. Cleanup exists for removing an ability while the object
-is still alive. Everything an ability does when it is acquired — including
+`_init` runs after the ability is registered. `_cleanup` runs before it is
+unregistered. They are not duplicates: `_init` starts something, `_cleanup`
+stops it. If only `_init` existed, removing the ability would leave its timer
+or world effect running. If only `_cleanup` existed, gaining the ability would
+not initialize anything.
+
+Lifecycle summary:
+
+```text
+add     -> _init
+delete  -> _cleanup
+fire    -> _cleanup, then the body goes to the resource market
+bury    -> no _cleanup; the whole object variable is destroyed
+```
+
+Why both? They cover different moments:
+
+```text
+_init     runs when the ability is gained: start it.
+_cleanup  runs when the ability is lost: stop it immediately.
+```
+
+Re-acquiring later runs `_init` again, but that does **not** fix the period
+between losing the ability and re-acquiring it. During that period, stale
+state is still visible to other code.
+
+Example: if `M_Shield` is removed without `_cleanup`, then:
+
+```text
+{OBJMIX} no longer contains M_Shield
+but {shield_on}$X is still 1
+```
+
+Other code, the HUD, or a snapshot may still read `shield_on` and act as if the
+shield exists. Waiting for the next `_init` is too late.
+
+The same applies to effects outside the object: a global timer, a speed
+change, or an external resource. `_init` starts it; `_cleanup` stops it.
+
+`_cleanup` can be omitted only when all of these are true:
+
+```text
+the ability stores state only in its own object fields
+it has no effect outside the object
+nobody reads those fields while the ability is absent
+```
+
+Burying an object does not run `_cleanup`: the whole object variable is
+destroyed, so its state goes with it, and a reused handle is born fresh from
+the template. Everything an ability does when it is acquired — including
 effects on the world, such as firing the Boss wave or slowing the player —
 belongs in `_init`; there is no separate "on gain" hook.
 
@@ -1023,11 +1079,12 @@ an `_init`.
 
 `xo_obj_mixin_add` applies its arguments in order and is idempotent: an ability
 the object already holds is skipped and its `_init` is not run again, so a
-running timer is not reset. Duplicate names inside a single call are collapsed,
-because adding a one-shot ability twice in the same call must not fire it twice.
-A one-shot ability may remove itself from inside `_init`; the loop re-reads
-`{OBJMIX}` after every argument, so the removed ability is not appended back when
-the next one is added, and the remaining arguments still take effect. To trigger
+running timer is not reset. Duplicate names inside a single call are a caller
+error and are rejected before anything is injected. A one-shot ability may
+remove itself from inside `_init`; the loop re-reads `{OBJMIX}` after every
+argument, so the removed ability is not appended back when the next one is
+added, and the remaining arguments still take effect. The same rule applies to
+`xo_obj_mixin_delete`: repeating a name inside one call is an error. To trigger
 a one-shot ability again, add it in a separate call — by then it is no longer in
 the list, so it does not count as already held.
 

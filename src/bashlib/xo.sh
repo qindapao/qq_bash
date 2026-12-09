@@ -1554,13 +1554,10 @@ xo_obj_fire ()
         return 1
     }
 
-    # 2. 动态能力必须清掉：否则返聘的雇员会带着前任的技能。
-    # 注意和 bury 的区别：bury 会把对象整体 unset，所以只清路由就够；
-    # fire 的肉体留着，{OBJMIX} 字段本身也必须清空，否则名单里还留着旧能力。
+    # 2. 动态能力必须走 delete：fire 后对象仍活着，
+    # _cleanup 必须在本体进入市场前执行，不能只清路由。
     if [[ -n "${XO_OBJ_MIXED[$obj]+_}" ]] ; then
-        _xo_obj_mixin_drop_table "$obj"
-        local -n _mo=$obj
-        _mo["{OBJMIX}$X"]=''
+        xo_obj_mixin_delete "$obj" || return 1
     fi
 
     # 3. 恢复易变字段（此时对象还在池里，字段可读写）
@@ -1927,8 +1924,9 @@ xo_is_a ()
 #-------------------------------------------------------------------------------
 
 # 内部：只删路由表项，不动 {OBJMIX}。
-# 只允许在「该对象还没有任何动态 Mixin（名单为空）」时用，此时两半本来都是空的；
-# 名单非空时调它会造出「名单有、路由没有」的坏状态，外部请用 xo_obj_mixin_delete。
+# xo_obj_bury 在 retire 后调用；对象随后整体 unset，所以不需要清名单。
+# 名单非空时调用会短暂出现「名单有、路由没有」，只允许在对象即将销毁的内部
+# 路径使用。外部活体摘能力请用 xo_obj_mixin_delete（它会先调 _cleanup）。
 _xo_obj_mixin_drop_table ()
 {
     local obj=$1 k
@@ -1958,9 +1956,8 @@ _xo_obj_mixin_drop_table ()
 #   1) 按参数顺序注入，{OBJMIX} 的顺序就是优先级：同名方法先加先赢。
 #   2) 幂等：对象已持有某个 Mixin 时跳过它、**不重复调 _init**
 #      （否则会把正在倒计时的状态重置）。
-#   3) 同一次调用里重复列同一个名字会被去重：add 是集合并集语义。
-#      这条对一次性能力尤其重要——它在 _init 里放完就自卸，若同批重复列出
-#      就会连触发两次（例如连放两条电网）。
+#   3) 同一次调用里重复列同一个名字是调用方错误，直接报错；
+#      不要用重复参数来“再触发一次”，那属于误用。
 #   4) 每个成功注入的 Mixin 在注册完成后立刻调它的 _init（若存在）。
 #      _init 里允许自卸（放完就调 xo_obj_mixin_delete 删自己），所以循环每轮都重读
 #      {OBJMIX}：既不会把已自卸的能力拼回名单（复活），也不会丢掉同批后面要加的能力。
@@ -1969,8 +1966,8 @@ _xo_obj_mixin_drop_table ()
 #
 # 一句话总结：
 #   持续性能力：add 一次与 add 多次**完全等价**（幂等，_init 只跑一次）。
-#   一次性能力：同一次调用内与"add 一次"等价（去重）；只有分开的调用会再触发一次，
-#              这是刻意的（比如下个阶段再放一条电网）。
+#   一次性能力：分开的调用会再触发一次（比如下个阶段再放一条电网）；
+#              同一次调用里重复列同名是错误。
 #
 # 契约：使用方类模板必须声明空字段 '{OBJMIX} => '，否则这里直接拒绝注入。
 xo_obj_mixin_add ()
@@ -1996,22 +1993,24 @@ xo_obj_mixin_add ()
         return 1
     fi
 
+    # 同一次调用里重复传同一个 Mixin 是调用方错误，先拒绝，避免半注入。
+    local mixin methods m
+    local -A seen=()
+    for mixin in "$@" ; do
+        if [[ -n "${seen[$mixin]+_}" ]] ; then
+            die ERR "xo: duplicate mixin '${mixin}' in one add call"
+            return 1
+        fi
+        seen[$mixin]=1
+    done
+
     local -n _om=$obj
     local list=${_om["{OBJMIX}$X"]}
 
     # 对象当前没有任何动态 Mixin：先清掉可能残留的旧路由（具名句柄重用场景）
     [[ -z "$list" ]] && _xo_obj_mixin_drop_table "$obj"
 
-    local mixin methods m
-    local -A seen=()
     for mixin in "$@" ; do
-        # 同一次调用里重复列同一个名字没有意义（add 是集合并集语义）：一次性能
-        # 力被重复
-        # 列出会连放两次（例如两条电网），属于写错。去重后 add A A 等价于 add A；
-        # 想让它再触发一次，请在另一次调用里 add（那时它已经不在名单里了）。
-        [[ -n "${seen[$mixin]+_}" ]] && continue
-        seen[$mixin]=1
-
         # 每轮重新读名单：_init 里允许自卸（一次性能力放完就删自己），列表会变
         list=${_om["{OBJMIX}$X"]}
         # 幂等：已持有 → 跳过（不重复 init，避免把正在倒计时的状态重置）
@@ -2061,6 +2060,7 @@ xo_obj_mixin_add ()
 #-------------------------------------------------------------------------------
 
 # 卸载对象的动态 Mixin；不给参数 = 全部卸载。
+# 同一次调用里重复传同一个名字是调用方错误，直接报错。
 # 每个「确实持有、且要被删掉」的 Mixin 先调 _cleanup（此刻还在册，能正常读写字段），
 # 再摘名单并重解析路由：否则当初被先加先赢跳过的方法不会回来。
 xo_obj_mixin_delete ()
@@ -2075,10 +2075,26 @@ xo_obj_mixin_delete ()
     local -n _om=$obj
     local list=${_om["{OBJMIX}$X"]}
     local -a drop=() keep=()
-    if (( $# )) ; then drop=("$@") ; else drop=($list) ; fi
+    local d
+    if (( $# )) ; then
+        # 同一次调用里重复传同一个 Mixin 是调用方错误，直接拒绝。
+        local -A _seen_drop=()
+        for d in "$@" ; do
+            if [[ -n "${_seen_drop[$d]+_}" ]] ; then
+                die ERR "xo: duplicate mixin '${d}' in one delete call"
+                return 1
+            fi
+            _seen_drop[$d]=1
+        done
+        drop=("$@")
+    else
+        drop=($list)
+    fi
+
+    # 空名单没有能力可摘；路由为空是 add/delete 维持的不变量。
+    [[ -n "$list" ]] || return 0
 
     # 先清理状态（幂等：没持有过的 Mixin 不会触发 cleanup）
-    local d
     for d in "${drop[@]}" ; do
         [[ " $list " == *" $d "* ]] || continue
         # 此刻还在册，钩子能正常读写字段
