@@ -20,6 +20,15 @@ declare -gA _BASHLIB_IMPORTED ; ((_BASHLIB_IMPORTED[binary]++)) && return 0
 #   解码是一次 printf '%b'，通常比 base64 -d 更快。
 #   大二进制请用 base64/xxd/文件流；这里只解决“无法或不想 fork”的小数据。
 #
+# 未来可扩展（尚未实现）：
+#   小数据继续用 \xHH；大数据可走“压缩 + 文本编码”流水线：
+#       raw -> gzip/zstd -> base64/od -> 变量/文件
+#   解码时先还原成二进制，再按魔数选择解压器：
+#       gzip: 1f 8b
+#       zstd: 28 b5 2f fd
+#   魔数只用于识别候选格式，仍要做完整格式校验；
+#   不要把“看起来像 gzip”直接当成可信输入。
+#
 # @in $1=源二进制文件路径（必须是普通文件）
 # @out REPLY=\x00..\xff 格式的纯 ASCII 序列
 # @ret 0=成功 1=文件不存在、不可读或不是普通文件
