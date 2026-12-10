@@ -8,7 +8,7 @@
 #   buff_ok      现在值不值得被拿？返回非 0 就不进候选池
 #                （例：满血时回血没有意义，此时不该占用槽位）
 #   _init        获得时执行一次（初始化状态 + 对世界的效果，由框架自动调用）
-#   _cleanup     失去时收尾（由框架在卸载前调用；bury 不需要，对象整体销毁）
+#   _cleanup     失去时收尾（delete/fire/bury 前由框架调用）
 #   buff_tick    每 tick 执行（周期无敌、发射导弹……）
 # 私有方法名自带一个下划线，所以完整函数名是 M_<能力>__init / M_<能力>__cleanup 这种双下划线。
 # 未实现的钩子直接跳过，不需要在游戏层写任何特例。
@@ -73,8 +73,15 @@ readonly M_BuffWaveStaticTemplate='
 readonly M_BuffSlowStaticTemplate='
     M_BlinkObj ->
         {CLS} => M_BuffSlow
-        {REQUIRES} => FLT=1 OBJ_player -> spd_pct slow
+        {REQUIRES} => FLT=1 debuff_target
     '
+
+# M_BuffSlow 的契约：
+#   - 宿主 Boss：声明 {OBJMIX} 和 debuff_target 字段
+#   - 目标对象：必须提供 slow_add / slow_remove 公共方法
+#   - 实现依赖：BOSS_BUFF_SLOW_PCT / BONUS_SLOW 常量
+# {REQUIRES} 目前只表达宿主字段依赖，且框架只自动校验 FLT；
+# 目标方法和常量在 __init 里做运行时守卫。
 
 # 把 {OBJMIX} 映射成短标签写回 {buff_str}；{OBJMIX} 是唯一事实来源。
 _boss_buff_sync_str () {
@@ -365,15 +372,36 @@ M_BuffWave__cleanup () {
 # 状态在玩家身上；Boss 被 bury 时必须由 cleanup 立即撤回，不能等计时器。
 # ---------------------------------------------------------------------------
 M_BuffSlow__init () {
+    local -n self=$1
+    local _tcls
+    [[ -n "${self[debuff_target]+_}" ]] || {
+        die ERR "M_BuffSlow: host has no debuff_target field"
+        return 1
+    }
+    [[ -n "${BOSS_BUFF_SLOW_PCT+x}" && -n "${BONUS_SLOW+x}" ]] || {
+        die ERR "M_BuffSlow: missing BOSS_BUFF_SLOW_PCT/BONUS_SLOW"
+        return 1
+    }
     [[ -n "${XO_OBJ_POOL[OBJ_player]+_}" ]] || return 0
-    OBJ_player[spd_pct]=$BOSS_BUFF_SLOW_PCT \
-    OBJ_player[slow]=$BONUS_SLOW
+    _tcls=${XO_OBJ_POOL[OBJ_player]}
+    if ! { declare -F "${_tcls}_slow_add" >/dev/null &&
+           declare -F "${_tcls}_slow_remove" >/dev/null ; } ; then
+        die ERR "M_BuffSlow: ${_tcls} has no slow_add/slow_remove"
+        return 1
+    fi
+    self[debuff_target]=OBJ_player
+    xo_call OBJ_player slow_add "$1" "$BOSS_BUFF_SLOW_PCT" "$BONUS_SLOW" || {
+        self[debuff_target]=''
+        return 1
+    }
     return 0
 }
 
 M_BuffSlow__cleanup () {
-    [[ -n "${XO_OBJ_POOL[OBJ_player]+_}" ]] || return 0
-    OBJ_player[spd_pct]=100
-    OBJ_player[slow]=0
+    local -n self=$1
+    local target=${self[debuff_target]:-}
+    self[debuff_target]=''
+    [[ -n "$target" && -n "${XO_OBJ_POOL[$target]+_}" ]] || return 0
+    xo_call "$target" slow_remove "$1"
     return 0
 }

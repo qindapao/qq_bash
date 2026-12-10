@@ -448,9 +448,38 @@ test_case1 ()
         "$(( cd_normal * BOSS_BUFF_SLOW_CD_PCT / 100 ))" "$cd_slow"
 
     # Boss 带减速死亡：bury 必须先 cleanup，把玩家速度立即恢复
+    # 先验证多来源：另一个 Boss 的减速不能被第一个 Boss 的 cleanup 误删
+    xo_obj_born_named OBJ_rb_slow2 Boss >/dev/null 2>&1 || {
+        log_test 0 1 ; return 1
+    }
+    xo_obj_mixin_add OBJ_rb_slow2 M_BuffSlow || { log_test 0 1 ; return 1 ; }
+    check '两个 Boss 减速仍取最强' "$BOSS_BUFF_SLOW_PCT" \
+        "$(field OBJ_player spd_pct)"
+
     xo_obj_bury OBJ_rb7 >/dev/null 2>&1
-    check 'Boss 死亡后玩家不再减速' 100 "$(field OBJ_player spd_pct)"
-    check 'Boss 死亡后减速计时器清零' 0 "$(field OBJ_player slow)"
+    check '第一个 Boss 死亡后仍保留第二个的减速' "$BOSS_BUFF_SLOW_PCT" \
+        "$(field OBJ_player spd_pct)"
+
+    xo_obj_bury OBJ_rb_slow2 >/dev/null 2>&1
+    check '最后一个 Boss 死亡后玩家不再减速' 100 "$(field OBJ_player spd_pct)"
+    check '最后一个 Boss 死亡后减速计时器清零' 0 "$(field OBJ_player slow)"
+
+    # 最强 pct + 最长 ttl；短来源过期后自动回落到剩下的来源
+    xo_call OBJ_player slow_add SRC_A 30 5
+    xo_call OBJ_player slow_add SRC_B 50 10
+    check '多来源取最强 pct' 30 "$(field OBJ_player spd_pct)"
+    check '多来源取最长 ttl' 10 "$(field OBJ_player slow)"
+
+    local -i _st
+    for (( _st=0 ; _st<6 ; _st++ )) ; do
+        xo_call OBJ_player slow_tick
+    done
+    check '短来源过期后回落到较强来源' 50 "$(field OBJ_player spd_pct)"
+    check '短来源过期后取剩余最长 ttl' 4 "$(field OBJ_player slow)"
+
+    xo_call OBJ_player slow_remove SRC_B
+    check '移除最后一个来源后恢复' 100 "$(field OBJ_player spd_pct)"
+    check '移除最后一个来源后 ttl 归零' 0 "$(field OBJ_player slow)"
 
     local -n _pl=OBJ_player
     _pl[slow]=0

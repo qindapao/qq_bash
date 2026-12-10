@@ -1067,9 +1067,11 @@ nobody reads those fields while the ability is absent
 
 Burying an object still runs `_cleanup`: the object's own fields disappear with
 the variable, but an ability may have changed another object or world state.
-For example, the Boss slow buff writes `spd_pct` and `slow` into `OBJ_player`;
-if the Boss is buried while that buff is active, `_cleanup` must restore the
-player immediately. Only after cleanup is the object variable unset.
+For example, the Boss slow buff stores a `debuff_target` handle and calls
+`Plane_slow_add` / `Plane_slow_remove`; `Plane` owns the slow-source table and
+recomputes the effective speed. If the Boss is buried while that buff is
+active, `_cleanup` removes only that source. Only after cleanup is the object
+variable unset.
 
 Everything an ability does when it is acquired — including effects on the
 world, such as firing the Boss wave or slowing the player — belongs in `_init`;

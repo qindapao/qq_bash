@@ -892,7 +892,7 @@ _cleanup 失去能力时：立即停止
 能力不在时，没人会读这些字段
 ```
 
-`bury` 也会调 `_cleanup`：对象自己的字段会随变量消失，但能力可能改过别的对象或世界状态。例如 Boss 的减速 buff 会写 `OBJ_player` 的 `spd_pct` 和 `slow`；Boss 带着减速被 bury 时，`_cleanup` 必须立即恢复玩家。cleanup 结束后才 unset 对象变量。
+`bury` 也会调 `_cleanup`：对象自己的字段会随变量消失，但能力可能改过别的对象或世界状态。例如 Boss 的减速 buff 保存 `debuff_target` 句柄，并调用 `Plane_slow_add` / `Plane_slow_remove`；减速来源表由 `Plane` 自己拥有，有效速度由 Plane 重算。Boss 带着减速被 bury 时，`_cleanup` 只移除自己的来源。cleanup 结束后才 unset 对象变量。
 
 能力被获得时做的一切——包括对世界的影响，比如触发 Boss 波或减速玩家——都属于 `_init`；不存在单独的"获得时"钩子。
 

@@ -2,6 +2,7 @@
 declare -gA _STRAFE_LOADED
 (( _STRAFE_LOADED[plane]++ )) && return 0
 . "$STRAFE_LIB_HOME/xo.sh"
+. "$STRAFE_LIB_HOME/data.sh"
 . "$STRAFE_PROJ_DIR/config/const.sh"
 . "$STRAFE_PROJ_DIR/config/art.sh"
 . "$STRAFE_PROJ_DIR/config/globals.sh"
@@ -17,6 +18,7 @@ declare -gA _STRAFE_LOADED
 declare -gA XO_CLASS_FLAT_OBJ_VARS XO_CLASS_METHODS
 XO_CLASS_FLAT_OBJ_VARS[PlaneObj]=1
 XO_CLASS_METHODS[Plane]='born use_skill retire move fire'
+XO_CLASS_METHODS[Plane]+=' slow_add slow_remove slow_tick'
 
 
 declare -gA PlaneObj=(
@@ -94,11 +96,46 @@ declare -gA PlaneObj=(
     [prev_shield]='0'
     # 对象级动态能力列表（当前玩家侧未使用，预留给掉落式能力）
     [{OBJMIX}$X]=''
-    # 弹速百分比：被 Boss 减速时为 50，到期恢复 100
+    # 弹速百分比：所有减速来源里最强的一个；100=正常
     [spd_pct]='100'
-    # 减速剩余 tick（归零时把 spd_pct 恢复成 100）
+    # 减速剩余 tick：所有来源里最长的剩余时间
     [slow]='0'
+    # 减速来源表：owned ASSOC dataclass，key=来源 Boss 句柄，value="pct ttl"
+    [slow_sources]=''
 )
+
+# 根据来源表重算有效减速：强度取最小 pct，持续时间取最大 ttl。
+_plane_slow_recompute () {
+    local -n _psr_self=$1
+    local _psr_h=${_psr_self[slow_sources]}
+    local -i _psr_pct=100 _psr_ttl=0 _psr_p _psr_t
+    local _psr_k
+
+    if [[ -n "$_psr_h" ]] && xo_data_is_live "$_psr_h" ; then
+        local -n _psr_src=$_psr_h
+        for _psr_k in "${!_psr_src[@]}" ; do
+            read -r _psr_p _psr_t <<< "${_psr_src[$_psr_k]}"
+            (( _psr_p < _psr_pct )) && _psr_pct=$_psr_p
+            (( _psr_t > _psr_ttl )) && _psr_ttl=$_psr_t
+        done
+    fi
+
+    _psr_self[spd_pct]=$_psr_pct
+    _psr_self[slow]=$_psr_ttl
+}
+
+# 确保 Plane 持有自己的来源表；只在 born/异常恢复路径调用。
+_plane_slow_ensure () {
+    local -n _pse_self=$1
+    local _pse_h=${_pse_self[slow_sources]}
+    if [[ -n "$_pse_h" ]] && xo_data_is_live "$_pse_h" ; then
+        return 0
+    fi
+    xo_data_born_assoc || return 1
+    _pse_self[slow_sources]=$REPLY
+    return 0
+}
+
 Plane_born () {
     local -n self=$1
     local _base _shield
@@ -119,7 +156,69 @@ Plane_born () {
     self[prev_art]=$_base \
     self[prev_al]=${self[base_al]:-1} \
     self[prev_shield]=0 \
-    self[hp]=${self[maxhp]:-20}
+    self[hp]=${self[maxhp]:-20} \
+    self[spd_pct]=100 \
+    self[slow]=0
+    _plane_slow_ensure "$1" || return 1
+}
+
+# 添加/刷新一个减速来源；pct 越小越强，ttl 取最长。
+Plane_slow_add () {
+    local -n self=$1
+    local source=$2
+    local -i pct=$3 ttl=$4
+    local _old_pct=100 _old_ttl=0
+
+    [[ -n "$source" ]] || return 0
+    (( pct < 1 )) && pct=1
+    (( pct > 100 )) && pct=100
+    (( ttl < 0 )) && ttl=0
+    _plane_slow_ensure "$1" || return 1
+
+    local -n src=${self[slow_sources]}
+    if [[ -n "${src[$source]+_}" ]] ; then
+        read -r _old_pct _old_ttl <<< "${src[$source]}"
+    fi
+    (( pct < _old_pct )) && _old_pct=$pct
+    (( ttl > _old_ttl )) && _old_ttl=$ttl
+    src[$source]="$_old_pct $_old_ttl"
+    _plane_slow_recompute "$1"
+    return 0
+}
+
+# 移除一个来源；其他 Boss 的减速仍然保留。
+Plane_slow_remove () {
+    local -n self=$1
+    local source=$2
+    local h=${self[slow_sources]}
+
+    [[ -n "$source" && -n "$h" ]] || return 0
+    xo_data_is_live "$h" || return 0
+    local -n src=$h
+    [[ -n "${src[$source]+_}" ]] && unset -v 'src[$source]'
+    _plane_slow_recompute "$1"
+    return 0
+}
+
+# 每 tick 递减每个来源的 ttl；过期来源删除后重算。
+Plane_slow_tick () {
+    local -n self=$1
+    local h=${self[slow_sources]}
+    local _k _p _t
+
+    [[ -n "$h" ]] && xo_data_is_live "$h" || return 0
+    local -n src=$h
+    for _k in "${!src[@]}" ; do
+        read -r _p _t <<< "${src[$_k]}"
+        ((_t--))
+        if (( _t <= 0 )) ; then
+            unset -v 'src[$_k]'
+        else
+            src[$_k]="$_p $_t"
+        fi
+    done
+    _plane_slow_recompute "$1"
+    return 0
 }
 Plane_use_skill () {
     # 预留接口：具体机型以后覆盖这个方法。
@@ -128,7 +227,11 @@ Plane_use_skill () {
 Plane_retire () {
     Entity_retire "$1"
     local -n self=$1
-    local i wpn
+    local i wpn _ss=${self[slow_sources]}
+    if [[ -n "$_ss" ]] && xo_data_is_live "$_ss" ; then
+        xo_data_bury "$_ss"
+    fi
+    self[slow_sources]=''
     for i in 1 2 3 4 5 ; do
         wpn=${self["w$i"]}
         [[ -n "$wpn" && -n "${XO_OBJ_POOL[$wpn]+_}" ]] && xo_obj_bury "$wpn"

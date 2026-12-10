@@ -58,6 +58,8 @@ declare -gA BossBaseObj=(
     [inv_cd]='0'
     # 对象级动态能力：空格分隔的 Mixin 名列表（顺序即优先级），由 xo_obj_mixin_* 维护
     [{OBJMIX}$X]=''
+    # 当前减速能力的目标对象句柄；cleanup 用它撤销自己的来源
+    [debuff_target]=''
     # 上一次发放增益时看到的阶段；-1 表示还没发过，所以出生那次也算一次发放
     [buff_phase]='-1'
     # HP 行尾显示的增益短标签（由 {OBJMIX} 映射而来，只在变化时重算）

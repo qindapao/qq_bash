@@ -430,14 +430,14 @@ _play_game_tick () {
     # ---- 0. 奖励计时器递减（每 tick 减 1）----
     local -i _score_pct=${OBJ_player[score_pct]:-100}
     local _tk _tv
-    for _tk in t2 t3 t4 t5 mt lt st slow ; do
+    for _tk in t2 t3 t4 t5 mt lt st ; do
         _tv=${OBJ_player[$_tk]:-0}
         (( _tv > 0 )) && OBJ_player[$_tk]=$(( _tv - 1 ))
     done
     (( ${OBJ_player[lt]:-0} == 0 )) && OBJ_player[lanes]=0
-    # 减速到期：恢复我方子弹速度（增益由 Boss 的 M_BuffSlow 施加）
-    if (( ${OBJ_player[slow]:-0} == 0 && ${OBJ_player[spd_pct]:-100} != 100 )) ; then
-        OBJ_player[spd_pct]=100
+    # 减速按来源各自倒计时；Plane 重算“最强 pct + 最长 ttl”
+    if [[ -n "${XO_OBJ_POOL[OBJ_player]+_}" ]] ; then
+        xo_call OBJ_player slow_tick
     fi
     if (( ${OBJ_player[shield]:-0} && ${OBJ_player[st]:-0} == 0 )) ; then
         _plane_set_shield "OBJ_player" 0
