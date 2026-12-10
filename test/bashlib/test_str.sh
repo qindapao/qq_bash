@@ -48,9 +48,13 @@ test_case2 ()
     local sep2="904"
     local sep3='yy'
     local str3='xxyy'
+    local str4='m1m2mmm'
+    local sep4='m'
+    local str5=$'\034\035\036\037m1m2mmm'
+    local sep5='m'
     
     local -a arr1=() arr2=() arr3=() arr4=()
-    local -a arr5=() arr6=() arr7=() arr8=()
+    local -a arr5=() arr6=() arr7=() arr8=() arr9=() arr10=()
 
     str_split arr1 "$str1" "$sep1"
     str_split arr2 "$str1" "$sep2"
@@ -60,6 +64,8 @@ test_case2 ()
     str_split arr6 "$str3" "$sep1"
     str_split arr7 "$str3" "$sep2"
     str_split arr8 "$str3" "$sep3"
+    str_split arr9 "$str4" "$sep4"
+    str_split arr10 "$str5" "$sep5"
 
     # declare -p arr1 arr2 arr3 arr4 arr5 arr6 arr7 arr8
     
@@ -71,6 +77,10 @@ test_case2 ()
     local -a arr6_s=([0]="x" [1]="x" [2]="y" [3]="y")
     local -a arr7_s=([0]="xxyy")
     local -a arr8_s=([0]="xx")
+    local -a arr9_s=([0]="" [1]="1" [2]="2" [3]="" [4]="")
+    local -a arr10_s=(
+        [0]=$'\034\035\036\037' [1]="1" [2]="2" [3]="" [4]=""
+    )
 
     if  assert_array a arr1 arr1_s &&
         assert_array a arr2 arr2_s &&
@@ -79,7 +89,9 @@ test_case2 ()
         assert_array a arr5 arr5_s &&
         assert_array a arr6 arr6_s &&
         assert_array a arr7 arr7_s &&
-        assert_array a arr8 arr8_s ; then
+        assert_array a arr8 arr8_s &&
+        assert_array a arr9 arr9_s &&
+        assert_array a arr10 arr10_s ; then
         log_test 1 4
     else
         log_test 0 4 ; return 1

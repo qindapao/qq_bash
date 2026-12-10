@@ -129,6 +129,8 @@ str_is_decimal_int ()
 #-------------------------------------------------------------------------------
 
 # str_split out_arr str sep
+# 非空 sep 按 Bash read -a 语义拆：保留开头/中间空字段，省略末尾分隔符产生的
+# 最后一个空字段。例如 "xxyy" 按 "yy" 拆是 ["xx"]，不是 ["xx", ""]。
 str_split ()
 {
     local -n ret_arr=$1 ; ret_arr=()
