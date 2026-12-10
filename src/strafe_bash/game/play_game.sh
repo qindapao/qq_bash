@@ -595,7 +595,7 @@ _play_game_tick () {
         _eb_step_straight "$_bslot"
         (( EB_ALIVE[_bslot] )) && _bkeep+=("$_bslot")
     done
-    _bq=("${_bkeep[@]}")
+    eb_compact_bucket "$_bk" _bkeep
 
     # ---- 矢量/追踪弹（type 1/2）：数量少，仍按各自的 EB_CD 逐发推进 ----
     local -a _vkeep=()

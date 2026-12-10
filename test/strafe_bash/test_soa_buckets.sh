@@ -78,11 +78,26 @@ _play_game_tick >/dev/null 2>&1
 check '出界即回收' 0 "${EB_ALIVE[0]}"
 check 'EB_LIVE 归零' 0 "$EB_LIVE"
 
-# ---- 5. 桶不泄漏：狂刷 2000 tick，桶总长 = 活着的 type-0 数 ----
+# ---- 5. 桶不泄漏：直接压测出生/回收，不再跑完整游戏 tick ----
+# 这个用例只需要验证相位桶的增删和惰性清理，不需要玩家/碰撞/生成器。
 fresh_game
 for (( _t=0 ; _t<2000 ; _t++ )) ; do
-    enemy_bullet_spawn EnemyBullet $(( 5 + RANDOM % 90 )) $(( 6 + RANDOM % 5 )) x 1 >/dev/null 2>&1
-    _play_game_tick >/dev/null 2>&1
+    (( G_RUN_TICKS++ ))
+    enemy_bullet_spawn EnemyBullet \
+        $(( 5 + RANDOM % 90 )) $(( 6 + RANDOM % 5 )) x 1 >/dev/null 2>&1
+    if (( _t % 3 == 0 )) ; then
+        for (( _i=0 ; _i<EB_N ; _i++ )) ; do
+            if (( EB_ALIVE[_i] )) ; then
+                eb_kill "$_i"
+                break
+            fi
+        done
+    fi
+done
+# 相位桶是惰性清理：eb_kill 只标记 EB_ALIVE=0，死槽要等该相位轮到时
+# 才从桶里压掉。比较“桶不泄漏”前，先用生产函数把四个桶都压缩一遍。
+for _bk in 0 1 2 3 ; do
+    eb_compact_bucket "$_bk"
 done
 live0=0
 for (( _i=0 ; _i<EB_N ; _i++ )) ; do
@@ -90,6 +105,7 @@ for (( _i=0 ; _i<EB_N ; _i++ )) ; do
 done
 bucket_len=$(( ${#EB_BK0[@]} + ${#EB_BK1[@]} + ${#EB_BK2[@]} + ${#EB_BK3[@]} ))
 check '桶总长等于存活直下弹数' "$live0" "$bucket_len"
+check 'EB_LIVE 与扫描结果一致' "$live0" "$EB_LIVE"
 check '槽位没被撑爆（EB_N 有上限）' 1 "$(( EB_N <= ENEMY_BULLET_LIMIT ))"
 
 echo

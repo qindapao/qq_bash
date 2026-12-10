@@ -222,8 +222,7 @@ xo_load ()
 
     local i attrs decl
     for i in "${!objects[@]}" ; do
-        obj=${objects[i]}
-        attrs=${!obj@a}
+        obj=${objects[i]} attrs=${!obj@a}
         if [[ "$attrs" != *A* ]] ; then
             # 4.4 的 @a 边界：异常路径才做完整声明兜底。
             decl=$(declare -p "$obj" 2>/dev/null) || {
@@ -267,8 +266,7 @@ _xo_save_declare_var ()
     else
         decl=$(declare -p "$var" 2>/dev/null) || return 0
     fi
-    attrs=${decl#declare }
-    attrs=${attrs%% *}
+    attrs=${decl#declare } attrs=${attrs%% *}
     [[ "$attrs" == *r* ]] && return 0
     printf '%s\n' "${decl/#declare /declare -g }" >> "$file"
 }
@@ -290,9 +288,9 @@ _xo_save_collect_objects ()
     for key in "${!XO_RES_MARKET[@]}" ; do
         obj=${XO_RES_MARKET[$key]}
         [[ -n "${_xsco_seen[$obj]+_}" ]] && continue
-        cls=${key%%|*}
-        _xsco_seen[$obj]=1
-        _xsco_objects+=("$obj")
+        cls=${key%%|*} \
+        _xsco_seen[$obj]=1 \
+        _xsco_objects+=("$obj") \
         _xsco_classes+=("$cls")
     done
 
@@ -316,11 +314,12 @@ _xo_load_clear_runtime ()
     fi
     unset -v "${obj_vars[@]}"
 
-    XO_OBJ_POOL=() XO_OBJ_METHOD=() XO_OBJ_MIXED=()
-    XO_RES_COUNT=() XO_RES_MARKET=() XO_RES_LIMIT=()
+    XO_OBJ_POOL=() XO_OBJ_METHOD=() XO_OBJ_MIXED=()  \
+    XO_RES_COUNT=() XO_RES_MARKET=() XO_RES_LIMIT=() \
     XO_OBJ_SEQ=10
 
-    if declare -p XO_DATA_CLASS_POOL >/dev/null 2>&1 ; then
+    if ((${#XO_DATA_CLASS_POOL[@]})) ||
+        declare -p XO_DATA_CLASS_POOL >/dev/null 2>&1 ; then
         unset -v "${!XO_DATA_CLASS_POOL[@]}"
         XO_DATA_CLASS_POOL=() XO_DATA_CLASS_IDX=0
     fi

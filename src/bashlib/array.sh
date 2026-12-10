@@ -11,7 +11,7 @@ readonly ARRAY_SORT_EXTERNAL_THRESHOLD=128
 # 纯 Bash 插入排序，按 C locale 字节序升序；小数组用，避免 fork。
 _array_sort_insertion ()
 {
-    local LC_COLLATE=C
+    local LC_ALL=C
     local -n _asi_src=$1
     local -a out=()
     local tok pos

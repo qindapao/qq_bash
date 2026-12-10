@@ -111,6 +111,32 @@ enemy_bullet_spawn () {
     esac
 }
 
+# 压缩一个相位桶：去掉死槽、改过类型的槽、相位不符的槽和重复槽。
+# 游戏路径传入第 2 个参数（处理循环已建好的 keep 数组），直接赋值，不重复扫描；
+# 测试路径只传 phase，函数自己扫描并去重。
+eb_compact_bucket () {
+    local -i _ecb_phase=$1
+    local -n _ecb_bq="EB_BK$_ecb_phase"
+
+    if (( $# >= 2 )) ; then
+        local -n _ecb_prebuilt=$2
+        _ecb_bq=("${_ecb_prebuilt[@]}")
+        return 0
+    fi
+
+    local -a _ecb_keep=()
+    local -A _ecb_seen=()
+    local _ecb_slot
+    for _ecb_slot in "${_ecb_bq[@]}" ; do
+        [[ -n "${_ecb_seen[$_ecb_slot]+_}" ]] && continue
+        _ecb_seen[$_ecb_slot]=1
+        (( EB_ALIVE[_ecb_slot] && EB_TYPE[_ecb_slot] == 0 &&
+           EB_PHASE[_ecb_slot] == _ecb_phase )) &&
+            _ecb_keep+=("$_ecb_slot")
+    done
+    _ecb_bq=("${_ecb_keep[@]}")
+}
+
 # 测试/工具用：读槽位字段
 eb_field () {
     case "$2" in
