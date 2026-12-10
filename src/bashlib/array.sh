@@ -5,6 +5,63 @@ declare -gA _BASHLIB_IMPORTED
 
 #-------------------------------------------------------------------------------
 
+# 大数组改用 GNU sort -z 的门槛；低于它用纯 Bash 插入排序。
+readonly ARRAY_SORT_EXTERNAL_THRESHOLD=128
+
+# 纯 Bash 插入排序，按 C locale 字节序升序；小数组用，避免 fork。
+_array_sort_insertion ()
+{
+    local LC_COLLATE=C
+    local -n _asi_src=$1
+    local -a out=()
+    local tok pos
+
+    for tok in "${_asi_src[@]}" ; do
+        pos=${#out[@]}
+        while (( pos > 0 )) && [[ "$tok" < "${out[pos-1]}" ]] ; do
+            out[pos]=${out[pos-1]}
+            ((pos--))
+        done
+        out[pos]=$tok
+    done
+    _asi_src=("${out[@]}")
+}
+
+# 原地排序索引数组（升序，C locale）。
+# NUL 分隔 + 临时文件：key 可能含真实换行；不依赖进程替换。
+# mktemp/printf/sort/mapfile 任一失败，或记录数不完整，回退插入排序。
+# @in  $1=数组名
+# @ret 0
+array_sort ()
+{
+    local -n _as_src=$1
+    local n=${#_as_src[@]}
+    (( n > 1 )) || return 0
+
+    if (( n >= ARRAY_SORT_EXTERNAL_THRESHOLD )) ; then
+        local tmp
+        tmp=$(mktemp "${TMPDIR:-/tmp}/array_sort.XXXXXX") || {
+            _array_sort_insertion "$1"
+            return 0
+        }
+        if printf '%s\0' "${_as_src[@]}" > "$tmp" &&
+           LC_ALL=C sort -z -o "$tmp" "$tmp" 2>/dev/null ; then
+            local -a out=()
+            mapfile -t -d '' out < "$tmp"
+            if ((${#out[@]} == n)) ; then
+                _as_src=("${out[@]}")
+                rm -f -- "$tmp"
+                return 0
+            fi
+        fi
+        rm -f -- "$tmp"
+    fi
+
+    _array_sort_insertion "$1"
+}
+
+#-------------------------------------------------------------------------------
+
 # a_ as a reserved prefix
 # Q string wrapping is no longer used
 array_sorted_insert ()

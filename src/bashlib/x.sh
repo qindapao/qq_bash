@@ -128,10 +128,6 @@ readonly X_RET_ENUM_TREE_IS_NOT_SAME=53
 readonly X_TYPE_OBJ=1
 readonly X_TYPE_ARR=2
 
-# x_dump bit3：对象键数达到此阈值时改用 GNU sort -z；
-# 低于阈值用纯 Bash 插入排序。反序 100 键时两者接近，200 键外部排序明显更快。
-readonly X_DUMP_SORT_EXTERNAL_THRESHOLD=128
-
 # Node type (walk-specific)
 readonly X_NODE_KIND_OBJ=1
 readonly X_NODE_KIND_ARR=2
@@ -1651,8 +1647,8 @@ x_delete ()
 
 # 打印整棵树（调试用）。
 # 默认按 .s 的插入顺序输出对象子节点；bit3 开启时对对象键排序。
-# 数组顺序始终有语义，保持原顺序。bit3 排序在对象键数量 >= 128 时使用
-# GNU sort -z + 临时文件（不依赖进程替换；要求 sort 支持 -z；失败则回退插入排序）。
+# 数组顺序始终有语义，保持原顺序。bit3 排序复用 array_sort
+# （小数组纯 Bash，大数组 GNU sort -z + 临时文件，失败回退插入排序）。
 # @in  $1=树名  $2=起始物理全 key（空=根）  $3=缩进宽度（默认 4）
 #      $4=打印掩码（bit0=ID，bit1=值，bit2=数组索引，bit3=对象键排序，
 #         默认 0b0111；bit3 默认关闭）
@@ -2486,73 +2482,6 @@ _x_token_to_node_id_fast ()
 
 #-------------------------------------------------------------------------------
 
-# 纯 Bash 插入排序：小数组用，避免 fork。
-# 自己设置 LC_COLLATE=C，保证按字节序比较，不依赖调用方的 locale。
-_x_dump_sort_keys_insertion ()
-{
-    local LC_COLLATE=C
-    local -n _xdski_src=$1
-    local -a out=()
-    local tok pos
-    for tok in "${_xdski_src[@]}"; do
-        pos=${#out[@]}
-        while ((pos > 0)) && [[ "$tok" < "${out[pos-1]}" ]]; do
-            out[pos]=${out[pos-1]}
-            ((pos--))
-        done
-        out[pos]=$tok
-    done
-    _xdski_src=("${out[@]}")
-}
-
-# 大数组用 GNU sort -z + 临时文件。
-#
-# 为什么不用进程替换 <(...)：
-#   某些精简系统没有 /dev/fd，进程替换不可用；临时文件不依赖它。
-#
-# 为什么用 NUL 分隔：
-#   对象 key 的物理 token 里可能含真实换行；按行 sort 会把它拆成两条记录。
-#   NUL 不会出现在 token 里，所以是安全记录边界。
-#
-# 为什么 Bash 变量不能存 NUL、这里却能用：
-#   printf '%s\0' 把 NUL 写到文件/管道，不写进 Bash 变量；
-#   sort -z 把 NUL 当记录分隔符；
-#   mapfile -d '' 按 NUL 切分，-t 去掉分隔符后再存元素。
-#   元素本身仍然不含 NUL，NUL 只存在于流/文件边界。
-#
-# sort -z -o "$tmp" "$tmp"：-o 是输出文件，后一个 $tmp 是输入文件；
-# GNU sort 支持输入输出同名，会先读后写。
-#
-# 失败路径：mktemp/printf/sort/mapfile 任一失败，或记录数不完整，
-# 删除临时文件并回退纯 Bash 插入排序，绝不丢 key。
-_x_dump_sort_keys ()
-{
-    local -n _xdsk_src=$1
-    local n=${#_xdsk_src[@]}
-    if ((n >= X_DUMP_SORT_EXTERNAL_THRESHOLD)); then
-        local tmp
-        tmp=$(mktemp "${TMPDIR:-/tmp}/x_dump_sort.XXXXXX") || {
-            _x_dump_sort_keys_insertion "$1"
-            return 0
-        }
-        if printf '%s\0' "${_xdsk_src[@]}" > "$tmp" &&
-           LC_ALL=C sort -z -o "$tmp" "$tmp" 2>/dev/null; then
-            local -a out=()
-            # -d ''：分隔符是 NUL；-t：去掉 NUL，不把分隔符存进元素。
-            mapfile -t -d '' out < "$tmp"
-            if ((${#out[@]} == n)); then
-                _xdsk_src=("${out[@]}")
-                rm -f -- "$tmp"
-                return 0
-            fi
-        fi
-        rm -f -- "$tmp"
-    fi
-    _x_dump_sort_keys_insertion "$1"
-}
-
-#-------------------------------------------------------------------------------
-
 # 递归打印内部引擎，由 x_dump 调用，不建议直接使用。
 _x_dump ()
 {
@@ -2569,7 +2498,7 @@ _x_dump ()
     local -i tr_index=0
 
     if ((tr_sort_keys)) && [[ "${tr_children[0]}" == '{'* ]]; then
-        _x_dump_sort_keys tr_children
+        array_sort tr_children
     fi
 
     local tr_token tr_mark='=>'

@@ -500,13 +500,26 @@ declare -gA BaseObj=(
 
 #-------------------------------------------------------------------------------
 
-# 暂时不关注顺序，如果以后对顺序有要求可以对键排序
+# 扁平对象的调试打印。
+# 参数与 BaseX_print 一致：print <obj> [indent] [mask]
+# 只使用 bit1（值）和 bit3（key 排序）；bit0/bit2 对扁平对象无意义，忽略。
+# 默认 0b1010：打印值，并按 key 排序。
 Base_print () {
     local -n self=$1
-    local key
+    local indent=${2:-4}
+    local -i mask=${3:-$((2#1010))}
+    local pad key
+    local -a keys=("${!self[@]}")
+
+    printf -v pad '%*s' "$indent" ''
     printf "%s ->\n" "$1"
-    for key in "${!self[@]}" ; do
-        printf "    %s => %s\n" "${key@Q}" "${self[$key]@Q}"
+    (( mask & 8 )) && array_sort keys
+    for key in "${keys[@]}" ; do
+        if (( mask & 2 )) ; then
+            printf "%s%s => %s\n" "$pad" "${key@Q}" "${self[$key]@Q}"
+        else
+            printf "%s%s\n" "$pad" "${key@Q}"
+        fi
     done
 }
 
@@ -558,7 +571,15 @@ readonly BaseXStaticTemplate='
 
 #-------------------------------------------------------------------------------
 
-BaseX_print () { x_dump "$1" '' 4 2 ; }
+# 树对象的调试打印。
+# 参数与 Base_print 一致：print <obj> [indent] [mask]
+# bit0/1/2/3 全部有效，直接透传给 x_dump。
+# 默认 0b1010：打印值，并按对象 key 排序。
+BaseX_print () {
+    local indent=${2:-4}
+    local -i mask=${3:-$((2#1010))}
+    x_dump "$1" '' "$indent" "$mask"
+}
 
 #-------------------------------------------------------------------------------
 
