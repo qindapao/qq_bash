@@ -825,8 +825,15 @@ lattice_read_paste ()
 
 lattice_read_key ()
 {
-    local key seq ch
-    IFS= read -rsn1 -t 1 key || return 1
+    local key seq ch rc
+    IFS= read -rsn1 -t 1 key
+    rc=$?
+    if (( rc != 0 )) ; then
+        # read -t timeout is >128; EOF is 1. EOF means the terminal is gone or
+        # stdin was closed, so exit instead of spinning on an infinite EOF.
+        (( rc <= 128 )) && LATTICE_QUIT=1
+        return 1
+    fi
 
     # This terminal reports both Enter and Ctrl-J as LF/empty. Enter must win:
     # normalize both to CR so command execution always works. Search movement
@@ -859,6 +866,7 @@ lattice_event_loop ()
             lattice_render
         elif (( LATTICE_NEED_RENDER )) ; then
             LATTICE_NEED_RENDER=0
+            lattice_term_size
             lattice_render
         fi
     done

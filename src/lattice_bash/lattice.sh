@@ -77,8 +77,11 @@ lattice_app_main ()
     [[ -n "${TMUX:-}" ]] && lattice_tmux_mouse_on
     [[ -n "${TMUX:-}" ]] && lattice_status_left_start
     trap lattice_cleanup EXIT
-    trap lattice_signal_exit INT TERM HUP
-    trap 'LATTICE_NEED_RENDER=1; lattice_term_size' WINCH
+    # Only set flags in signal traps. Calling stty/tmux/cleanup from inside a
+    # trap can re-enter Bash's signal handling (Bash 5.3 has a frame-unwind
+    # bug there) and spin the TUI at 100% CPU. The event loop does the work.
+    trap 'LATTICE_QUIT=1' INT TERM HUP
+    trap 'LATTICE_NEED_RENDER=1' WINCH
 
     lattice_registry_load || exit 1
     lattice_history_init || exit 1
