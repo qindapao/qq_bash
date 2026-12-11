@@ -734,6 +734,63 @@ strafe_bash
         * 加载存档和保存存档，图签存档。
     * 思想盘符
         * 后期成熟稳定后再写博客总结。
+    * bash5.4发布后要做的事情
+        * 等bash5.4发布的时候，让AI对比5.4和5.3比是否有O(1)退化成O(N)/O(N)平方的
+          地方，或者O(N)退化成O(N)平方的地方。对源码对比分析。
+    * bash 5.4以后可以使用关联数组来直接存选项参数和值
+        fun ()
+        {
+            local -A args=("$@")
+            local a=${args[-a]} b=${args[-b]}
+            declare -p a b
+        }
+        fun -a "xx 1" -b "yy 2"
+        这种方式更快还是getopts更快啊？当前的版本是不行的，kvpair_split的规则不同。
+        当前可以这么写：
+        fun ()
+        {
+            local -A "args=(${*@Q})"
+            local a=${args[-a]} b=${args[-b]}
+            declare -p a b
+        }
+        fun -a "xx 1" -b "yy 2"
+        多了Q字符串处理和反序列化步骤，肯定没有参数扩展快。
+
+        结论 / 边界：
+        * 这不是 getopts 的替代。getopts 能处理缺值、未知选项、-ab 连写、
+          -- 结束符、错误提示、重复选项等；本方案一概不管。
+        * 前提：每个选项都有值，调用方不会连写，参数严格成 key/value 交替。
+        * 满足前提时，local -A args=("$@") 一次复合赋值，通常比 getopts
+          的 while + case 循环更快，也更好读；适合内部函数调用，不适合公开 CLI。
+        * 只有 5.4 的 kvpair_split 才支持这种写法；5.3 的 @Q + declare
+          是权宜之计，含一次转义和重新解析，不要当通用参数解析器。
+        * 需要校验、报错、长选项或复杂语义时，仍然用 getopts 或显式 while/case。
+
+    * 简历 / 面试素材：kvpair_split 的源头（2025-12-22）
+        - 我在 bug-bash 提出原始问题：Bash 关联数组的字面量初始化
+              declare -A params=(a 1 b 2)
+          与运行时赋值
+              local -A params=("$@")
+              declare -A params=("${array[@]}")
+          行为不一致：前者按 key/value 配对，后者把整串当成一个 key。
+        - 原始邮件：
+              https://lists.gnu.org/archive/html/bug-bash/2025-12/msg00086.html
+        - 后续 Koichi Murase 把问题细化成明确的 word splitting 语义和伪代码；
+          Chet Ramey 在 2026-08-17 的 devel 提交中实现为 kvpair_split：
+              https://lists.gnu.org/archive/html/bug-bash/2026-08/msg00038.html
+              实现提交：
+              https://github.com/tianon/mirror-bash/commit/2f7eb80c770c13adaabca4d6bf4ba5c01a01244d
+        - 相关 proposal：
+              https://lists.gnu.org/archive/html/bug-bash/2025-12/msg00125.html
+              https://lists.gnu.org/archive/html/bug-bash/2026-01/msg00013.html
+        - 准确表述：我提出并推动了问题，不是 kvpair_split 的实现者。
+          面试时说“发现/报告/推动上游讨论”，不要说“我实现了”。
+        - 简历可写：
+              Reported an associative-array compound-assignment inconsistency
+              in Bash; upstream later implemented the fix as kvpair_split
+              in Bash 5.4.
+        - 面试可讲：最小复现、字面量 vs 运行时语义差异、为什么旧行为对脚本
+          作者不合理、最终如何通过兼容性 shopt 落地。
 
 ===============================================================================
 TUI 工作台（待立项，2026-11-23 记）
@@ -834,3 +891,21 @@ lattice_bash 工作台 backlog（2026-11-25）
           - 安装/启动脚本、依赖检查、首次配置说明。
     [ ] 自动化测试：等交互和命令模型稳定后再补，避免锁死早期行为。
     [ ] tmux 稳定性复核：半成品 session、server 卡死、detach/attach 边界。
+
+===============================================================================
+2026-12-11 交接摘要（append-only，不改上面的内容）
+
+本轮没有新增游戏功能；周末不排开发。
+
+已完成
+    * Lattice TUI 信号处理修复：trap 只置标志，WINCH 重绘移到事件循环，
+      EOF 直接退出，避免 Bash 5.3 嵌套 trap 空转。
+    * SOA 相位桶：生产函数 eb_compact_bucket；测试改直接 add/kill，
+      不再跑 2000 次完整 tick；前 4 段仍保留完整 tick 覆盖。
+    * array_sort：插入排序固定 LC_ALL=C，新增与 sort -z 的对照测试。
+    * TODO 记录 kvpair_split 的适用边界和上游链接。
+
+开放项
+    [P2] Lattice 多 pane/resize/EOF 的自动回归测试：目前靠手动验证。
+    [P2] Bash 5.4 发布后验证 kvpair_split；对比 5.3/5.4 是否有复杂度退化。
+    [P3] strafe_bash tick/render 性能继续冻结；恢复前先分段计时。

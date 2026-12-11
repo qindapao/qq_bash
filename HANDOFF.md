@@ -8,7 +8,69 @@
 
 ---
 
+## 2026-12-11 本轮交接（给轰天炮）
+
+当前 HEAD：
+
+```text
+b8a7832 DOC: add Bash 5.4 kvpair argument notes
+```
+
+工作区干净。本轮不新增游戏功能，只做修复、测试和文档；周末不排开发。
+
+### 已完成
+
+1. **Lattice TUI 卡死修复**（`e261abb`）
+   - Bash 5.3 嵌套 trap/frame-unwind 问题。
+   - `INT/TERM/HUP/WINCH` trap 只置标志，不再在信号处理里跑 `stty`/`tmux`。
+   - `WINCH` 的 `lattice_term_size` + render 移到事件循环。
+   - `read` EOF 直接退出，不再 100% CPU 空转。
+   - 手动多 pane、反复 resize 验证稳定。
+
+2. **SOA 相位桶测试优化**
+   - 生产函数 `eb_compact_bucket` 放在 `soa_bullets.sh`。
+   - `play_game` 传已建好的 `_bkeep`，走快速路径，避免重复扫描。
+   - 测试直接 `eb_add`/`eb_kill` 2000 次，再调用生产函数压缩四个桶；
+     不再跑 2000 次完整 `_play_game_tick`。
+   - 前 4 段仍走完整 tick，覆盖节奏、相位、强制移动、出界回收。
+   - `test_soa_buckets.sh` 14 项通过，约 2 秒，stderr 干净。
+
+3. **array_sort locale 统一**（`58fde72`）
+   - 插入排序改 `LC_ALL=C`，避免调用方 locale 覆盖。
+   - 新增 `test/lib` 对照用例：小数组/大数组均与 `LC_ALL=C sort -z` 一致，
+     覆盖空串、控制字符、UTF-8、无效字节。
+
+4. **文档**
+   - `TODO.txt` 记录 Bash 5.4 `kvpair_split` 的参数解析边界、上游讨论和实现链接。
+
+### 未做 / 注意
+
+- `strafe_bash` 仍暂停；本轮没有继续 tick/render 性能项。
+- Lattice 输入所有权、多 session 隔离仍暂缓。
+- Bash 5.4 发布后要做的 `kvpair_split` 验证和 5.3/5.4 复杂度对比仍在 TODO。
+- `array2.c` 的 `ALT_ARRAY_IMPLEMENTATION` 只是编译期实验；库不能依赖。
+- gawk 协程只适合 batch，不适合每帧游戏循环/终端重绘。
+- 对象内存实测：1000 个关联数组 × 1000 个 20/20 键值对约 120 MiB；
+  冷数据继续走文件，不要全量常驻。
+
+### 验证建议
+
+```bash
+cd test/bashlib
+bash test_xo_save_load.sh
+bash test_array_sort.sh
+
+cd ../strafe_bash
+bash test_soa_buckets.sh
+bash test_boss_buff.sh
+```
+
+改动 Lattice 后再手动验证：多 pane、resize、切焦点、Ctrl-C、EOF。
+
+---
+
 ## 2026-12-04 最新进展
+
 
 当前 HEAD：
 
