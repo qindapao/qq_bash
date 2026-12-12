@@ -18,10 +18,32 @@ dir_is_not_exclude ()
 exec_all_test_case ()
 {
     local start_time=$(date_print)
+    local test_report=''
 
-    local test_report="${PWD}/test_report_$(date_log).txt"
-    FAILED_FN_FILE="${test_report}.fns"
+    if (( SAVE_REPORT )) ; then
+        test_report="${PWD}/test_report_$(date_log).txt"
+        : > "$test_report" || {
+            printf 'cannot create report: %s\n' "$test_report" >&2
+            return 1
+        }
+        FAILED_FN_FILE="${test_report}.fns"
+    else
+        FAILED_FN_FILE=$(mktemp "${TMPDIR:-/tmp}/qq_test_failed.XXXXXX") || {
+            printf 'cannot create temporary failed-function file\n' >&2
+            return 1
+        }
+    fi
     trap 'rm -f "$FAILED_FN_FILE"' EXIT
+
+    say ()
+    {
+        if (( SAVE_REPORT )) ; then
+            printf '%s\n' "$1" | tee -a "$test_report"
+        else
+            printf '%s\n' "$1"
+        fi
+    }
+
     local -a test_case_files=() 
 
     local is_globstar_set=0 is_nullglob_set=0 is_dotglob_unset=0
@@ -55,15 +77,23 @@ exec_all_test_case ()
         : > "$failed_fn_file"
 
         cd ${file_name%/*}
-        AS_FAILED_FN_FILE="$failed_fn_file" \
-            "$BASH_BIN" ${file_name##*/} > >(tee -a "$test_report")
-        local rc=$?
+        local rc
+        if (( SAVE_REPORT )) ; then
+            AS_FAILED_FN_FILE="$failed_fn_file" \
+                "$BASH_BIN" ${file_name##*/} 2>&1 |
+                tee -a "$test_report"
+            rc=${PIPESTATUS[0]}
+        else
+            AS_FAILED_FN_FILE="$failed_fn_file" \
+                "$BASH_BIN" ${file_name##*/}
+            rc=$?
+        fi
         if (($rc)) ; then
-            echo "~~~~~~~~${file_name}~~~~~~~~ test fail!" | tee -a "$test_report"
+            say "~~~~~~~~${file_name}~~~~~~~~ test fail!"
             failed_files+=("$file_name")
             is_test_fail=1
         else
-            echo "~~~~~~~~${file_name}~~~~~~~~ test pass!" | tee -a "$test_report"
+            say "~~~~~~~~${file_name}~~~~~~~~ test pass!"
         fi
 
         local -a failed_fns=()
@@ -78,22 +108,27 @@ exec_all_test_case ()
     local end_time=$(date_print)
     local result=pass
     ((is_test_fail)) && result=fail
-    echo "test start in ${start_time},end_in ${end_time},result:${result}."
+    say "test start in ${start_time},end_in ${end_time},result:${result}."
+    if (( SAVE_REPORT )) ; then
+        say "report: ${test_report}"
+    fi
 
     # 失败清单：只列脚本和单跑命令，用户直接复制即可定位到具体用例。
     # 放在 result 之后，方便跑完一眼看到"哪些要重跑"。
     if ((is_test_fail)) ; then
-        local f
-        echo
-        echo '==================== failed test scripts ===================='
+        local f line
+        say ''
+        say '==================== failed test scripts ===================='
         for f in "${failed_files[@]}" ; do
-            printf '  test/%s\n' "$f"
+            say "  test/${f}"
             if [[ -n "${failed_fns_by_file[$f]:-}" ]] ; then
-                printf '    failed: %s\n' "${failed_fns_by_file[$f]}"
+                say "    failed: ${failed_fns_by_file[$f]}"
             fi
-            printf '    run: cd test/%s && %s %s; cd "$OLDPWD"\n' "${f%/*}" "$BASH_BIN" "${f##*/}"
+            printf -v line '    run: cd test/%s && %s %s; cd "$OLDPWD"' \
+                "${f%/*}" "$BASH_BIN" "${f##*/}"
+            say "$line"
         done
-        echo '============================================================='
+        say '============================================================='
     fi
     return $is_test_fail
 }
@@ -114,6 +149,10 @@ Options:
                            Can be specified multiple times.
                            Example: -v libs/ -v old/
 
+  -r, --report             Save the complete output to an automatically named
+                           test_report_<timestamp>.txt in the current directory.
+                           Without this flag, output is printed only.
+
   -h, --help               Show this help message and exit.
 
 Examples:
@@ -122,6 +161,9 @@ Examples:
 
   Run tests with a specific bash version:
       $0 -b /home/admin/bash
+
+  Run tests and save the report:
+      $0 -r
 
   Exclude multiple directories:
       $0 -v libs/ -v bash/
@@ -133,19 +175,21 @@ EOF
 }
 
 PARSED=$(getopt \
-    --options b:v:h \
-    --long bash:,exclude:,help: \
+    --options b:v:hr \
+    --long bash:,exclude:,help,report \
     --name "$0" \
     -- "$@") || exit 1
 
 eval set -- "$PARSED"
 
 EXCLUDE_DIRS=()
+SAVE_REPORT=0
 
 for ((;;)) ; do
     case "$1" in
         -b|--bash)      BASH_BIN="$2" ; shift 2 ;;
         -v|--exclude)   EXCLUDE_DIRS+=("${2%"/"}") ; shift 2 ;;
+        -r|--report)    SAVE_REPORT=1 ; shift ;;
         -h|--help)      print_help ; exit 0 ;;
         --) shift ; break ;;
         *)  echo "Unknown option: $1" ; exit 1 ;;

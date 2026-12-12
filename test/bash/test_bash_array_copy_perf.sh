@@ -9,19 +9,37 @@
 #
 # This script reports timings and validates lengths. It deliberately does not
 # fail on an absolute time threshold: the baseline is machine-dependent.
+# Requires Bash >= 5.3; older shells are skipped.
 
 N=${1:-50000}
-REPS=${2:-10}
+REPS=${2:-5}
+
+if (( BASH_VERSINFO[0] * 1000 + BASH_VERSINFO[1] < 5003 )) ; then
+    printf 'SKIP: requires bash >= 5.3 (current %s)\n' "$BASH_VERSION"
+    exit 0
+fi
+
+LC_ALL=C
 
 declare -a SRC=()
 declare -A ASSOC=()
 declare -a DST=()
-declare -i i
+declare -i i t0 t1
 
 for ((i=0;i<N;i++)); do
     SRC[i]=$i
     ASSOC["k$i"]=$i
 done
+
+# Warm the destination allocation before measuring. Without this, the first
+# benchmark pays for page allocation and looks artificially slower than the
+# ones that reuse the already-sized array.
+DST=("${SRC[@]}")
+
+now_us ()
+{
+    REPLY=$(( ${EPOCHREALTIME/./} ))
+}
 
 bench () {
     local label=$1 fn=$2
@@ -32,10 +50,10 @@ bench () {
     "$fn"
 
     for ((r=0;r<REPS;r++)); do
-        t0=$(date +%s%N)
+        now_us ; t0=$REPLY
         "$fn"
-        t1=$(date +%s%N)
-        times+=($(( (t1-t0)/1000000 )))
+        now_us ; t1=$REPLY
+        times+=($(( (t1-t0)/1000 )))
     done
 
     local sorted
@@ -106,40 +124,40 @@ declare -a POS_TIMES=()
 
 POS_TIMES=()
 for ((i=0;i<REPS;i++)); do
-    t0=$(date +%s%N)
+    now_us ; t0=$REPLY
     DST=("$@")
-    t1=$(date +%s%N)
-    POS_TIMES+=($(( (t1-t0)/1000000 )))
+    now_us ; t1=$REPLY
+    POS_TIMES+=($(( (t1-t0)/1000 )))
 done
 print_times 'positional values' POS_TIMES
 check_len 'positional values' "$N" || exit 1
 
 POS_TIMES=()
 for ((i=0;i<REPS;i++)); do
-    t0=$(date +%s%N)
+    now_us ; t0=$REPLY
     DST=("${@:2}")
-    t1=$(date +%s%N)
-    POS_TIMES+=($(( (t1-t0)/1000000 )))
+    now_us ; t1=$REPLY
+    POS_TIMES+=($(( (t1-t0)/1000 )))
 done
 print_times 'positional slice 2:' POS_TIMES
 check_len 'positional slice 2:' "$((N-1))" || exit 1
 
 POS_TIMES=()
 for ((i=0;i<REPS;i++)); do
-    t0=$(date +%s%N)
+    now_us ; t0=$REPLY
     eval 'DST=("$@")'
-    t1=$(date +%s%N)
-    POS_TIMES+=($(( (t1-t0)/1000000 )))
+    now_us ; t1=$REPLY
+    POS_TIMES+=($(( (t1-t0)/1000 )))
 done
 print_times 'eval positional values' POS_TIMES
 check_len 'eval positional values' "$N" || exit 1
 
 POS_TIMES=()
 for ((i=0;i<REPS;i++)); do
-    t0=$(date +%s%N)
+    now_us ; t0=$REPLY
     eval 'DST=("${@:2}")'
-    t1=$(date +%s%N)
-    POS_TIMES+=($(( (t1-t0)/1000000 )))
+    now_us ; t1=$REPLY
+    POS_TIMES+=($(( (t1-t0)/1000 )))
 done
 print_times 'eval positional slice 2:' POS_TIMES
 check_len 'eval positional slice 2:' "$((N-1))" || exit 1

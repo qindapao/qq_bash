@@ -30,8 +30,18 @@ case "${1:-}" in
 esac
 
 echo '== 换行检查 =='
-if command -v git >/dev/null 2>&1 &&
-   git rev-parse --is-inside-work-tree >/dev/null 2>&1 ; then
+git_ok=0
+if ! command -v git >/dev/null 2>&1 ; then
+    echo 'skip: git not found in PATH'
+    ((fix_eol)) && exit 1
+elif ! git rev-parse --is-inside-work-tree >/dev/null 2>&1 ; then
+    echo 'skip: not a git worktree'
+    ((fix_eol)) && exit 1
+else
+    git_ok=1
+fi
+
+if ((git_ok)) ; then
     if ((fix_eol)) ; then
         _fixed=0
         while IFS= read -r -d '' _rec ; do
@@ -77,9 +87,6 @@ if command -v git >/dev/null 2>&1 &&
     else
         echo 'ok: tracked/untracked files use LF'
     fi
-else
-    echo 'skip: not a git worktree'
-    ((fix_eol)) && exit 1
 fi
 
 echo '== 构建产物 =='
