@@ -71,7 +71,7 @@ xo_save ()
         die ERR "xo_save: xo_init must run before xo_save"
         return 1
     }
-    mkdir -p "$dir/objects" "$dir/hooks" || return 1
+    mkdir -p -- "$dir/objects" "$dir/hooks" || return 1
 
     local -a vars=(
         XO_OBJ_POOL XO_OBJ_SEQ
@@ -104,7 +104,7 @@ xo_save ()
         done
     fi
 
-    mv -f "$tmp" "$state" || return 1
+    mv -f -- "$tmp" "$state" || return 1
 
     # 用户全局 hook；每个 hook 自己管理目录里的文件数量和格式。
     # save hook 只负责写外部文件，不得修改运行时状态；
@@ -118,7 +118,7 @@ xo_save ()
             die ERR "xo_save: hook ${hook@Q} is not defined"
             return 1
         }
-        mkdir -p "$dir/hooks/$hook" || return 1
+        mkdir -p -- "$dir/hooks/$hook" || return 1
         "$hook" save "$dir" "$dir/hooks/$hook" || {
             die ERR "xo_save: hook ${hook@Q} failed"
             return 1
@@ -131,7 +131,7 @@ xo_save ()
     local i
     for i in "${!objects[@]}" ; do
         obj=${objects[i]} cls=${classes[i]}
-        mkdir -p "$dir/objects/$obj" || return 1
+        mkdir -p -- "$dir/objects/$obj" || return 1
         "${cls}_save_state" "$obj" "$dir/objects/$obj" || {
             die ERR "xo_save: ${cls}_save_state failed for ${obj}"
             return 1
@@ -144,7 +144,7 @@ xo_save ()
             printf 'hook %s\n' "$hook"
         done
     } > "$mtmp" || return 1
-    mv -f "$mtmp" "$manifest" || return 1
+    mv -f -- "$mtmp" "$manifest" || return 1
     return 0
 }
 

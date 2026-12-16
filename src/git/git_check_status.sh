@@ -45,8 +45,11 @@ if [ ${#ROOT_DIRS[@]} -eq 0 ]; then
     exit 1
 fi
 
-TMPDIR=$(mktemp -d)
-trap 'rm -rf "$TMPDIR"' EXIT
+TMPDIR=$(mktemp -d) || {
+    echo "git_check_status: cannot create temporary directory" >&2
+    exit 1
+}
+trap 'rm -rf -- "$TMPDIR"' EXIT
 FILES=()
 MAX_JOBS=16
 job_count=0
@@ -55,7 +58,8 @@ job_count=0
 git_check_status::check_repo ()
 {
     local dir="$1"
-    local outfile="${TMPDIR}/$(basename -- "$dir").out"
+    local outfile
+    outfile=$(mktemp "${TMPDIR}/repo.XXXXXX") || return 1
     {
         cd -- "$dir" || exit
 
@@ -139,7 +143,9 @@ done
 
 wait
 
-cat -- "${FILES[@]}" | sort
+if ((${#FILES[@]})) ; then
+    cat -- "${FILES[@]}" | sort
+fi
 
 rm -rf -- "$TMPDIR"
 
