@@ -1906,7 +1906,7 @@ x_rebuild_from_dump ()
                 tr_line1_indent=${tr_line%%[! ]*}
                 tr_line1_enter=1
             }
-            tr_dump_list+=("${tr_line#$tr_line1_indent}")
+            tr_dump_list+=("${tr_line#"$tr_line1_indent"}")
         fi
     done
 
@@ -2020,7 +2020,7 @@ x_rebuild_from_dump ()
                 [[ "$tr_n_lev" != "${tr_lev[tr_i+1]}" ]] ||
                 [[ "${tr_type[tr_i+1]}" == [ad]_tree ]] ; then
                 x_qinserts "$1" common:tr_qinfo \
-                    "${tr_idx_key#$X}" "${tr_leafs[@]}" || return $?
+                    "${tr_idx_key#"$X"}" "${tr_leafs[@]}" || return $?
                 # 清空叶子缓存
                 tr_leafs=()
             fi
@@ -2036,7 +2036,7 @@ x_rebuild_from_dump ()
                 [[ "$tr_n_lev" != "${tr_lev[tr_i+1]}" ]] ||
                 [[ "${tr_type[tr_i+1]}" == [ad]_tree ]] ; then
                 x_qinserts "$1" common:tr_qinfo \
-                    "${tr_idx_key#$X}" "${tr_leafs[@]}" || return $?
+                    "${tr_idx_key#"$X"}" "${tr_leafs[@]}" || return $?
                 # 清空叶子缓存
                 tr_leafs=()
             fi

@@ -1118,9 +1118,14 @@ _xo_check_statement_match ()
         else
             found=($(compgen -A function -X "$pattern"))
         fi
-        found=("${found[@]#${prefix}_}")
 
-        REPLY=${found[*]}
+        # 这里必须加双引号才严谨
+        # prefix="a*"
+        # found=("ab_1")
+        # REPLY=${found[*]#${prefix}_}   # 1
+        # found=("ab_1")
+        # REPLY=${found[*]#"${prefix}_"} # ab_1
+        REPLY=${found[*]#"${prefix}_"}
         return 0
     }
     # ----------------------------------------------------------------------------
