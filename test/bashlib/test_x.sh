@@ -175,22 +175,15 @@ test_case1 ()
                         "{a 1}$X{b}$X{c3}$X" "$X_VALUE_NULL_ARR" \
                         "{a 1}$X{c}$X[4]$X" "xx"
         x_dump t1
-        local line
         local -a get_info=()
-        local iter_str
 
-        x_iter t1 "{a 1}$X{c}$X" $((2#11111)) ; iter_str=$REPLY
-        if [[ -n "$iter_str" ]] ; then
-            while IFS= read -r line ; do
-                local -a "get_info+=($line)"
-            done <<< "$iter_str"
-        fi
+        x_iter get_info t1 "{a 1}$X{c}$X" $((2#11111)) || return $?
         declare -a get_info_spec=(
-            [0]="<9>" [1]="6" [2]="0" [3]="$X_VALUE_NULL" [4]="9"
-            [5]="<10>" [6]="6" [7]="1" [8]="$X_VALUE_NULL" [9]="10"
-            [10]="<11>" [11]="6" [12]="2" [13]="$X_VALUE_NULL" [14]="11" 
-            [15]="<12>" [16]="6" [17]="3" [18]="$X_VALUE_NULL" [19]="12"
-            [20]="<13>" [21]="5" [22]="4" [23]="xx" [24]="13")
+            [0]="6" [1]="0" [2]="$X_VALUE_NULL" [3]="<9>" [4]="9"
+            [5]="6" [6]="1" [7]="$X_VALUE_NULL" [8]="<10>" [9]="10"
+            [10]="6" [11]="2" [12]="$X_VALUE_NULL" [13]="<11>" [14]="11"
+            [15]="6" [16]="3" [17]="$X_VALUE_NULL" [18]="<12>" [19]="12"
+            [20]="5" [21]="4" [22]="xx" [23]="<13>" [24]="13")
         if assert_array a get_info_spec get_info ; then
             log_test 1 1
         else
@@ -696,26 +689,19 @@ test_case12 ()
                     "{a}$X" $'geg\ngee\n  gg\n ' \
                     "{$sp}$X" $'2333\n geg\ngge  '
     local -a get_params=()
-    local iter_str line
 
-    x_iter t1 '' $((2#11111)) ; iter_str=$REPLY
-
-    if [[ -n "$iter_str" ]] ; then
-        while IFS= read -r line ; do
-            local -a "get_params+=($line)"
-        done <<< "$iter_str"
-    fi
+    x_iter get_params t1 '' $((2#11111)) || return $?
     local -a param_spec=(
-        [5]=$'{\ngeg geg\n ge\ng  ge  }'
-        [6]="5"
-        [7]=$'{\ngeg geg\n ge\ng  ge  }'
-        [8]=$'2333\n geg\ngge  '
-        [9]="3"
-        [0]="{a}"
-        [1]="5"
-        [2]="{a}"
-        [3]=$'geg\ngee\n  gg\n '
+        [0]="5"
+        [1]="{a}"
+        [2]=$'geg\ngee\n  gg\n '
+        [3]="{a}"
         [4]="2"
+        [5]="5"
+        [6]="{$sp}"
+        [7]=$'2333\n geg\ngge  '
+        [8]="{$sp}"
+        [9]="3"
         )
 
     if assert_array a get_params param_spec ; then

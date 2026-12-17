@@ -234,6 +234,7 @@ x_layer_get_flat ()
     local tr_expect=$1
     local -n tr_t=$2
     local tr_full_key=$3 tr_out_name=$4 tr_node_id=$5
+    local tr_flat_key
 
     [[ -n "$tr_out_name" ]] || {
         die ERR "x_layer_get_flat: output variable is required."
@@ -268,6 +269,8 @@ x_layer_get_flat ()
         fi
     fi
 
+    local -i tr_i
+
     # Object or array to determine whether the child has children (non-flat)
     case "${tr_t[$tr_node_id.t]}" in
     "$X_TYPE_ARR")
@@ -275,41 +278,38 @@ x_layer_get_flat ()
             die ERR "node id:${tr_node_id} flat type not match."
             return $X_FLAT_IS_NOT_MATCH
         }
-        local tr_iter_str
-        x_iter "$2" '' $((2#11111)) "$tr_node_id" || return $?
-        tr_iter_str=$REPLY
+        local -a w_x_layer_get_flat__ts=()
+        x_iter "w_x_layer_get_flat__ts" \
+               "$2" '' $((2#00101)) "$tr_node_id" || return $?
 
-        local tr_line
-        if [[ -n "$tr_iter_str" ]] ; then
-            while IFS= read -r tr_line ; do
-                local -a "tr_tuple=($tr_line)"
-                _x_layer_child_is_flat "${tr_tuple[1]}" || {
-                    die ERR "node id:${tr_node_id} flat type not match."
-                    return $X_FLAT_IS_NOT_MATCH
-                }
-                tr_w_flat+=("${tr_tuple[3]}")
-            done <<< "$tr_iter_str"
-        fi
+        for((tr_i=0;tr_i<${#w_x_layer_get_flat__ts[@]};tr_i+=2)) ; do
+            # type value
+            _x_layer_child_is_flat "${w_x_layer_get_flat__ts[tr_i]}" || {
+                die ERR "node id:${tr_node_id} flat type not match."
+                return $X_FLAT_IS_NOT_MATCH
+            }
+            tr_w_flat+=("${w_x_layer_get_flat__ts[tr_i+1]}")
+        done
         ;;
     "$X_TYPE_OBJ")
         [[ "$tr_expect" == 'obj' ]] || {
             die ERR "node id:${tr_node_id} flat type not match."
             return $X_FLAT_IS_NOT_MATCH
         }
-        local tr_iter_str
-        x_iter "$2" '' $((2#11111)) "$tr_node_id" || return $?
-        tr_iter_str=$REPLY
-        local tr_line
-        if [[ -n "$tr_iter_str" ]] ; then
-            while IFS= read -r tr_line ; do
-                local -a "tr_tuple=($tr_line)"
-                _x_layer_child_is_flat "${tr_tuple[1]}" || {
-                    die ERR "node id:${tr_node_id} flat type not match."
-                    return $X_FLAT_IS_NOT_MATCH
-                }
-                tr_w_flat["${tr_tuple[0]:1:-1}"]="${tr_tuple[3]}"
-            done <<< "$tr_iter_str"
-        fi
+
+        local -a w_x_layer_get_flat__ts=()
+        x_iter "w_x_layer_get_flat__ts" \
+               "$2" '' $((2#01101)) "$tr_node_id" || return $?
+
+        for((tr_i=0;tr_i<${#w_x_layer_get_flat__ts[@]};tr_i+=3)) ; do
+            # type value phy_token
+            _x_layer_child_is_flat "${w_x_layer_get_flat__ts[tr_i]}" || {
+                die ERR "node id:${tr_node_id} flat type not match."
+                return $X_FLAT_IS_NOT_MATCH
+            }
+            tr_flat_key=${w_x_layer_get_flat__ts[tr_i+2]:1:-1}
+            tr_w_flat["$tr_flat_key"]=${w_x_layer_get_flat__ts[tr_i+1]}
+        done
         ;;
     esac
 

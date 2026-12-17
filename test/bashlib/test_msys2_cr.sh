@@ -94,12 +94,9 @@ test_value_cr () {
     x_get_leaf VR "$path"
     check_equal 'x_dump/x_rebuild keeps CR in value' "$val" "$REPLY"
 
-    x_iter V '' $((2#11111))
-    local line
-    while IFS= read -r line ; do
-        local -a "tuple=($line)"
-        check_equal 'x_iter keeps CR in value' "$val" "${tuple[3]}"
-    done <<< "$REPLY"
+    local -a iter_vals=()
+    x_iter iter_vals V '' $((2#11111)) || exit 1
+    check_equal 'x_iter keeps CR in value' "$val" "${iter_vals[2]}"
 
     local -A info=()
     _x_token_to_node_id info V "$path" 0 0 1

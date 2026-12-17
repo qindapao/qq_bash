@@ -377,55 +377,43 @@ x_get_node_type ()
 
 # Iterate children under prefix
 #                                  Arrays do not need to be wrapped with []
-#                   phy_token type index_token value node
-# default               1       1       0        0    0
-# bit                   0       1       2        3    4
+# 遍历子节点，把启用的字段直接追加到输出数组。
 #
-# 遍历子节点，每行元组："phy_token type index_token value node"。
-# 未请求的字段为空串。
+# 字段顺序固定为：type index_token value phy_token node。
+# 只有 bitmap 对应 bit 开启时，该字段才会被追加，因此记录长度不固定：
+#   type        bit0
+#   index_token bit1
+#   value       bit2
+#   phy_token   bit3
+#   node        bit4
+# 默认 bitmap = 2#01001（type + phy_token）。
+# 输出值是原始字符串，不做 @Q 序列化；调用方直接按数组下标读取。
 #
-# 【消费契约】每行一个元组，字段间是空格，但每个字段都是独立的 @Q 引用。
-# 不能用 read -a / awk / 普通空格 split —— 字段内容可能含空格。
-# 必须让 shell 重新解析引用：
-#     [[ -n "$iter_str" ]] && {
-#         while IFS= read -r line ; do
-#             local -a "tuple=($line)"
-#         done <<< "$iter_str"
-#     }
-# 空白 here-string 也会让 read 读到一行空串，所以必须先判空。
-# 换行在字段内已被 @Q 转义，所以按行拆是安全的。
-# 生成端只在前一项之后插入换行，末尾没有换行；here-string 会补上
-# 最后一个换行，因此最后一项不会丢。不要改成无末尾换行的管道输入：
-# 那样必须写 `while IFS= read -r line || [[ -n "$line" ]]`。
-# 完整示例：
-#     printf '%s' "$iter_str" |
-#     while IFS= read -r line || [[ -n "$line" ]] ; do
-#         local -a "tuple=($line)"
-#     done
-# 管道会开 subshell；如果要让循环修改外层变量，用上面的 here-string 形式。
-# 进程替换本身支持 NUL 和流式并行，能力更强；这里不用它只是为了兼容
-# 没有提供该功能的老环境（宪法禁止，不是因为它慢或不好）。
+# 例如 bitmap=2#00101（type + value）时：
+#     out=(type1 value1 type2 value2 ...)
+# bitmap=2#01101（type + value + phy_token）时：
+#     out=(type1 value1 phy1 type2 value2 phy2 ...)
 #
-# @in  $1=树名  $2=物理前缀（默认空=根）  $3=迭代掩码
-#      （bit0=phy_token bit1=type bit2=index_token bit3=value bit4=node）
-#      $4=节点 ID（可选，省略则按前缀解析）
-# @out REPLY=多行元组（@Q 格式，行内字段空格分隔）
+# @in   $1=输出数组名
+#       $2=树名  $3=物理前缀（默认空=根）  $4=迭代掩码
+#      （bit0=type bit1=index_token bit2=value bit3=phy_token bit4=node）
+#      $5=节点 ID（可选，省略则按前缀解析）
+# @out  $1=按 bitmap 展开的元组字段；函数开始时清空
 # @ret 0=OK  4=X_RET_ENUM_KEY_IS_INVALID
 x_iter ()
 {
-    REPLY=
     # local - ; set +x
-    local -n tr_t=$1
-    local tr_prefix=$2
+    local -n w_tr_out_tupple=$1 tr_t=$2 ; w_tr_out_tupple=()
+    local tr_prefix=$3 tr_node_id=$5 \
+          tr_tk tr_child_id tr_type tr_key tr_parent_type
     local -i tr_is_iter_phy_token=0 tr_is_iter_type=0    \
              tr_is_iter_index_token=0 tr_is_iter_value=0 \
              tr_is_iter_node=0 tr_index=0
-    local tr_iter_bitmap=${3:-$((2#00011))} tr_node_id=$4
-    var_bitmap_unpack   "$tr_iter_bitmap"          \
-                        "tr_is_iter_phy_token:0"   \
-                        "tr_is_iter_type:1"        \
-                        "tr_is_iter_index_token:2" \
-                        "tr_is_iter_value:3"       \
+    var_bitmap_unpack   "${4:-$((2#01001))}"       \
+                        "tr_is_iter_type:0"        \
+                        "tr_is_iter_index_token:1" \
+                        "tr_is_iter_value:2"       \
+                        "tr_is_iter_phy_token:3"   \
                         "tr_is_iter_node:4"
 
     [[ -z "$tr_node_id" ]] && {
@@ -434,7 +422,7 @@ x_iter ()
         }
         local -A w_x_iter__ninfo=()
         _x_token_to_node_id w_x_iter__ninfo \
-                            "$1" "$tr_prefix" || return $?
+                            "$2" "$tr_prefix" || return $?
         tr_node_id=${w_x_iter__ninfo[node_id]}
     }
 
@@ -442,16 +430,8 @@ x_iter ()
     tr_node_id=${tr_node_id:-"$X_ROOT_ID"}
 
     local -a "tr_children=(${tr_t[$tr_node_id.s]})"
+    tr_parent_type=${tr_t[$tr_node_id.t]}
 
-    local tr_tk tr_child_id tr_type tr_key \
-          tr_tk_p tr_type_p tr_value_p tr_node_p tr_index_tk_p \
-          tr_parent_type=${tr_t[$tr_node_id.t]}
-
-    # The safest method for REPLY can only be separate assignment. If you want
-    # to append a string to it, it is best to use a separate intermediate
-    # variable to process it, and finally assign it to REPLY all at once,
-    # or you must clear the value of REPLY first.
-    REPLY=
     for tr_tk in "${tr_children[@]}"; do
         if [[ "$tr_tk" == '<'*'>' ]] ; then
             tr_child_id=${tr_tk:1:-1}
@@ -459,45 +439,42 @@ x_iter ()
             tr_child_id=${tr_t["$tr_node_id.c.$tr_tk"]}
         fi
         if ((tr_is_iter_type)) ; then
-            x_get_node_type "$1" "$tr_child_id" ; tr_type=$?
-            tr_type_p=${tr_type@Q}
-        else
-            tr_type_p=''
+            x_get_node_type "$2" "$tr_child_id" ; tr_type=$?
+            w_tr_out_tupple+=("$tr_type")
         fi
 
         if ((tr_is_iter_index_token)) ; then
             if [[ "$tr_parent_type" == "$X_TYPE_ARR" ]] ; then
-                tr_index_tk_p=${tr_index@Q}
+                w_tr_out_tupple+=("$tr_index")
             else
-                tr_index_tk_p=${tr_tk@Q}
+                w_tr_out_tupple+=("$tr_tk")
             fi
-        else
-            tr_index_tk_p=''
         fi
 
         if ((tr_is_iter_value)) ; then
             tr_key="${tr_t["$tr_child_id.k"]}"
-            [[ -n "$tr_key" ]] && tr_value_p=${tr_t["$tr_key"]}
+            if [[ -n "$tr_key" ]] ; then
+                w_tr_out_tupple+=("${tr_t["$tr_key"]}")
+            else
+                ((tr_is_iter_type)) || {
+                    x_get_node_type "$2" "$tr_child_id" ; tr_type=$?
+                }
 
-            ((tr_is_iter_type)) || {
-                x_get_node_type "$1" "$tr_child_id" ; tr_type=$?
-            }
-
-            # Empty objects and empty arrays return simulated values
-            case "$tr_type" in
-            "$X_NODE_KIND_OBJ_EMPTY")    tr_value_p="$X_VALUE_NULL_OBJ" ;;
-            "$X_NODE_KIND_ARR_EMPTY")    tr_value_p="$X_VALUE_NULL_ARR" ;;
-            esac
-            tr_value_p=${tr_value_p@Q}
-        else
-            tr_value_p=''
+                # Empty objects and empty arrays return simulated values
+                case "$tr_type" in
+                    "$X_NODE_KIND_OBJ_EMPTY")
+                        w_tr_out_tupple+=("$X_VALUE_NULL_OBJ")  ;;
+                    "$X_NODE_KIND_ARR_EMPTY")
+                        w_tr_out_tupple+=("$X_VALUE_NULL_ARR")  ;;
+                    *)
+                        w_tr_out_tupple+=('')                   ;;
+                esac
+            fi
         fi
 
-        ((tr_is_iter_phy_token)) && tr_tk_p=${tr_tk@Q}         || tr_tk_p=''
-        ((tr_is_iter_node))      && tr_node_p=${tr_child_id@Q} || tr_node_p=''
+        ((tr_is_iter_phy_token)) && w_tr_out_tupple+=("$tr_tk")
+        ((tr_is_iter_node))      && w_tr_out_tupple+=("$tr_child_id")
 
-        #                      phy_token      type       index_token       value         node
-        REPLY+="${REPLY:+$'\n'}${tr_tk_p} ${tr_type_p} ${tr_index_tk_p} ${tr_value_p} ${tr_node_p}"
         ((tr_index++))
     done
 

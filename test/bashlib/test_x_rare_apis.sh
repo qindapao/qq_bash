@@ -81,6 +81,50 @@ check 'push_leaf_fast first' 'a' "$REPLY"
 x_get_leaf Y "{arr}$X[1]$X"
 check 'push_leaf_fast second' 'b' "$REPLY"
 
+# x_iter protocol: output array, bitmap-selected fields, fixed field order
+declare -gA XI=()
+x_init XI "$X_TYPE_OBJ"
+x_insert XI "{a}$X" "A"
+x_insert XI "{b}$X" "B"
+declare -ga XI_ALL=()
+x_iter XI_ALL XI '' $((2#11111))
+check 'x_iter all count' '10' "${#XI_ALL[@]}"
+check 'x_iter all first type' '5' "${XI_ALL[0]}"
+check 'x_iter all first index' '{a}' "${XI_ALL[1]}"
+check 'x_iter all first value' 'A' "${XI_ALL[2]}"
+check 'x_iter all first phy' '{a}' "${XI_ALL[3]}"
+check 'x_iter all second value' 'B' "${XI_ALL[7]}"
+declare -ga XI_TV=()
+x_iter XI_TV XI '' $((2#00101))
+check 'x_iter type+value count' '4' "${#XI_TV[@]}"
+check 'x_iter type+value first type' '5' "${XI_TV[0]}"
+check 'x_iter type+value first value' 'A' "${XI_TV[1]}"
+declare -ga XI_V=()
+x_iter XI_V XI '' $((2#00100))
+check 'x_iter value-only count' '2' "${#XI_V[@]}"
+check 'x_iter value-only first value' 'A' "${XI_V[0]}"
+check 'x_iter value-only second value' 'B' "${XI_V[1]}"
+declare -ga XI_DEF=()
+x_iter XI_DEF XI ''
+check 'x_iter default count' '4' "${#XI_DEF[@]}"
+check 'x_iter default first type' '5' "${XI_DEF[0]}"
+check 'x_iter default first phy' '{a}' "${XI_DEF[1]}"
+
+# layer_get_flat must reject non-flat children
+declare -gA NF_OBJ=()
+x_init NF_OBJ "$X_TYPE_OBJ"
+x_insert NF_OBJ "{nested}$X{a}$X" 1
+declare -gA NF_OBJ_OUT=()
+x_layer_get_flat obj NF_OBJ '' NF_OBJ_OUT 2>/dev/null
+check 'layer_get_flat rejects nonflat obj' "$X_FLAT_IS_NOT_MATCH" "$?"
+
+declare -gA NF_ARR=()
+x_init NF_ARR "$X_TYPE_ARR"
+x_insert NF_ARR "[0]$X{a}$X" 1
+declare -ga NF_ARR_OUT=()
+x_layer_get_flat arr NF_ARR '' NF_ARR_OUT 2>/dev/null
+check 'layer_get_flat rejects nonflat arr' "$X_FLAT_IS_NOT_MATCH" "$?"
+
 # arg limits
 declare -A LIMITS=()
 x_get_arg_limits LIMITS 3 || { echo 'FAIL get_arg_limits rc' ; exit 1 ; }
