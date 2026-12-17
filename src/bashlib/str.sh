@@ -693,8 +693,8 @@ str_grep_first_line ()
 #   2. 中速路径：使用 Bash 内置模式替换（C 底层实现，极快）处理
 #      高频字符（反斜杠、}、\b \f \r \t）。反斜杠必须排在第一位，
 #      防止后续插入的字面量被二次转义；} 紧随其后，仅 key 版执行。
-#   3. 慢速路径：替换后若仍残留罕见控制字符（C0/DEL/C1），逐字符
-#      计算码点并转为 \uXXXX 格式。
+#   3. 慢速路径：替换后若仍残留罕见控制字符（C0/DEL/C1），
+#      跳过可打印段，只对残留控制字符逐字符计算码点并转为 \uXXXX。
 #
 # 【注意】C1 中 0x9B=CSI、0x9D=OSC、0x90=DCS，终端安全风险高于 C0。
 #
@@ -704,7 +704,7 @@ str_grep_first_line ()
 _str_escape_impl ()
 {
     REPLY=
-    local s=$1 i ch code hex
+    local s=$1 ch code hex head
     local escape_rbrace=${2:-0}
 
     # 快速路径：无反斜杠、无非打印（除换行）；key 版还需无裸 }
@@ -717,26 +717,27 @@ _str_escape_impl ()
     ((escape_rbrace)) && s=${s//'}'/'\}'}
     s=${s//$'\b'/'\b'} s=${s//$'\f'/'\f'} s=${s//$'\r'/'\r'} s=${s//$'\t'/'\t'}
 
-    # 如果替换后只剩可打印 ASCII和回车,直接返回
+    # 如果替换后只剩可打印字符和换行，直接返回
     [[ $s != *[!$'\n'[:print:]]* ]] && { REPLY=$s ; return ; }
 
-    for ((i = 0; i < ${#s}; i++)); do
-        ch=${s:i:1}
-        case $ch in
-            # 保留真换行
-            $'\n')  REPLY+=$'\n'   ;;
-            *)
-                # 显式按码点判断，不依赖 [[:cntrl:]] 对 C1 的 locale 行为：
-                printf -v code '%d' "'$ch"
-                if (( code < 32 || (code >= 127 && code <= 159) )); then
-                    printf -v hex '\\u%04x' "$code"
-                    REPLY+=$hex
-                else
-                    REPLY+=$ch
-                fi
-                ;;
-        esac
+    # 慢速路径：字符串中至少有一个非换行的不可打印字符。
+    # 可打印段和换行先整段搬走，只对残留控制字符逐字符计算码点。
+    # 换行包含在 head 的字符类中，原样保留，不参与 \u 编码。
+    while [[ $s == *[!$'\n'[:print:]]* ]]; do
+        head=${s%%[!$'\n'[:print:]]*} REPLY+=$head s=${s:${#head}} ch=${s:0:1}
+
+        # 这里 ch 不可能是换行：head 已将换行包含在可打印段内。
+        # 显式按码点判断，不依赖 [[:cntrl:]] 对 C1 的 locale 行为：
+        printf -v code '%d' "'$ch"
+        if (( code < 32 || (code >= 127 && code <= 159) )); then
+            printf -v hex '\\u%04x' "$code"
+            REPLY+=$hex
+        else
+            REPLY+=$ch
+        fi
+        s=${s:1}
     done
+    REPLY+=$s
 }
 
 #-------------------------------------------------------------------------------

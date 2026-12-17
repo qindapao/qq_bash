@@ -599,6 +599,65 @@ test_case_escape_key ()
     fi
 }
 
+test_case_escape_slow_path ()
+{
+    if ((BASH_VERSINFO[0] < 5)) ; then
+        log_test 1 1
+        return 0
+    fi
+
+    local s v expected
+
+    # 1. ASCII 段 + C0 + 换行 + C1
+    s=$'abc\x01def\nghi\x9c'
+    str_escape_keep_nl "$s"
+    v=$REPLY
+    expected='abc\u0001def'$'\n''ghi\u009c'
+    if [[ "$v" != "$expected" ]] ; then
+        log_test 0 1 ; return 1
+    fi
+
+    # 2. DEL 与 C1 边界，且控制字符之间仍有 ASCII 段
+    s=$'A\x7fB\x80C\x9fD'
+    str_escape_keep_nl "$s"
+    v=$REPLY
+    expected='A\u007fB\u0080C\u009fD'
+    if [[ "$v" != "$expected" ]] ; then
+        log_test 0 2 ; return 1
+    fi
+
+    # 3. key 版的 \ 和 } 与慢路径控制字符混排
+    s=$'a\\}b\x01\n中}'
+    str_escape_key "$s"
+    v=$REPLY
+    expected='a\\\}b\u0001'$'\n''中\}'
+    if [[ "$v" != "$expected" ]] ; then
+        log_test 0 3 ; return 1
+    fi
+
+    # 4. 中速路径已处理的简写不应在慢路径被再次编码
+    s=$'x\ty\rz\bw\x01'
+    str_escape_keep_nl "$s"
+    v=$REPLY
+    expected='x\ty\rz\bw\u0001'
+    if [[ "$v" != "$expected" ]] ; then
+        log_test 0 4 ; return 1
+    fi
+
+    # 5. 长 ASCII 段绕过慢路径，控制字符仍按码点编码
+    local prefix
+    prefix=$(printf 'a%.0s' {1..4096})
+    s=${prefix}$'\x01tail'
+    str_escape_keep_nl "$s"
+    v=$REPLY
+    expected=${prefix}'\u0001tail'
+    if [[ "$v" != "$expected" ]] ; then
+        log_test 0 5 ; return 1
+    fi
+
+    log_test 1 1
+}
+
 test_case_str_unescape ()
 {
     if ((BASH_VERSINFO[0] < 5)) ; then

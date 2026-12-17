@@ -387,11 +387,11 @@ x_get_node_type ()
 # 【消费契约】每行一个元组，字段间是空格，但每个字段都是独立的 @Q 引用。
 # 不能用 read -a / awk / 普通空格 split —— 字段内容可能含空格。
 # 必须让 shell 重新解析引用：
-#     if [[ -n "$iter_str" ]] ; then
+#     [[ -n "$iter_str" ]] && {
 #         while IFS= read -r line ; do
 #             local -a "tuple=($line)"
 #         done <<< "$iter_str"
-#     fi
+#     }
 # 空白 here-string 也会让 read 读到一行空串，所以必须先判空。
 # 换行在字段内已被 @Q 转义，所以按行拆是安全的。
 # 生成端只在前一项之后插入换行，末尾没有换行；here-string 会补上
@@ -417,7 +417,9 @@ x_iter ()
     # local - ; set +x
     local -n tr_t=$1
     local tr_prefix=$2
-    local -i tr_is_iter_{phy_token,type,index_token,value,node}=0
+    local -i tr_is_iter_phy_token=0 tr_is_iter_type=0    \
+             tr_is_iter_index_token=0 tr_is_iter_value=0 \
+             tr_is_iter_node=0 tr_index=0
     local tr_iter_bitmap=${3:-$((2#00011))} tr_node_id=$4
     var_bitmap_unpack   "$tr_iter_bitmap"          \
                         "tr_is_iter_phy_token:0"   \
@@ -441,11 +443,9 @@ x_iter ()
 
     local -a "tr_children=(${tr_t[$tr_node_id.s]})"
 
-    local tr_tk tr_child_id tr_type tr_key
-    local tr_tk_p tr_type_p tr_value_p tr_node_p tr_index_tk_p
-
-    local -i tr_index=0
-    local tr_parent_type=${tr_t[$tr_node_id.t]}
+    local tr_tk tr_child_id tr_type tr_key \
+          tr_tk_p tr_type_p tr_value_p tr_node_p tr_index_tk_p \
+          tr_parent_type=${tr_t[$tr_node_id.t]}
 
     # The safest method for REPLY can only be separate assignment. If you want
     # to append a string to it, it is best to use a separate intermediate

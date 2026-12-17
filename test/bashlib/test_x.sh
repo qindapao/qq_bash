@@ -175,17 +175,16 @@ test_case1 ()
                         "{a 1}$X{b}$X{c3}$X" "$X_VALUE_NULL_ARR" \
                         "{a 1}$X{c}$X[4]$X" "xx"
         x_dump t1
-        local tuple
-        local old_ifs=$IFS
+        local line
         local -a get_info=()
         local iter_str
 
         x_iter t1 "{a 1}$X{c}$X" $((2#11111)) ; iter_str=$REPLY
-        local IFS=$'\n'
-        for tuple in $iter_str ; do
-            IFS=$old_ifs
-            local -a "get_info+=($tuple)"
-        done
+        if [[ -n "$iter_str" ]] ; then
+            while IFS= read -r line ; do
+                local -a "get_info+=($line)"
+            done <<< "$iter_str"
+        fi
         declare -a get_info_spec=(
             [0]="<9>" [1]="6" [2]="0" [3]="$X_VALUE_NULL" [4]="9"
             [5]="<10>" [6]="6" [7]="1" [8]="$X_VALUE_NULL" [9]="10"
@@ -696,17 +695,16 @@ test_case12 ()
     x_qinserts   t1 leaves:w_test_case12__qinfo '' \
                     "{a}$X" $'geg\ngee\n  gg\n ' \
                     "{$sp}$X" $'2333\n geg\ngge  '
-    local old_ifs=$IFS tuple
     local -a get_params=()
-    local iter_str
+    local iter_str line
 
     x_iter t1 '' $((2#11111)) ; iter_str=$REPLY
 
-    local IFS=$'\n'
-    for tuple in $iter_str ; do
-        IFS=$old_ifs
-        local -a "get_params+=($tuple)"
-    done
+    if [[ -n "$iter_str" ]] ; then
+        while IFS= read -r line ; do
+            local -a "get_params+=($line)"
+        done <<< "$iter_str"
+    fi
     local -a param_spec=(
         [5]=$'{\ngeg geg\n ge\ng  ge  }'
         [6]="5"
