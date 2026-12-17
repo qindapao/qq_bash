@@ -735,8 +735,9 @@ x_insert ()
                 tr_node_id=${w_x_insert__ninfo[node_id]}
                 tr_node_phys_key=${w_x_insert__ninfo[physical_full_key]}
             else
-                _x_token_to_node_id_fast "$1" "$2" \
-                        tr_node_id tr_node_phys_key || return $?
+                _x_token_to_node_id_fast "$1" "$2" || return $?
+                tr_node_id=$REPLY
+                tr_node_phys_key=$2
             fi
             tr_w_k_id_key_list+=("$tr_node_id" "$tr_node_phys_key")
         fi
@@ -1277,12 +1278,12 @@ x_insert_dict ()
     }
 
     local tr_token tr_child_key tr_child_id \
-          tr_node=${4:-"$X_ROOT_ID"} tr_path_key=${5:-""}
+          tr_node=${4:-"$X_ROOT_ID"} tr_prefix=${5:-""}
 
-    # Here tr_full_key needs to remove the tr_path_key prefix and start traversing
+    # Here tr_full_key needs to remove the tr_prefix and start traversing
     local -a w_x_insert_dict__tr_tokens=()
     _x_split_tokens_fast w_x_insert_dict__tr_tokens \
-                       "${2#"$tr_path_key"}" 0 || return $?
+                       "${2#"$tr_prefix"}" 0 || return $?
 
     for tr_token in "${w_x_insert_dict__tr_tokens[@]}" ; do
         local tr_token_pack="${tr_token:0:1}${tr_token: -1}"
@@ -1320,7 +1321,6 @@ x_insert_dict ()
         esac
 
         tr_node=$tr_child_id
-        tr_path_key+="$tr_token$X"
     done
 
     case "$3" in
@@ -1333,8 +1333,9 @@ x_insert_dict ()
         return $X_RET_ENUM_OK
         ;;
     *)
-        tr_t[$tr_node.k]=$tr_path_key
-        tr_t["$tr_path_key"]=$3
+        # $2 已是完整物理路径；本函数只支持 {} / <>，不会改写 token。
+        tr_t[$tr_node.k]=$2
+        tr_t["$2"]=$3
         return $X_RET_ENUM_OK
     esac
 }
@@ -2419,20 +2420,19 @@ _x_token_to_node_id ()
 
 # 内部快速查节点：只接受“已校验、且只含 {} / <> token”的物理路径。
 #
-# x_insert 的叶子覆盖路径只需要 node_id + physical_full_key，不需要 type /
-# value / child_cnt，也不需要索引 token 的物理解析；因此这里跳过 key 校验、
-# assoc 拼装和 @K/array_to_kv_q_str 序列化。含 [i]/() 的路径必须由调用方
-# 回退到 _x_token_to_node_id（数组索引要做物理 token 解析）。
+# x_insert 的叶子覆盖路径只需要 node_id；physical_full_key 直接使用输入的 $2
+# （调用方已校验，且这里不做索引 token 转换）。不需要 type / value / child_cnt，
+# 也不需要索引 token 的物理解析；因此这里跳过 key 校验、assoc 拼装和
+# @K/array_to_kv_q_str 序列化。含 [i]/() 的路径必须由调用方回退到
+# _x_token_to_node_id（数组索引要做物理 token 解析）。
 #
-# @in  $1=树名  $2=物理路径  $3=node_id 输出变量名  $4=physical key 输出变量名
+# @in  $1=树名  $2=物理路径
+# @out REPLY=node_id
 # @ret 0=OK  3=X_RET_ENUM_KEY_IS_NOTFOUND  4=X_RET_ENUM_KEY_IS_INVALID
 _x_token_to_node_id_fast ()
 {
-    local -n _xtf_t=$1
-    local -n _xtf_id=$3
-    local -n _xtf_phys=$4
-    # local _xtf_key=$2
-    local _xtf_token _xtf_child _xtf_path='' _xtf_node=$X_ROOT_ID
+    REPLY= ; local -n _xtf_t=$1
+    local _xtf_token _xtf_child _xtf_node=$X_ROOT_ID
 
     local -a w__x_token_to_node_id_fast__tokens=()
     _x_split_tokens_fast w__x_token_to_node_id_fast__tokens \
@@ -2449,11 +2449,9 @@ _x_token_to_node_id_fast ()
             return "$X_RET_ENUM_KEY_IS_NOTFOUND"
         }
         _xtf_node=$_xtf_child
-        _xtf_path+="$_xtf_token$X"
     done
 
-    _xtf_id=$_xtf_node
-    _xtf_phys=$_xtf_path
+    REPLY=$_xtf_node
     return ${X_RET_ENUM_OK}
 }
 
