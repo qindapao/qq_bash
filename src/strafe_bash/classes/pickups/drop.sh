@@ -39,7 +39,7 @@ Drop_born () {
     # 武器掉落（tier 1..5）显示对应武器的主字符，而不是数字。
     # 武器对象在本局 init_game 时已经创建好，这里只查它的 {u}。
     case "$t" in
-        1|2|3|4|5)
+        [12345])
             if [[ -n "${XO_OBJ_POOL[OBJ_player]+_}" ]] ; then
                 local _w=${OBJ_player["w$t"]}
                 if [[ -n "$_w" && -n "${XO_OBJ_POOL[$_w]+_}" ]] ; then

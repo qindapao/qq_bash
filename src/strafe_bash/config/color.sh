@@ -23,8 +23,8 @@ C_PLAYER_BULLET=$'\033[38;5;60m'
 _strafe_theme=${STRAFE_THEME:-auto}
 if [[ "$_strafe_theme" == "auto" ]] ; then
     _strafe_theme=dark
-    if [[ "${COLORFGBG:-}" =~ ^[0-9]+\;([0-9]+)$ ]] ; then
-        (( BASH_REMATCH[1] >= 7 )) && _strafe_theme=light
+    if [[ "${COLORFGBG:-}" == +([0123456789])\;+([0123456789]) ]] ; then
+        (( ${COLORFGBG#*;} >= 7 )) && _strafe_theme=light
     fi
 fi
 if [[ "$_strafe_theme" == "light" ]] ; then

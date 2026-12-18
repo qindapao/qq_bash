@@ -99,7 +99,7 @@ str_count ()
 #-------------------------------------------------------------------------------
 
 # 非负十进制整数：只接受 ASCII 数字，不允许前导零；"0" 单独允许。
-# pattern 使用 [[ ]] 内建 extglob（Bash 4.1+）；数字字符显式列出。
+# pattern 使用 [[ ]] 内建 extglob（Bash 4.1+）。
 # @ret 0=是  1=不是
 str_is_decimal_positive_int () { [[ $1 == @(0|[123456789]*([0123456789])) ]] ; }
 
@@ -154,7 +154,7 @@ str_split ()
     else
         local str=$2
         while [[ $str == *"$3"* ]]; do
-            ret_arr+=("${str%%"$3"*}") ; str=${str#*"$3"}
+            ret_arr+=("${str%%"$3"*}") str=${str#*"$3"}
         done
         [[ -n "$str" ]] && ret_arr+=("$str")
     fi

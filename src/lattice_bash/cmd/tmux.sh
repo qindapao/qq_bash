@@ -45,7 +45,7 @@ lattice_tmux_apply_tui_width ()
     [[ -n "${TMUX_PANE:-}" ]] || return 0
     local total w
     total=$(lattice_tmux_quick display-message -p -t "$TMUX_PANE" '#{window_width}' 2>/dev/null) || return 0
-    [[ "$total" =~ ^[0-9]+$ ]] || return 0
+    [[ "$total" == +([0123456789]) ]] || return 0
     w=$(( total * 30 / 100 ))
     (( w < 24 )) && w=24
     (( w >= total - 24 )) && w=$(( total - 24 ))

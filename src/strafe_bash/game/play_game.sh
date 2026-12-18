@@ -99,7 +99,8 @@ _mouse_apply () {
     [[ "$seq" == *M || "$seq" == *m ]] || return 0
     local ev=${seq: -1} body=${seq:2:${#seq}-3} mb mx my
     IFS=';' read -r mb mx my <<< "$body"
-    [[ "$mx" =~ ^[0-9]+$ && "$my" =~ ^[0-9]+$ ]] || return 0
+    [[ "$mx" == +([0123456789]) &&
+       "$my" == +([0123456789]) ]] || return 0
     # 滚轮不移动飞机
     (( mb & 64 )) && return 0
     # SGR 的 m 通常是 release，但 WindTerm 的 no-button motion 也会用 m。
@@ -563,7 +564,7 @@ _play_game_tick () {
             for (( _hx=_hx1 ; _hx<=_hx2 ; _hx++ )) ; do
                 _hi=$(( (_hy - 1) * FB_W + (_hx - 1) ))
                 _ho=${FB_OWNER[_hi]:-0}
-                [[ "$_ho" == [0-9]* ]] || continue
+                [[ "$_ho" == [0123456789]* ]] || continue
                 (( _ho > 0 )) || continue
                 _hslot=$(( _ho - 1 ))
                 (( EB_ALIVE[_hslot] )) || continue
@@ -1095,7 +1096,7 @@ _play_game_tick () {
             local dtype=${_d[dtype]}
             xo_obj_bury "$d"
             case "$dtype" in
-                2|3|4|5)
+                [2345])
                     # 切换到本局该档位的武器对象；武器对象常驻，不销毁。
                     # dtype 现在直接对应 tier（2..5），t2..t5 一一对应。
                     local _wnew=${OBJ_player["w$dtype"]}
@@ -1401,9 +1402,9 @@ play_game () {
                     fi
                     continue
                     ;;
-                m|M)
+                [mM])
                     ;;
-                p|P)
+                [pP])
                     if (( paused )) ; then
                         # 恢复游戏时保留 paused_drawn，让下面的清行逻辑擦掉 PAUSED 行
                         paused=0
@@ -1423,8 +1424,8 @@ play_game () {
                     fi
                     paused_changed=1
                     ;;
-                q|Q) running=0 ; break ;;
-                s|S)
+                [qQ]) running=0 ; break ;;
+                [sS])
                     if (( paused )) ; then
                         if save_game ; then msg="SAVED" ; else msg="SAVE FAILED" ; fi
                         msg_tick=50
@@ -1432,7 +1433,7 @@ play_game () {
                         G_DY=1
                     fi
                     ;;
-                l|L)
+                [lL])
                     if (( paused )) ; then
                         if load_game ; then
                             # 读档成功后立刻回到游戏，不再停在暂停画面
@@ -1459,14 +1460,14 @@ play_game () {
                         G_DX=1
                     fi
                     ;;
-                a|A|h|H) (( paused )) || G_DX=-1 ;;
-                d|D)     (( paused )) || G_DX=1  ;;
-                w|W|k|K) (( paused )) || G_DY=-1 ;;
-                j|J)     (( paused )) || G_DY=1  ;;
-                y|Y)     (( paused )) || { G_DX=-1 ; G_DY=-1 ; } ;;
-                u|U)     (( paused )) || { G_DX=1  ; G_DY=-1 ; } ;;
-                b|B)     (( paused )) || { G_DX=-1 ; G_DY=1  ; } ;;
-                n|N)     (( paused )) || { G_DX=1  ; G_DY=1  ; } ;;
+                [aAhH]) (( paused )) || G_DX=-1 ;;
+                [dD])     (( paused )) || G_DX=1  ;;
+                [wWkK]) (( paused )) || G_DY=-1 ;;
+                [jJ])     (( paused )) || G_DY=1  ;;
+                [yY])     (( paused )) || { G_DX=-1 ; G_DY=-1 ; } ;;
+                [uU])     (( paused )) || { G_DX=1  ; G_DY=-1 ; } ;;
+                [bB])     (( paused )) || { G_DX=-1 ; G_DY=1  ; } ;;
+                [nN])     (( paused )) || { G_DX=1  ; G_DY=1  ; } ;;
                 ' ')
                     if (( !paused )) ; then
                         (( ${OBJ_player[bombs]:-0} > 0 )) && G_WANT_BOMB=1

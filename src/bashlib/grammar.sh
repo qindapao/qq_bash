@@ -8,6 +8,7 @@ export -A BASH_GRAMMAR=()
 #
 #   LC_CTYPE=UTF-8   → ${#s} and ${s:i:1} work on characters, not bytes.
 #   LC_COLLATE=C     → [[ a < b ]] uses deterministic ASCII byte order.
+#   globasciiranges  → pattern bracket ranges use ASCII regardless of locale.
 #   LC_ALL non-empty → overrides both; the library must not silently overwrite
 #                      the caller's global locale.
 #
@@ -103,7 +104,7 @@ grammar_set_locale ()
     # 收集系统可用的 UTF-8 locale
     local avail_locales_list
     avail_locales_list=$(locale -a 2>/dev/null |
-                        grep -iE '^[^\.]+\.utf-?8(@[a-zA-Z0-9_-]+)?$')
+                        grep -iE '^[^\.]+\.utf-?8(@[a-zA-Z0123456789_-]+)?$')
     local -a avail_locales=()
     [[ -n "$avail_locales_list" ]] && mapfile -t avail_locales <<< "$avail_locales_list"
 
@@ -216,6 +217,10 @@ grammar_detect ()
 # 只有当执行的函数完全在本模块内部且不依赖其他模块时，才是安全的。
 grammar_detect
 grammar_set_locale
+
+# 字母 range（[A-Za-z]）按 ASCII 解释；数字仍必须在模式中显式枚举。
+shopt -s globasciiranges
+
 readonly BASH_GRAMMAR
 
 #-------------------------------------------------------------------------------

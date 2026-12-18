@@ -144,6 +144,27 @@ readonly X_VALUE_FALSE="false$X"
 readonly X_VALUE_NULL_OBJ="{}$X"
 readonly X_VALUE_NULL_ARR="[]$X"
 
+# Token validation patterns for _x_split_tokens (used with extglob).
+# {?*} is greedy on purpose: a dict key may contain {}; {a}{b} is one token.
+# <id> must be a positive integer; mixed shapes are rejected after one deletion.
+# X_TOKEN_EXT_PAT_INSERT additionally allows () as a main-key token.
+X_TOKEN_EXT_PAT='@({?*}|<[123456789]*([0123456789])>|'
+X_TOKEN_EXT_PAT+='\[@(0|[123456789]*([0123456789])|'
+X_TOKEN_EXT_PAT+='-[123456789]*([0123456789]))\])'
+
+X_TOKEN_EXT_PAT_INSERT='@({?*}|<[123456789]*([0123456789])>|'
+X_TOKEN_EXT_PAT_INSERT+='\[@(0|[123456789]*([0123456789])|'
+X_TOKEN_EXT_PAT_INSERT+='-[123456789]*([0123456789]))\]|'
+X_TOKEN_EXT_PAT_INSERT+='\(@(0|[123456789]*([0123456789]))\))'
+
+readonly X_TOKEN_EXT_PAT X_TOKEN_EXT_PAT_INSERT
+
+# 旧版内联 pattern（仅作参考；数字 range 会受 locale 影响，不要直接启用）：
+# normal:
+#   '@({?*}|<[1-9]*([0-9])>|\[@(0|[1-9]*([0-9])|-[1-9]*([0-9]))\])'
+# insert:
+#   '@({?*}|<[1-9]*([0-9])>|\[@(0|[1-9]*([0-9])|-[1-9]*([0-9]))\]|\(@(0|[1-9]*([0-9]))\))'
+
 # ===== 公开 API：初始化 =====
 
 #-------------------------------------------------------------------------------
@@ -2115,7 +2136,6 @@ _x_split_tokens ()
     # count toward the budget. body/tokens_str are branch-exclusive.
     local -n w_tokens=$1 ; w_tokens=()
     local token ext_pat - IFS=$X
-
     [[ -n "$2" ]] || return $X_RET_ENUM_OK
 
     # Non-empty is already handled above. Check leading/adjacent separators
@@ -2154,12 +2174,10 @@ _x_split_tokens ()
 
     # 插入语义中才用()。
     # 混合形状 {key1}<0> 不能当成两个 token；单个 / + # 只匹配一个 token 形状。
-    # 字典 token 的 {?*} 贪婪是有意的：key 内部允许 {}，{a}{b} 是合法 token。
-    # 物理 <id> 一定是正整数；不能写成 <?*>，否则 <a>/<1><2> 都会被放进来。
     if ((${3:-0})) ; then
-        ext_pat='@({?*}|<[1-9]*([0-9])>|\[@(0|[1-9]*([0-9])|-[1-9]*([0-9]))\]|\(@(0|[1-9]*([0-9]))\))'
+        ext_pat=$X_TOKEN_EXT_PAT_INSERT
     else
-        ext_pat='@({?*}|<[1-9]*([0-9])>|\[@(0|[1-9]*([0-9])|-[1-9]*([0-9]))\])'
+        ext_pat=$X_TOKEN_EXT_PAT
     fi
 
     # ${w_tokens[*]/...} 的替换是按元素逐个做的，IFS 只影响最后拼接。

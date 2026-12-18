@@ -3,7 +3,7 @@
 set -u
 
 key=${1:-}
-case "$key" in A|B|C) ;; *) exit 2 ;; esac
+case "$key" in [ABC]) ;; *) exit 2 ;; esac
 state=${LATTICE_STATE_DIR:-}
 [[ -n "$state" ]] || exit 1
 reader="${LATTICE_HOME:-}/executor/read-clipboard.sh"

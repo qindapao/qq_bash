@@ -110,7 +110,7 @@ xo_save ()
     # save hook 只负责写外部文件，不得修改运行时状态；
     # load hook 在核心状态恢复后执行，可以恢复自己管理的外部字段。
     for hook in "${hooks[@]}" ; do
-        [[ "$hook" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || {
+        [[ "$hook" == [A-Za-z_]*([A-Za-z0123456789_]) ]] || {
             die ERR "xo_save: invalid hook name ${hook@Q}"
             return 1
         }

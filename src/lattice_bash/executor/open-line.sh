@@ -9,7 +9,7 @@ line=${line%$'\r'}
 line=${line#"${line%%[![:space:]]*}"}
 line=${line%"${line##*[![:space:]]}"}
 [[ -n "$line" ]] || exit 0
-line=$(printf '%s' "$line" | sed -E 's/\x1B\[[0-9;]*[mK]//g')
+line=$(printf '%s' "$line" | sed -E 's/\x1B\[[0123456789;]*[mK]//g')
 base=${1:-$PWD}
 
 candidate=''
@@ -22,7 +22,7 @@ for token in "${tokens[@]}" ; do
 
     path=$token
     lineno=''
-    if [[ "$token" =~ ^(.+):([0-9]+)(:.*)?$ ]] ; then
+    if [[ "$token" =~ ^(.+):([0123456789]+)(:.*)?$ ]] ; then
         path=${BASH_REMATCH[1]}
         lineno=${BASH_REMATCH[2]}
     fi

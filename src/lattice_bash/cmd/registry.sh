@@ -367,7 +367,7 @@ lattice_registry_start_params ()
         name=${spec%%=*}
         default=''
         [[ "$spec" == *=* ]] && default=${spec#*=}
-        [[ "$name" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || {
+        [[ "$name" == [A-Za-z_]*([A-Za-z0123456789_]) ]] || {
             lattice_status "bad parameter name: $name" error
             return 1
         }
@@ -584,7 +584,7 @@ lattice_command_expand ()
     for pair in "$@" ; do
         name=${pair%%=*}
         value=${pair#*=}
-        [[ "$name" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || {
+        [[ "$name" == [A-Za-z_]*([A-Za-z0123456789_]) ]] || {
             lattice_status "invalid parameter name: $name" error
             REPLY=''
             return 1
@@ -616,7 +616,8 @@ lattice_command_expand ()
             fi
             name=${rest%%'}}'*}
             rest=${rest#*'}}'}
-            if [[ ! "$name" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || [[ -z "${values[$name]+_}" ]] ; then
+            if [[ "$name" != [A-Za-z_]*([A-Za-z0123456789_]) ]] ||
+               [[ -z "${values[$name]+_}" ]] ; then
                 lattice_status "unknown placeholder: $name" error
                 REPLY=''
                 return 1
@@ -660,7 +661,7 @@ lattice_command_expand ()
             fi
             name=${rest%%'}]'*}
             rest=${rest#*'}]'}
-            if [[ ! "$name" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] ; then
+            if [[ "$name" != [A-Za-z_]*([A-Za-z0123456789_]) ]] ; then
                 lattice_status "invalid raw placeholder: $name" error
                 REPLY=''
                 return 1

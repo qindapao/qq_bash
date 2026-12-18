@@ -1313,9 +1313,9 @@ xo_obj_born ()
 
         # 名字规则：OBJ_ + 字母开头 + 标识符字符，一次匹配同时验证前缀和后缀。
         # pure numeric（OBJ_11）留给自动分配。[[ ]] 内建支持 extglob，无需 shopt。
-        [[ "$obj" == OBJ_[A-Za-z]*([A-Za-z0-9_]) ]] || {
+        [[ "$obj" == OBJ_[A-Za-z]*([A-Za-z0123456789_]) ]] || {
             die ERR "xo: named object '${obj}' must match"\
-                    "OBJ_[A-Za-z]*([A-Za-z0-9_])"
+                    "OBJ_[A-Za-z]*([A-Za-z0123456789_])"
             return 1
         }
 

@@ -12,7 +12,7 @@ eg ()
 {
     local spec=${1:-} file line=1
     [[ -n "$spec" ]] || { printf 'usage: eg file[:line]\n' >&2; return 2; }
-    if [[ "$spec" =~ ^(.*):([0-9]+)(:.*)?$ ]] ; then
+    if [[ "$spec" =~ ^(.*):([0123456789]+)(:.*)?$ ]] ; then
         file=${BASH_REMATCH[1]}
         line=${BASH_REMATCH[2]}
     else

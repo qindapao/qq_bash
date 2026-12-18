@@ -94,7 +94,7 @@ game_over_screen () {
         IFS= read -rsn1 key || return 1
         case "$key" in
             ''|$'\r'|$'\n') return 0 ;;
-            q|Q) return 1 ;;
+            [qQ]) return 1 ;;
         esac
     done
 }

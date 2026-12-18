@@ -11,11 +11,11 @@ base=${1:-$PWD}
 line=1
 
 # Strip common SGR escapes if a colored grep line was copied.
-spec=$(printf '%s' "$spec" | sed -E 's/\x1B\[[0-9;]*[mK]//g')
+spec=$(printf '%s' "$spec" | sed -E 's/\x1B\[[0123456789;]*[mK]//g')
 
 # Find the last path:line-looking token anywhere in the selection. This also
 # handles a copied full grep line or a prompt-prefixed line.
-if [[ "$spec" =~ ([^[:space:]]+):([0-9]+)(:.*)?$ ]] ; then
+if [[ "$spec" =~ ([^[:space:]]+):([0123456789]+)(:.*)?$ ]] ; then
     file=${BASH_REMATCH[1]}
     line=${BASH_REMATCH[2]}
 else

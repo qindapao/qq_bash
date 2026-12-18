@@ -147,15 +147,15 @@ intro_screen () {
         _intro_draw "$_has_save" "$INTRO_PLANE"
         IFS= read -rsn1 key || { INTRO_ACTION=quit ; return 0 ; }
         case "$key" in
-            1|2|3|4)
+            [1234])
                 INTRO_PLANE=$key
                 _intro_plane_fields "$INTRO_PLANE"
                 INTRO_PLANE_CLS=$_icls
                 continue
                 ;;
             ''|$'\r'|$'\n'|' ') INTRO_ACTION=start ; return 0 ;;
-            l|L) (( _has_save )) && { INTRO_ACTION=load ; return 0 ; } ;;
-            q|Q) INTRO_ACTION=quit ; return 0 ;;
+            [lL]) (( _has_save )) && { INTRO_ACTION=load ; return 0 ; } ;;
+            [qQ]) INTRO_ACTION=quit ; return 0 ;;
         esac
     done
 }

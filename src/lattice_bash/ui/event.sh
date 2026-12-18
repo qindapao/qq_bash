@@ -36,7 +36,9 @@ lattice_handle_tree_mouse ()
     seq=${seq%[Mm]}
     local b x y row now path
     IFS=';' read -r b x y <<< "$seq"
-    [[ "$b" =~ ^[0-9]+$ && "$x" =~ ^[0-9]+$ && "$y" =~ ^[0-9]+$ ]] || return 0
+    [[ "$b" == +([0123456789]) &&
+       "$x" == +([0123456789]) &&
+       "$y" == +([0123456789]) ]] || return 0
     (( b & 32 )) && return 0
 
     local recent_h=${LATTICE_RECENT_LIMIT:-10}
@@ -170,7 +172,7 @@ lattice_handle_tree_key ()
             LATTICE_TREE_AT_PENDING=1
             lattice_status 'register: press a, b or c'
             ;;
-        0|1|2|3|4|5|6|7|8|9)
+        [0123456789])
             idx=$key
             (( idx < ${#LATTICE_RECENT_CMDS[@]} )) && lattice_recent_run_index "$idx"
             ;;
@@ -190,9 +192,9 @@ lattice_handle_tree_key ()
     if (( LATTICE_TREE_AT_PENDING )) ; then
         LATTICE_TREE_AT_PENDING=0
         case "$key" in
-        a|A) lattice_tree_register A ;;
-        b|B) lattice_tree_register B ;;
-        c|C) lattice_tree_register C ;;
+        [aA]) lattice_tree_register A ;;
+        [bB]) lattice_tree_register B ;;
+        [cC]) lattice_tree_register C ;;
         *)   lattice_status 'register: use @a, @b or @c' error ;;
         esac
         return 0
@@ -259,7 +261,7 @@ lattice_form_commit ()
         local confirm=${LATTICE_FORM_VALUES[0]:-}
         local delete_name=$LATTICE_FORM_DELETE_NAME
         lattice_form_close
-        if [[ "$confirm" =~ ^[yY]([eE][sS])?$ ]] ; then
+        if [[ "$confirm" == [yY]?([eE][sS]) ]] ; then
             lattice_registry_disable_name "$delete_name"
         fi
         LATTICE_MODE='commands'
@@ -383,7 +385,9 @@ lattice_handle_commands_mouse ()
     seq=${seq%[Mm]}
     local b x y row now idx
     IFS=';' read -r b x y <<< "$seq"
-    [[ "$b" =~ ^[0-9]+$ && "$x" =~ ^[0-9]+$ && "$y" =~ ^[0-9]+$ ]] || return 0
+    [[ "$b" == +([0123456789]) &&
+       "$x" == +([0123456789]) &&
+       "$y" == +([0123456789]) ]] || return 0
 
     if (( b >= 64 )) ; then
         local off=${LATTICE_CMD_OFFSET:-0}
@@ -436,7 +440,7 @@ lattice_handle_commands_key ()
     LATTICE_CMD_MANUAL_SCROLL=0
     if (( LATTICE_CMD_SEARCH )) ; then
         case "$key" in
-        p|D|R)
+        [pDR])
             lattice_registry_set_query "$LATTICE_CMD_QUERY$key"
             lattice_search_status_update
             return 0
@@ -554,7 +558,9 @@ lattice_handle_history_mouse ()
     seq=${seq%[Mm]}
     local b x y row offset body total now
     IFS=';' read -r b x y <<< "$seq"
-    [[ "$b" =~ ^[0-9]+$ && "$x" =~ ^[0-9]+$ && "$y" =~ ^[0-9]+$ ]] || return 0
+    [[ "$b" == +([0123456789]) &&
+       "$x" == +([0123456789]) &&
+       "$y" == +([0123456789]) ]] || return 0
     (( b & 32 )) && return 0
 
     if (( b >= 64 )) ; then
@@ -619,7 +625,7 @@ lattice_handle_history_key ()
     LATTICE_HISTORY_MANUAL_SCROLL=0
     if (( LATTICE_HISTORY_SEARCH )) ; then
         case "$key" in
-        p|D|R)
+        [pDR])
             lattice_history_set_query "${LATTICE_HISTORY_QUERY}$key"
             LATTICE_HISTORY_SELECTED=0
             _lattice_select_clamp $(( ${#LATTICE_HISTORY_VIEW[@]} - 1 ))

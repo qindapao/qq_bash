@@ -10,7 +10,7 @@ declare -gA _STRAFE_LOADED
 
 # 只接受非负整数
 _save_is_uint () {
-    [[ "${1:-}" =~ ^[0-9]+$ ]]
+    [[ "${1:-}" == +([0123456789]) ]]
 }
 
 # 存档只包含：
@@ -84,18 +84,18 @@ load_game () {
         [[ "$_line" == *=* ]] || return 1
         _k=${_line%%=*}
         _v=${_line#*=}
-        [[ "$_k" =~ ^[a-z0-9_]+$ ]] || return 1
+        [[ "$_k" == +([a-z0123456789_]) ]] || return 1
         SAVE[$_k]=$_v
     done < "$STRAFE_SAVE_FILE"
 
     # 存档版本就是游戏版本（v1.x.y）。这是第一版格式，不兼容更早的数字格式号；
     # 同一大版本内（v1.*）允许互相读取。
     local _ver=${SAVE[version]:-}
-    [[ "$_ver" =~ ^v1\.[0-9]+\.[0-9]+$ ]] || return 1
+    [[ "$_ver" == v1.+([0123456789]).+([0123456789]) ]] || return 1
 
     local _plane_cls=${SAVE[plane_cls]:-}
     [[ "$_plane_cls" == "Plane" ]] && _plane_cls=PlaneBee
-    [[ "$_plane_cls" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || return 1
+    [[ "$_plane_cls" == [A-Za-z_]*([A-Za-z0123456789_]) ]] || return 1
     declare -p "${_plane_cls}Obj" >/dev/null 2>&1 || return 1
     local _valid=0 _c
     for _c in "${PLANE_CLASSES[@]}" ; do
@@ -128,7 +128,7 @@ load_game () {
     local _cls
     for i in 1 2 3 4 5 ; do
         _cls=${SAVE[w${i}_cls]:-}
-        [[ "$_cls" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || return 1
+        [[ "$_cls" == [A-Za-z_]*([A-Za-z0123456789_]) ]] || return 1
         declare -p "${_cls}Obj" >/dev/null 2>&1 || return 1
     done
 
