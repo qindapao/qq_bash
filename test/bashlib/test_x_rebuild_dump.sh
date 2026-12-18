@@ -290,5 +290,11 @@ x_rebuild_from_dump t_bad "$bad_dump" >/dev/null 2>/tmp/test_x_rebuild_bad.err
 check '格式错误：重建返回非 0' '1' "$(( $? != 0 ))"
 check '格式错误：有明确报错' '1' "$(grep -c 'without trailing space' /tmp/test_x_rebuild_bad.err)"
 
+# 空 dump：必须在访问 tr_dump_list 前失败
+declare -A t_empty=()
+x_rebuild_from_dump t_empty '' >/dev/null 2>/tmp/test_x_rebuild_empty.err
+check '空 dump：重建返回非 0' '1' "$(( $? != 0 ))"
+check '空 dump：有明确报错' '1' "$(grep -c 'empty dump' /tmp/test_x_rebuild_empty.err)"
+
 printf '\n---- 共断言 %d 项，失败 %d 项 ----\n' "$CHECKS" "$FAILS"
 (( FAILS == 0 )) && exit 0 || exit 1

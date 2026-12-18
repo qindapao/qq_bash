@@ -227,7 +227,8 @@ x_get_leaf ()
 #      $2=树名  $3=物理全 key（空=整棵树）
 #      $4=起始 node_id（可选）  $5=物理全 key（可选）
 # @out $1=新树（关联数组 KV 格式）
-# @ret 0=OK  2=X_RET_ENUM_KEY_IS_LEAF  3=KEY_IS_NOTFOUND  4=KEY_IS_INVALID
+# @ret 0=OK  2=X_RET_ENUM_KEY_IS_LEAF
+#      3=X_RET_ENUM_KEY_IS_NOTFOUND  4=X_RET_ENUM_KEY_IS_INVALID
 x_get_tree ()
 {
     # local - ; set +x
@@ -333,8 +334,10 @@ x_get_tree ()
 
 # 获取节点类型。
 # @in  $1=树名  $2=节点 ID
-# @ret X_NODE_KIND_OBJ=1 / ARR=2 / OBJ_EMPTY=3 / ARR_EMPTY=4
-#      / LEAF=5 / LEAF_NULL=6 / UNKNOWN=7
+# @ret X_NODE_KIND_OBJ=1 / X_NODE_KIND_ARR=2
+#      / X_NODE_KIND_OBJ_EMPTY=3 / X_NODE_KIND_ARR_EMPTY=4
+#      / X_NODE_KIND_LEAF=5 / X_NODE_KIND_LEAF_NULL=6
+#      / X_NODE_KIND_UNKNOWN=7
 x_get_node_type ()
 {
     # local - ; set +x
@@ -1007,8 +1010,9 @@ x_insert ()
 #      $2=目标数组的物理路径（空=根；路径必须指向 ARR，不含末尾 []/()）
 #      $3=值（可以是 X_VALUE_NULL_ARR / X_VALUE_NULL_OBJ 或普通标量）
 # @out REPLY=新节点 ID
-# @ret 0=OK  3=KEY_IS_NOTFOUND  4=KEY_IS_INVALID  7=KEY_IS_NULL
-#      8=KEY_UP_LEV_TYPE_MISMATCH
+# @ret 0=OK  3=X_RET_ENUM_KEY_IS_NOTFOUND
+#      4=X_RET_ENUM_KEY_IS_INVALID  7=X_RET_ENUM_KEY_IS_NULL
+#      8=X_RET_ENUM_KEY_UP_LEV_TYPE_MISMATCH
 x_array_push ()
 {
     local tr_t_name=$1 tr_path=$2 tr_value=$3 tr_node tr_node_phys=''
@@ -1263,7 +1267,8 @@ x_qinserts ()
 #
 # @in  $1=树名  $2=完整物理路径（从根开始）  $3=值
 #      $4=起始节点 ID（默认 ROOT）  $5=已遍历物理前缀（默认空）
-# @ret 0=OK  3=KEY_IS_NOTFOUND  4=KEY_IS_INVALID
+# @ret 0=OK  3=X_RET_ENUM_KEY_IS_NOTFOUND
+#      4=X_RET_ENUM_KEY_IS_INVALID
 #-------------------------------------------------------------------------------
 x_insert_dict ()
 {
@@ -1869,7 +1874,7 @@ x_dump ()
 # @in  $1=输出关联数组名（调用方先声明 local -A / declare -gA）
 #      $2=dump 字符串
 # @out $1=重建后的树
-# @ret 0=OK  其他=透传内部错误
+# @ret 0=OK  50=X_RET_ENUM_TREE_IS_INVALID  其他=透传内部错误
 x_rebuild_from_dump ()
 {
     local -n tr_w_tree=$1 ; tr_w_tree=()
@@ -1889,8 +1894,15 @@ x_rebuild_from_dump ()
     done
 
     # 如果数组的最后一个元素是 max_index => 那么剔除它
-    if [[ "${tr_dump_list[-1]//[[:space:]]/}" == max_index* ]] ; then
+    if ((${#tr_dump_list[@]})) &&
+       [[ "${tr_dump_list[-1]//[[:space:]]/}" == max_index* ]] ; then
         unset -v 'tr_dump_list[-1]'
+    fi
+
+    # 最小校验：没有可解析的 dump 内容就不能继续访问 tr_dump_list。
+    if ((${#tr_dump_list[@]} == 0)) ; then
+        die ERR "x_rebuild_from_dump: empty dump"
+        return $X_RET_ENUM_TREE_IS_INVALID
     fi
 
     # 通过 tr_dump_list[1] 的前置空格和 tr_dump_list[0] 的前置空格来判断当前的
@@ -2263,8 +2275,8 @@ _x_negative_token_to_positive ()
 #
 # 校验子树是否合法（关联数组、非空、有根节点）。
 # @in  $1=树名
-# @ret 0=OK  50=X_RET_ENUM_TREE_IS_INVALID  51=TREE_IS_EMPTY
-#      52=TREE_NOT_HAVE_ROOT
+# @ret 0=OK  50=X_RET_ENUM_TREE_IS_INVALID
+#      51=X_RET_ENUM_TREE_IS_EMPTY  52=X_RET_ENUM_TREE_NOT_HAVE_ROOT
 _x_tree_is_valid ()
 {
     local -n tr_tree=$1
@@ -2366,7 +2378,7 @@ _x_token_to_node_id ()
         tr_real_full_key+="$tr_token$X"
 
         ((tr_need_index_full_key)) && {
-            # 树默认合法：<id> 不应缺失；这里不接 4=KEY_IS_INVALID，
+            # 树默认合法：<id> 不应缺失；这里不接 4=X_RET_ENUM_KEY_IS_INVALID，
             # 统一按空值返回 3=NOTFOUND。
             _x_resolve_physical_token "$2" "$tr_token" "$tr_node"
             tr_token_index=$REPLY

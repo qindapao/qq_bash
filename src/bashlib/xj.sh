@@ -25,8 +25,9 @@ readonly X_RET_ENUM_KEY_PARAMETER_LENGTH_EXCEEDS_LIMIT=14
 # 快速 JSON 序列化（一次性 fork gobolt，超长参数自动降级到 slow）。
 # @in  $1=树名  $2=物理全 key（空=整棵树）
 # @out REPLY=JSON 字符串
-# @ret 0=OK  10=OTHER_TOOL_NOT_INSTALLED
-#      14=PARAMETER_LENGTH_EXCEEDS_LIMIT  52=TREE_NOT_HAVE_ROOT
+# @ret 0=OK  10=X_RET_ENUM_KEY_OTHER_TOOL_NOT_INSTALLED
+#      14=X_RET_ENUM_KEY_PARAMETER_LENGTH_EXCEEDS_LIMIT
+#      52=X_RET_ENUM_TREE_NOT_HAVE_ROOT
 x_to_json ()
 {
     REPLY=
@@ -138,7 +139,8 @@ x_to_json ()
 # @in  $1=输出关联数组名（调用方先声明 local -A）
 #      $2=JSON 字符串  $3..=go 侧需要的 bjson 路径（可选）
 # @out $1=新树（关联数组 KV 格式）
-# @ret 0=OK  10=OTHER_TOOL_NOT_INSTALLED  11=BJSON_TYPE_INVALID
+# @ret 0=OK  10=X_RET_ENUM_KEY_OTHER_TOOL_NOT_INSTALLED
+#      11=X_RET_ENUM_KEY_BJSON_TYPE_INVALID
 x_from_json ()
 {
     REPLY=
