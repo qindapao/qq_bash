@@ -144,7 +144,7 @@ done
 wait
 
 if ((${#FILES[@]})) ; then
-    cat -- "${FILES[@]}" | sort
+    cat -- "${FILES[@]}" | LC_ALL=C sort
 fi
 
 rm -rf -- "$TMPDIR"

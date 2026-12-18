@@ -53,32 +53,17 @@ die ()
 # 确保 Bash 的 ${#str} / ${str:i:1} 按 UTF-8 字符而非字节处理。
 #
 # 【检查机制】
-#   1. 物理探针：用 UTF-8 '中' 实测，若 ${#str}==1 则环境健康，
-#       仅 export LC_COLLATE=C 后返回，不执行任何外部命令。
-#       [注意]: LC_ALL 非空时，export LC_COLLATE=C 会被压制，
-#           导致排序按语言规则而非 ASCII 字节序
-#           ([a-z] 范围匹配不受影响)。
-#   2. charmap 检查：若底层编码非 UTF-8，警告并退出。
-#   3. LC_ALL 拦截：LC_ALL 优先级最高，库无权覆盖（避免污染 LC_TIME 等），
-#       若已设置则发出警告，交由用户自行修复。
+#   1. LC_ALL 拦截：LC_ALL 优先级最高，库无权覆盖（避免污染 LC_TIME 等），
+#      若已设置则发出警告，交由用户自行修复。
+#   2. 物理探针：用 UTF-8 '中' 实测，若 ${#str}==1 则环境健康，
+#      仅 export LC_COLLATE=C 后返回，不执行任何外部命令。
+#   3. charmap 检查：若底层编码非 UTF-8，警告并退出。
 #   4. 自动修复：LC_ALL 未设置时，强制 LC_COLLATE=C，
 #       并动态寻找可用 UTF-8 locale，export LC_CTYPE 完成修复。
 grammar_set_locale ()
 {
-    local probe_zh ; printf -v probe_zh '\xe4\xb8\xad'
-    if ((${#probe_zh}==1)) ; then
-        # LC_ALL 有设置的情况下这个失效
-        export LC_COLLATE=C
-        return 0
-    fi
-    local charmap=$(locale charmap 2>/dev/null)
-    if [[ "$charmap" != *[uU][tT][fF]-8* ]] &&
-       [[ "$charmap" != *[uU][tT][fF]8* ]] ; then
-        die WARN "Strict UTF-8 required. Now is: $charmap"
-        return 0
-    fi
-
-    if [[ -n "$LC_ALL" ]] ; then
+    # LC_ALL 为空视为未设置；只有非空的 LC_ALL 才真正覆盖 locale。
+    if [[ -n "${LC_ALL:-}" ]] ; then
         local warn_str= cr=$'\n'
         warn_str+="$cr"
         warn_str+="================================================================$cr"
@@ -101,7 +86,17 @@ grammar_set_locale ()
         die WARN "$warn_str"
         return 0
     fi
+
+    local probe_zh ; printf -v probe_zh '\xe4\xb8\xad'
     export LC_COLLATE=C
+    ((${#probe_zh}==1)) && return 0
+
+    local charmap=$(locale charmap 2>/dev/null)
+    if [[ "$charmap" != *[uU][tT][fF]-8* ]] &&
+       [[ "$charmap" != *[uU][tT][fF]8* ]] ; then
+        die WARN "Strict UTF-8 required. Now is: $charmap"
+        return 0
+    fi
 
     # 收集系统可用的 UTF-8 locale
     local avail_locales_list
@@ -156,11 +151,8 @@ grammar_set_locale ()
 
 grammar_detect ()
 {
-    # *. 当前进程的命令替换
-    local bash_version_1=${BASH_VERSION%%.*} \
-          bash_version_2=${BASH_VERSION#*.}
-    local -i bash_version
-    printf -v bash_version "%d%03d" "$bash_version_1" "${bash_version_2%%.*}"
+    # 特性可用性看实际解释器版本；BASH_COMPAT 只影响兼容行为，不会移除语法。
+    local -i bash_version=$((BASH_VERSINFO[0]*1000+BASH_VERSINFO[1]))
 
     if ((bash_version>=5003)) ; then
         BASH_GRAMMAR[current_shell_process_replace]=1

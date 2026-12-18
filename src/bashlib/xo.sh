@@ -1648,7 +1648,7 @@ xo_fire_stats ()
             "${XO_RES_LIMIT[$1]:-$XO_RES_LIMIT_DEFAULT}"
         return 0
     fi
-    for cls in $( printf '%s\n' "${!XO_RES_COUNT[@]}" | sort ) ; do
+    for cls in $( printf '%s\n' "${!XO_RES_COUNT[@]}" | LC_ALL=C sort ) ; do
         printf '%-16s %s / %s\n' "$cls" "${XO_RES_COUNT[$cls]}" \
             "${XO_RES_LIMIT[$cls]:-$XO_RES_LIMIT_DEFAULT}"
     done

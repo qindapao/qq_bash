@@ -86,8 +86,8 @@ manifest_file_list=$(<MANIFEST)
 manifest_file_list=$(printf '%s' "$manifest_file_list" |
 	grep -v '^[[:space:]]*#' |
 	grep -v '^[[:space:]]*$' |
-	sort)
-project_file_list=$(get_project_file_list | sort)
+	LC_ALL=C sort)
+project_file_list=$(get_project_file_list | LC_ALL=C sort)
 
 if diff_two_str_side_by_side "$manifest_file_list" "$project_file_list" "$RESULT_FILE" "MANIFEST file list" "project file list" ; then
 	echo -e "${COLOR_GREEN}Congratulations, the content is consistent.${COLOR_RESET}"
