@@ -57,8 +57,7 @@ die ()
 #      若已设置则发出警告，交由用户自行修复。
 #   2. 物理探针：用 UTF-8 '中' 实测，若 ${#str}==1 则环境健康，
 #      仅 export LC_COLLATE=C 后返回，不执行任何外部命令。
-#   3. charmap 检查：若底层编码非 UTF-8，警告并退出。
-#   4. 自动修复：LC_ALL 未设置时，强制 LC_COLLATE=C，
+#   3. 自动修复：LC_ALL 未设置时，强制 LC_COLLATE=C，
 #       并动态寻找可用 UTF-8 locale，export LC_CTYPE 完成修复。
 grammar_set_locale ()
 {
@@ -90,13 +89,6 @@ grammar_set_locale ()
     local probe_zh ; printf -v probe_zh '\xe4\xb8\xad'
     export LC_COLLATE=C
     ((${#probe_zh}==1)) && return 0
-
-    local charmap=$(locale charmap 2>/dev/null)
-    if [[ "$charmap" != *[uU][tT][fF]-8* ]] &&
-       [[ "$charmap" != *[uU][tT][fF]8* ]] ; then
-        die WARN "Strict UTF-8 required. Now is: $charmap"
-        return 0
-    fi
 
     # 收集系统可用的 UTF-8 locale
     local avail_locales_list
