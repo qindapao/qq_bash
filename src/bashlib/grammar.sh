@@ -1,7 +1,7 @@
 declare -gA _BASHLIB_IMPORTED
 ((_BASHLIB_IMPORTED[grammar]++)) && return 0
 
-export -A BASH_GRAMMAR=()
+declare -gA BASH_GRAMMAR=()
 # 字母 range（[A-Za-z]）按 ASCII 解释；数字仍必须在模式中显式枚举。
 shopt -s globasciiranges
 
