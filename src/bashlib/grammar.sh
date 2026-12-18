@@ -2,6 +2,8 @@ declare -gA _BASHLIB_IMPORTED
 ((_BASHLIB_IMPORTED[grammar]++)) && return 0
 
 export -A BASH_GRAMMAR=()
+# 字母 range（[A-Za-z]）按 ASCII 解释；数字仍必须在模式中显式枚举。
+shopt -s globasciiranges
 
 # ================================================================================
 # Locale contract for the whole library
@@ -117,7 +119,7 @@ grammar_set_locale ()
     local chosen="" c=""
     local old_ifs=$IFS IFS=$'\n'
     local _avail_nl_lc=$'\n'"${avail_locales[*]}"$'\n'
-    local IFS=$old_ifs
+    IFS=$old_ifs
     _avail_nl_lc=${_avail_nl_lc,,}
 
     for c in    "C.UTF-8" \
@@ -155,18 +157,26 @@ grammar_set_locale ()
 grammar_detect ()
 {
     # *. 当前进程的命令替换
-    local get_1
-    if ( eval 'get_1=${ echo "1";}' 2>/dev/null ) ; then
+    local bash_version_1=${BASH_VERSION%%.*} \
+          bash_version_2=${BASH_VERSION#*.}
+    local -i bash_version
+    printf -v bash_version "%d%03d" "$bash_version_1" "${bash_version_2%%.*}"
+
+    if ((bash_version>=5003)) ; then
         BASH_GRAMMAR[current_shell_process_replace]=1
     else
         BASH_GRAMMAR[current_shell_process_replace]=0
     fi
 
-    # *. @K 变量替换
-    local -A temp_assoc=(['1 2']='a b')
-    # 必须在 子 shell 中去探测，不然脚本会因为语法错误而崩溃
-    # 并且必须使用 eval 不然脚本会在第一次解析阶段就崩溃
-    if ( eval 'test_at_k_expand=${temp_assoc[*]@K}' 2>/dev/null ) ; then
+    # *. @K 变量替换（Bash 5.1+）
+    if ((bash_version>=5001)) ; then
+        BASH_GRAMMAR[at_K_var_substitution]=1
+    else
+        BASH_GRAMMAR[at_K_var_substitution]=0
+    fi
+
+    # *. @k 变量替换（Bash 5.2+）
+    if ((bash_version>=5002)) ; then
         BASH_GRAMMAR[at_k_var_substitution]=1
     else
         BASH_GRAMMAR[at_k_var_substitution]=0
@@ -179,29 +189,32 @@ grammar_detect ()
     # else
     #     BASH_GRAMMAR[process_substitution]=0
     # fi
-    
+
     # *. 检查 patsub_replacement
-    if shopt | grep -wq "^patsub_replacement" ; then
+    if shopt -q patsub_replacement &>/dev/null ; then
         BASH_GRAMMAR[patsub_replacement]=1
     else
-        BASH_GRAMMAR[patsub_replacement]=0
+        if shopt -s patsub_replacement &>/dev/null ; then
+            BASH_GRAMMAR[patsub_replacement]=1
+            shopt -u patsub_replacement
+        else
+            BASH_GRAMMAR[patsub_replacement]=0
+        fi
     fi
 
     # 打桩验证低版本特性
     # BASH_GRAMMAR[current_shell_process_replace]=0
+    # BASH_GRAMMAR[at_K_var_substitution]=0
     # BASH_GRAMMAR[at_k_var_substitution]=0
     # BASH_GRAMMAR[patsub_replacement]=0
 
     # *. compgen -V 数组导出（Bash 5.3+）
-    if ( unset -v _tmp_compgen_v ; \
-        compgen -V _tmp_compgen_v -A variable BASH >/dev/null 2>&1 &&
-        [[ -v _tmp_compgen_v ]] &&
-        ((${#_tmp_compgen_v[@]})) ) ; then
+    local -a _tmp_compgen_v
+    if compgen -V _tmp_compgen_v -A variable BASH &>/dev/null ; then
         BASH_GRAMMAR[compgen_v]=1
     else
         BASH_GRAMMAR[compgen_v]=0
     fi
-
 
     local -a bash_grammar=()
     local key
@@ -216,12 +229,9 @@ grammar_detect ()
 # 注意：模块加载阶段执行代码可能在存在环形依赖时导致初始化失败。
 # 只有当执行的函数完全在本模块内部且不依赖其他模块时，才是安全的。
 grammar_detect
-grammar_set_locale
-
-# 字母 range（[A-Za-z]）按 ASCII 解释；数字仍必须在模式中显式枚举。
-shopt -s globasciiranges
-
 readonly BASH_GRAMMAR
+
+grammar_set_locale
 
 #-------------------------------------------------------------------------------
 

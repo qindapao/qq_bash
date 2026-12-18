@@ -163,7 +163,7 @@ test_case3 ()
 # local -A "k2=(${AS_DICT_TEMP[*]@K})"
 test_case4 ()
 {
-    if (( ! BASH_GRAMMAR[at_k_var_substitution] )) ; then
+    if (( ! BASH_GRAMMAR[at_K_var_substitution] )) ; then
         log_test 1 1
         return 0
     fi

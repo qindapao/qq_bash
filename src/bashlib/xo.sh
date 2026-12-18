@@ -854,7 +854,7 @@ _xo_init_class ()
             # 相邻，内部顺序是哈希序），两段展开按文本先后拼进同一个词链表；declare
             # 按词序逐对 assoc_insert，同键后写覆盖先写 —— 所以本类字段一定覆盖父类
             # 同名字段。同时省掉"先拷到 temp_obj"的一步（~300µs/类）。
-            if ((BASH_GRAMMAR[at_k_var_substitution])) ; then
+            if ((BASH_GRAMMAR[at_K_var_substitution])) ; then
                 if [[ "$cls" == 'Base' ]] ; then
                     # 低版本的 bash 上必须用 eval 保护起来，不然会报语法错误
                     eval -- 'declare -gA "BaseObj=(${cur_obj[*]@K})"'
@@ -896,7 +896,7 @@ _xo_init_class ()
                 }
             done
             # 父类只有元键，自己的模板里已经包含这些元键，直接从模板建树。
-            if ((BASH_GRAMMAR[at_k_var_substitution])) ; then
+            if ((BASH_GRAMMAR[at_K_var_substitution])) ; then
                 # 低版本 bash 的语法保护
                 eval -- 'declare -gA "${cls}Obj=(${temp_obj[*]@K})"'
             else
@@ -909,7 +909,7 @@ _xo_init_class ()
             fi
         else
             # 树类 + 树父类：复制父类树，再把当前类的叶子 x_insert 上去
-            if ((BASH_GRAMMAR[at_k_var_substitution])) ; then
+            if ((BASH_GRAMMAR[at_K_var_substitution])) ; then
                 eval -- 'declare -gA "${cls}Obj=(${father_obj0[*]@K})"'
             else
                 declare -gA "${cls}Obj=()"
@@ -1080,7 +1080,7 @@ _xo_init_class ()
 
         # 类对象保存一份字符串缓存，用于创建实例对象的时候加速
         local -n c_obj="${cls}Obj"
-        if ((BASH_GRAMMAR[at_k_var_substitution])) ; then
+        if ((BASH_GRAMMAR[at_K_var_substitution])) ; then
             eval -- 'declare -g ${cls}ObjStr="${c_obj[*]@K}"'
         else
             array_to_kv_q_str "${cls}Obj"
