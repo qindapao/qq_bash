@@ -8,6 +8,8 @@ English | [简体中文](README_CN.md)
 
 ![Lattice workbench](docs/src/images/lattice_1.png)
 
+![strafe_bash gameplay](docs/src/images/strafe_bash.gif)
+
 `qq_bash` is a small standard library, an object system, an `x` tree, and two
 applications built with them. Everything is Bash; there is no Node, Python, or
 game runtime.

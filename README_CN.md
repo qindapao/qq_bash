@@ -8,6 +8,8 @@
 
 ![Lattice 工作台](docs/src/images/lattice_1.png)
 
+![strafe_bash 游戏画面](docs/src/images/strafe_bash.gif)
+
 `qq_bash` 包含一个小型标准库、一个对象系统、一棵 `x` 树，以及用它们构建的两个应用。
 全部代码都是 Bash，不依赖 Node、Python 或游戏运行时。
 
