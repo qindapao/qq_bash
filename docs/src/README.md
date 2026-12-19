@@ -21,6 +21,7 @@ for your existing shell.
 - Bash 4.4.23 or newer. Bash 5+ is the supported performance target.
 - A UTF-8 locale for text and character-width behavior.
 - `tmux` for Lattice.
+- GNU findutils (`find` with `-printf`) for Lattice's tree listing.
 - `gobolt` is optional; it is needed only by the JSON helpers and the tests
   that exercise them.
 

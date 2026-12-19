@@ -5,17 +5,6 @@ Bash shell in one session. It is aimed at the command you almost remember: save
 it once, find it later, add file or directory context, and send it to the right
 pane.
 
-![Lattice workbench](../images/lattice_1.png)
-
-## Demos
-
-![Lattice file tree navigation](../images/demos/lattice-tree-navigation.gif)
-
-![Lattice command palette search](../images/demos/lattice-palette-search.gif)
-
-![Lattice parameter form](../images/demos/lattice-parameter-form.gif)
-
-
 ## What it is not
 
 Lattice is not a full terminal emulator, a file manager with previews, or a
@@ -104,6 +93,14 @@ Pipeline skeletons are a first-class part of the palette. Type the left side of
 a pipeline in the executor, move to the TUI, then insert `@grep`, `@awk`,
 `@sort`, or another fragment. The fragment is insert-only, so review the
 finished pipeline before pressing Enter. See [Pipeline skeletons](pipelines.md).
+
+## Demos
+
+![Lattice file tree navigation](../images/demos/lattice-tree-navigation.gif)
+
+![Lattice command palette search](../images/demos/lattice-palette-search.gif)
+
+![Lattice parameter form](../images/demos/lattice-parameter-form.gif)
 
 ## Guide
 

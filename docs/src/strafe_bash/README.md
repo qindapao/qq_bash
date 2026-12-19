@@ -5,12 +5,6 @@ dodge many bullets, and shoot automatically. It is written in Bash. It also
 exercises the project's object system and tree. The game is about positioning,
 timing, choosing a plane, and surviving bosses.
 
-![strafe_bash gameplay](../images/strafe_bash.gif)
-
-![strafe_bash plane selection](../images/demos/strafe-plane-select.gif)
-
-![strafe_bash boss phase](../images/demos/strafe-boss-phase.gif)
-
 ## Start
 
 ```bash
@@ -39,6 +33,14 @@ S          save while paused
 Mouse movement moves the plane; right-click uses a bomb. The pointer is drawn
 two cells below the plane. Mouse capture is enabled during play, so terminal
 text selection is unavailable until the game exits.
+
+## Demos
+
+![strafe_bash gameplay](../images/strafe_bash.gif)
+
+![strafe_bash plane selection](../images/demos/strafe-plane-select.gif)
+
+![strafe_bash boss phase](../images/demos/strafe-boss-phase.gif)
 
 ## Manual
 
