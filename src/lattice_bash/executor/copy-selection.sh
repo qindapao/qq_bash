@@ -9,6 +9,8 @@ tmux set-buffer -- "$(cat "$tmp")" 2>/dev/null || true
 clip=''
 if command -v clip.exe >/dev/null 2>&1 ; then
     clip=$(command -v clip.exe)
+elif command -v pbcopy >/dev/null 2>&1 ; then
+    clip=$(command -v pbcopy)
 elif command -v wl-copy >/dev/null 2>&1 ; then
     clip=$(command -v wl-copy)
 elif command -v xclip >/dev/null 2>&1 ; then

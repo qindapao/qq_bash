@@ -1,0 +1,80 @@
+# Security and trust
+
+Lattice is a personal workbench, not a sandbox. This page explains what it
+trusts and what it does not.
+
+## What is trusted
+
+These files are configuration files:
+
+```text
+commands.conf
+commands.user.conf
+env.conf
+env.d/*.conf
+executor/rc.sh
+```
+
+They are Bash files that Lattice loads when it starts. They can run any command.
+Only use files you trust. A bad command file has the same power as any other
+Bash script you run.
+
+## What is not trusted
+
+These values come from the user or another program:
+
+```text
+values typed into a form
+paths selected in the tree
+text selected in tmux copy mode
+clipboard contents
+```
+
+Lattice treats form values as plain text: it wraps each value in shell quotes
+and puts it into the command. It does not evaluate the value. The editor and
+file-manager helpers check that a path exists before opening it; that check is
+for convenience, not a security guarantee.
+
+## Insert-only commands
+
+Some commands should never run the moment they are selected. For a command whose
+name starts with `@`, Lattice pastes the text into the executor without pressing
+Enter. The user reads the finished command and presses Enter. This is the main
+safety rule for interactive or dangerous commands:
+
+```bash
+lattice_command '@ssh' 'dir' 'pane' 'ssh '
+```
+
+Other `@` commands, including the shipped pipeline skeletons `@pipe`, `@grep`,
+`@awk`, `@sort`, `@uniq`, `@xargs`, and `@jq`, work the same way.
+
+Commands containing raw `[{NAME}]` placeholders are also insert-only. Do not try
+to guess which commands are dangerous by matching strings; a human presses
+Enter.
+
+## Terminal escape codes
+
+Command text in configuration may contain plain UTF-8 text, tabs, newlines from
+`printf`, and color/style codes. It must not change terminal state, input mode,
+the cursor, or the screen. Do not use:
+
+```text
+bracketed-paste mode
+mouse reporting modes
+alternate screen
+cursor hide/show
+erase display/line
+terminal queries
+OSC links or clipboard access
+```
+
+These codes can break the TUI or the tmux paste used to send the command. If a
+command needs that kind of terminal control, put it in a script and run the
+script instead.
+
+## Lattice cannot prevent a deliberate Enter
+
+A user can run any command they type or paste. Lattice prevents an accidental
+run of a dangerous skeleton; it cannot prevent someone from pressing Enter on
+purpose. Treat the executor as the user's normal shell.

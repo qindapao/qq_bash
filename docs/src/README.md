@@ -12,9 +12,9 @@ HTML documentation is the only non-Bash artifact.
 - **bashlib** — reusable shell helpers, including the `x` tree and the `xo`
   object system.
 
-The project is aimed at readers who are comfortable with Bash and terminals.
-It is not a general-purpose desktop environment or a replacement for your
-existing shell.
+You should know basic Bash and how to use a terminal. Each guide explains the
+rest. The project is not a general-purpose desktop environment or a replacement
+for your existing shell.
 
 ## Requirements
 
@@ -30,6 +30,8 @@ existing shell.
   game.
 - [Lattice user guide](lattice/README.md) — intended for users of the
   workbench.
+- [strafe_bash user guide](strafe_bash/README.md) — controls and gameplay.
+- [Bash library guide](library/README.md) — `x`, `xo`, and utility modules.
 
 The root repository [README](https://github.com/qindapao/qq_bash) is kept
 short. The developer-oriented material lives in the repository's `DEVELOP.md`
