@@ -1,0 +1,8 @@
+[book]
+title = "qq_bash"
+authors = ["qindapao"]
+description = "Pure-Bash toolkit and Lattice tmux workbench"
+language = "en"
+
+[output.html]
+site-url = "/qq_bash/"
