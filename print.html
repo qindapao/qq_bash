@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-0d4cf6b5.js";
+            window.path_to_searchindex_js = "searchindex-162ef6fa.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-54ba51c4.js"></script>
@@ -195,6 +195,7 @@ for your existing shell.</p>
 <li>Bash 4.4.23 or newer. Bash 5+ is the supported performance target.</li>
 <li>A UTF-8 locale for text and character-width behavior.</li>
 <li><code>tmux</code> for Lattice.</li>
+<li>GNU findutils (<code>find</code> with <code>-printf</code>) for Lattice’s tree listing.</li>
 <li><code>gobolt</code> is optional; it is needed only by the JSON helpers and the tests
 that exercise them.</li>
 </ul>
@@ -260,11 +261,6 @@ testing details.</li>
 Bash shell in one session. It is aimed at the command you almost remember: save
 it once, find it later, add file or directory context, and send it to the right
 pane.</p>
-<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="images/lattice_1.png" alt="Lattice workbench"><span class="img-wrapper"><img src="images/lattice_1.png" alt="Lattice workbench"></span></label></p>
-<h2 id="demos"><a class="header" href="#demos">Demos</a></h2>
-<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="images/demos/lattice-tree-navigation.gif" alt="Lattice file tree navigation"><span class="img-wrapper"><img src="images/demos/lattice-tree-navigation.gif" alt="Lattice file tree navigation"></span></label></p>
-<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="images/demos/lattice-palette-search.gif" alt="Lattice command palette search"><span class="img-wrapper"><img src="images/demos/lattice-palette-search.gif" alt="Lattice command palette search"></span></label></p>
-<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="images/demos/lattice-parameter-form.gif" alt="Lattice parameter form"><span class="img-wrapper"><img src="images/demos/lattice-parameter-form.gif" alt="Lattice parameter form"></span></label></p>
 <h2 id="what-it-is-not"><a class="header" href="#what-it-is-not">What it is not</a></h2>
 <p>Lattice is not a full terminal emulator, a file manager with previews, or a
 plugin platform. The file tree exists to provide context for commands and to
@@ -337,6 +333,10 @@ press <code>Ctrl-b</code> then <code>a</code>, <code>b</code>, or <code>c</code>
 a pipeline in the executor, move to the TUI, then insert <code>@grep</code>, <code>@awk</code>,
 <code>@sort</code>, or another fragment. The fragment is insert-only, so review the
 finished pipeline before pressing Enter. See <a href="#pipeline-skeletons-1">Pipeline skeletons</a>.</p>
+<h2 id="demos"><a class="header" href="#demos">Demos</a></h2>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="images/demos/lattice-tree-navigation.gif" alt="Lattice file tree navigation"><span class="img-wrapper"><img src="images/demos/lattice-tree-navigation.gif" alt="Lattice file tree navigation"></span></label></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="images/demos/lattice-palette-search.gif" alt="Lattice command palette search"><span class="img-wrapper"><img src="images/demos/lattice-palette-search.gif" alt="Lattice command palette search"></span></label></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="images/demos/lattice-parameter-form.gif" alt="Lattice parameter form"><span class="img-wrapper"><img src="images/demos/lattice-parameter-form.gif" alt="Lattice parameter form"></span></label></p>
 <h2 id="guide"><a class="header" href="#guide">Guide</a></h2>
 <ul>
 <li><a href="#starting-lattice">Starting Lattice and the tmux layout</a></li>
@@ -1486,9 +1486,6 @@ crash bypasses cleanup, use <code>reset</code> or a fresh terminal.</p>
 dodge many bullets, and shoot automatically. It is written in Bash. It also
 exercises the project’s object system and tree. The game is about positioning,
 timing, choosing a plane, and surviving bosses.</p>
-<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="images/strafe_bash.gif" alt="strafe_bash gameplay"><span class="img-wrapper"><img src="images/strafe_bash.gif" alt="strafe_bash gameplay"></span></label></p>
-<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="images/demos/strafe-plane-select.gif" alt="strafe_bash plane selection"><span class="img-wrapper"><img src="images/demos/strafe-plane-select.gif" alt="strafe_bash plane selection"></span></label></p>
-<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="images/demos/strafe-boss-phase.gif" alt="strafe_bash boss phase"><span class="img-wrapper"><img src="images/demos/strafe-boss-phase.gif" alt="strafe_bash boss phase"></span></label></p>
 <h2 id="start-1"><a class="header" href="#start-1">Start</a></h2>
 <pre><code class="language-bash">cd /path/to/qq_bash
 ./src/strafe_bash/strafe_bash.sh
@@ -1510,6 +1507,10 @@ S          save while paused
 <p>Mouse movement moves the plane; right-click uses a bomb. The pointer is drawn
 two cells below the plane. Mouse capture is enabled during play, so terminal
 text selection is unavailable until the game exits.</p>
+<h2 id="demos-1"><a class="header" href="#demos-1">Demos</a></h2>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="images/strafe_bash.gif" alt="strafe_bash gameplay"><span class="img-wrapper"><img src="images/strafe_bash.gif" alt="strafe_bash gameplay"></span></label></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="images/demos/strafe-plane-select.gif" alt="strafe_bash plane selection"><span class="img-wrapper"><img src="images/demos/strafe-plane-select.gif" alt="strafe_bash plane selection"></span></label></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="images/demos/strafe-boss-phase.gif" alt="strafe_bash boss phase"><span class="img-wrapper"><img src="images/demos/strafe-boss-phase.gif" alt="strafe_bash boss phase"></span></label></p>
 <h2 id="manual"><a class="header" href="#manual">Manual</a></h2>
 <ul>
 <li><a href="#controls-and-mouse">Controls and mouse</a></li>
