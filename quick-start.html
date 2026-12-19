@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-87b1c27a.js";
+            window.path_to_searchindex_js = "searchindex-0d4cf6b5.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-fcb81ad4.js"></script>
+        <script src="toc-54ba51c4.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -178,6 +178,7 @@
 <h2 id="requirements"><a class="header" href="#requirements">Requirements</a></h2>
 <pre><code class="language-text">Bash 4.4.23+ (Bash 5+ recommended)
 tmux (for Lattice)
+GNU findutils (find with -printf, for Lattice's tree)
 a UTF-8 terminal
 </code></pre>
 <p>The optional <code>gobolt</code> command is only needed for JSON helpers such as
@@ -194,8 +195,10 @@ right : executor shell
 <pre><code class="language-text">:        open the command palette
 /        search commands
 Enter    send the selected command
-@...     insert a command skeleton without executing it
-Ctrl-t   pin or unpin a command
+@name    (palette) insert a command skeleton without executing it
+@pipe/@grep (palette, after a partial executor line) insert a pipeline fragment
+@a/@b/@c (tree) store the selected tree path in register A / B / C
+Ctrl-t   pin the selected command to the top
 R        reload the command list
 Ctrl-g   quit
 </code></pre>
@@ -204,11 +207,13 @@ Ctrl-g   quit
 <h2 id="run-the-game"><a class="header" href="#run-the-game">Run the game</a></h2>
 <pre><code class="language-bash">./src/strafe_bash/strafe_bash.sh
 </code></pre>
-<p>The game is designed for a real terminal. Use <code>Ctrl-C</code> to exit and see
+<p>The game is designed for a real terminal. Choose a plane with <code>1</code>-<code>4</code>, then press
+Enter or Space to start. Press <code>Q</code> to quit. Run
 <code>./src/strafe_bash/strafe_bash.sh -h</code> for options and controls.</p>
 <h2 id="next-steps"><a class="header" href="#next-steps">Next steps</a></h2>
 <ul>
 <li><a href="lattice/README.html">Lattice user guide</a></li>
+<li><a href="lattice/pipelines.html">Pipeline skeletons</a></li>
 <li>The repository’s developer documentation for architecture, performance, and
 testing details.</li>
 </ul>

@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-87b1c27a.js";
+            window.path_to_searchindex_js = "../searchindex-0d4cf6b5.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-fcb81ad4.js"></script>
+        <script src="../toc-54ba51c4.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -175,32 +175,106 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="lattice"><a class="header" href="#lattice">Lattice</a></h1>
-<p>Lattice is a small tmux workbench made from Bash. It provides a file tree and a
-command palette on the left, and a normal interactive shell in the right pane.
-Commands can be sent to that shell, while selected paths provide context for
-commands.</p>
+<p>Lattice is a tmux workbench that keeps a file tree, a command palette, and a
+Bash shell in one session. It is aimed at the command you almost remember: save
+it once, find it later, add file or directory context, and send it to the right
+pane.</p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="../images/lattice_1.png" alt="Lattice workbench"><span class="img-wrapper"><img src="../images/lattice_1.png" alt="Lattice workbench"></span></label></p>
+<h2 id="demos"><a class="header" href="#demos">Demos</a></h2>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="../images/demos/lattice-tree-navigation.gif" alt="Lattice file tree navigation"><span class="img-wrapper"><img src="../images/demos/lattice-tree-navigation.gif" alt="Lattice file tree navigation"></span></label></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="../images/demos/lattice-palette-search.gif" alt="Lattice command palette search"><span class="img-wrapper"><img src="../images/demos/lattice-palette-search.gif" alt="Lattice command palette search"></span></label></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="../images/demos/lattice-parameter-form.gif" alt="Lattice parameter form"><span class="img-wrapper"><img src="../images/demos/lattice-parameter-form.gif" alt="Lattice parameter form"></span></label></p>
+<h2 id="what-it-is-not"><a class="header" href="#what-it-is-not">What it is not</a></h2>
+<p>Lattice is not a full terminal emulator, a file manager with previews, or a
+plugin platform. The file tree exists to provide context for commands and to
+insert paths. The executor is a Bash shell started by Lattice with its own rc
+file.</p>
+<h2 id="words-used-in-this-guide"><a class="header" href="#words-used-in-this-guide">Words used in this guide</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Word</th><th>Meaning</th></tr>
+</thead>
+<tbody>
+<tr><td>command</td><td>a shell command shown in the palette</td></tr>
+<tr><td>palette</td><td>the command list; press <code>:</code> to open it</td></tr>
+<tr><td>tree</td><td>the left pane with files and directories</td></tr>
+<tr><td>executor</td><td>the right pane, a normal Bash shell</td></tr>
+<tr><td>placeholder</td><td><code>{{WB_DIR}}</code> or similar; Lattice fills it in</td></tr>
+<tr><td>parameter</td><td>a value you type into a form before sending</td></tr>
+<tr><td>register</td><td>a saved string, <code>WB_A</code>, <code>WB_B</code>, or <code>WB_C</code></td></tr>
+<tr><td>clipboard</td><td>the system copy/paste area</td></tr>
+<tr><td>skeleton</td><td>a command whose name starts with <code>@</code>; it is inserted but not run</td></tr>
+<tr><td>insert-only</td><td>pasted for review; press Enter yourself</td></tr>
+<tr><td>snapshot</td><td>short help text shown with <code>p</code>; it is not executed</td></tr>
+<tr><td>scope</td><td>a label shown in the command list; it does not change what runs</td></tr>
+<tr><td>target</td><td>the pane that receives the command; normally the executor</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="requirements"><a class="header" href="#requirements">Requirements</a></h2>
+<pre><code class="language-text">Bash 4.4.23+ (Bash 5+ recommended)
+tmux
+GNU findutils (find with -printf)
+a UTF-8 terminal
+</code></pre>
+<p>On macOS, install GNU findutils (<code>brew install findutils</code>) and make sure the
+<code>find</code> command Lattice runs supports <code>-printf</code>.</p>
+<p><code>gobolt</code> is not required for Lattice.</p>
 <h2 id="start"><a class="header" href="#start">Start</a></h2>
-<p>Run it from the repository root:</p>
+<p>From the repository root:</p>
 <pre><code class="language-bash">./src/lattice_bash/lattice.sh --root "$PWD"
 </code></pre>
-<p>The workbench requires Bash 5+ and <code>tmux</code>.</p>
-<h2 id="first-steps"><a class="header" href="#first-steps">First steps</a></h2>
-<pre><code class="language-text">:        open the command palette
-/        search commands
-Enter    send the selected command
-@...     insert a command skeleton without executing it
-Ctrl-t   pin or unpin a command
-R        reload the command list
-Ctrl-g   quit
+<p>Lattice creates a tmux session with two panes:</p>
+<pre><code class="language-text">left  : file tree + command palette (Lattice TUI)
+right : executor shell (Bash with Lattice's own rc file)
 </code></pre>
-<p>The file tree is used to select a directory or file. Enter on a file opens it
-with <code>LATTICE_OPEN_CMD</code>; <code>o</code> opens the selected directory with the platform’s
-file manager.</p>
-<h2 id="configuration-and-development"><a class="header" href="#configuration-and-development">Configuration and development</a></h2>
-<p>The full Lattice manual is currently maintained in
-<a href="https://github.com/qindapao/qq_bash/blob/main/src/lattice_bash/README.md">src/lattice_bash/README.md</a>.
-Architecture and design notes are in
-<a href="https://github.com/qindapao/qq_bash/blob/main/src/lattice_bash/DEVELOP.md">src/lattice_bash/DEVELOP.md</a>.</p>
+<p>The executor is started as <code>bash --noprofile --rcfile src/lattice_bash/executor/rc.sh -i</code>. It does not read <code>~/.bashrc</code> or a login
+profile. Put aliases, functions, and editor environment setup in
+<code>src/lattice_bash/executor/rc.sh</code>, or source your own file from there.</p>
+<h2 id="first-five-minutes"><a class="header" href="#first-five-minutes">First five minutes</a></h2>
+<pre><code class="language-text">:        (palette) open the command palette
+/        (palette) search commands in the palette
+Enter    (palette) send the selected command
+@name    (palette) insert a command skeleton without running it
+@a/@b/@c (tree) store the selected tree path in register A / B / C
+Ctrl-t   pin the selected command to the top
+R        reload the command list
+p        preview the selected command (or right-click)
+Ctrl-g   quit and close the Lattice session
+</code></pre>
+<p>The directory currently open in the tree is available as <code>{{WB_DIR}}</code>. The
+selected file, if any, is <code>{{WB_FILE}}</code>; it is empty when a directory is
+selected. Registers <code>{{WB_A}}</code>, <code>{{WB_B}}</code>, <code>{{WB_C}}</code>, and the current
+clipboard <code>{{WB_CLIP}}</code> are available as well. Selecting a subdirectory does not
+change <code>{{WB_DIR}}</code> until you enter it.</p>
+<p>To fill a register, select a file or directory in the tree and press <code>@</code> then
+<code>a</code>, <code>b</code>, or <code>c</code>. To fill it from the system clipboard, focus the executor and
+press <code>Ctrl-b</code> then <code>a</code>, <code>b</code>, or <code>c</code>. See
+<a href="registers.html">Registers and clipboard</a> for exact steps and an example.</p>
+<p>Pipeline skeletons are a first-class part of the palette. Type the left side of
+a pipeline in the executor, move to the TUI, then insert <code>@grep</code>, <code>@awk</code>,
+<code>@sort</code>, or another fragment. The fragment is insert-only, so review the
+finished pipeline before pressing Enter. See <a href="pipelines.html">Pipeline skeletons</a>.</p>
+<h2 id="guide"><a class="header" href="#guide">Guide</a></h2>
+<ul>
+<li><a href="start.html">Starting Lattice and the tmux layout</a></li>
+<li><a href="palette.html">The command palette</a></li>
+<li><a href="tree.html">The file tree</a></li>
+<li><a href="editors.html">Opening files and editors</a></li>
+<li><a href="commands.html">Defining commands</a></li>
+<li><a href="builtin-commands.html">Command kinds and examples</a></li>
+<li><a href="pipelines.html">Pipeline skeletons</a></li>
+<li><a href="parameters.html">Parameters and placeholders</a></li>
+<li><a href="history.html">Recent commands and history</a></li>
+<li><a href="registers.html">Registers and clipboard</a></li>
+<li><a href="configuration.html">Configuration and portable state</a></li>
+<li><a href="security.html">Security and trust</a></li>
+<li><a href="tmux.html">tmux integration</a></li>
+<li><a href="troubleshooting.html">Troubleshooting</a></li>
+</ul>
+<p>The repository also keeps the implementation notes in
+<a href="https://github.com/qindapao/qq_bash/blob/main/src/lattice_bash/DEVELOP.md"><code>src/lattice_bash/DEVELOP.md</code></a>.</p>
 
                     </main>
 
@@ -210,6 +284,9 @@ Architecture and design notes are in
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
+                            <a rel="next prefetch" href="../lattice/start.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
 
                         <div style="clear: both"></div>
                     </nav>
@@ -221,6 +298,9 @@ Architecture and design notes are in
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
+                    <a rel="next prefetch" href="../lattice/start.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
             </nav>
 
         </div>
