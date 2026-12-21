@@ -21,7 +21,7 @@ file.
 | command | a shell command shown in the palette |
 | palette | the command list; press `:` to open it |
 | tree | the left pane with files and directories |
-| executor | the right pane, a normal Bash shell |
+| executor | the right pane, a Bash shell used to run commands |
 | placeholder | `{{WB_DIR}}` or similar; Lattice fills it in |
 | parameter | a value you type into a form before sending |
 | register | a saved string, `WB_A`, `WB_B`, or `WB_C` |
@@ -55,10 +55,15 @@ From the repository root:
 ```
 
 Lattice creates a tmux session with a file tree and command palette in the left
-pane and an ordinary Bash executor in the right pane. The executor is started as
-`bash --noprofile --rcfile src/lattice_bash/executor/rc.sh -i`. It does not read `~/.bashrc` or a login
-profile. Put aliases, functions, and editor environment setup in
-`src/lattice_bash/executor/rc.sh`, or source your own file from there.
+pane and a Bash executor in the right pane. The executor is a new Bash
+process started with its own rc file. It does not read `~/.bashrc`. Starting
+Lattice from an interactive shell does not carry that shell's aliases, functions,
+shell options, or non-exported variables into the executor.
+
+To use your own shell startup in the executor, create a custom rc and point
+`LATTICE_EXECUTOR_RC` at it; see [Configuration](configuration.md#executor-startup).
+The default executor rc is intentionally minimal: a prompt, bracketed paste, and
+the `eg` helper.
 
 ## First five minutes
 
@@ -114,7 +119,7 @@ finished pipeline before pressing Enter. See [Pipeline skeletons](pipelines.md).
 - [Parameters and placeholders](parameters.md)
 - [Recent commands and history](history.md)
 - [Registers and clipboard](registers.md)
-- [Configuration and portable state](configuration.md)
+- [Configuration](configuration.md)
 - [Security and trust](security.md)
 - [tmux integration](tmux.md)
 - [Troubleshooting](troubleshooting.md)

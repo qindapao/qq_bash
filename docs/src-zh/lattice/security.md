@@ -12,6 +12,7 @@ commands.user.conf
 env.conf
 env.d/*.conf
 executor/rc.sh
+the custom file named by LATTICE_EXECUTOR_RC, if set
 ```
 
 这些是 Lattice 启动时加载的 Bash 文件，可以运行任意命令。请只使用你信任的文件。有问题的命令文件与你运行的其他任何 Bash 脚本具有相同的能力。

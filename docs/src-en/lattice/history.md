@@ -27,7 +27,8 @@ Press `H` to show history. The default file is:
 ~/.lattice/history.tsv
 ```
 
-Change it with `LATTICE_STATE_DIR` or `LATTICE_HISTORY_FILE`. Each entry stores
+Move it with `LATTICE_STATE_DIR`; change the cap with `LATTICE_HISTORY_LIMIT` in
+`env.conf`. Each entry stores
 the expanded command as one line, with tabs and newlines normalized to spaces.
 It stores something like:
 

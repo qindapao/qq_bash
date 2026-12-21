@@ -14,7 +14,9 @@ cd /path/to/qq_bash
 
 会话有两个窗格：左侧是 Lattice TUI（文件树和命令面板），右侧是执行器 shell。
 
-右侧窗格是执行器。Lattice 会把它标记为执行器，而不是依赖窗格顺序，因此调整窗格大小或拆分窗格不会改变哪个窗格接收命令。它的 shell 以 `bash --noprofile --rcfile src/lattice_bash/executor/rc.sh -i` 启动；它不会读取 `~/.bashrc`。请把 shell 设置放在该 rc 文件中，或从那里 source 你自己的文件。
+右侧窗格是执行器。Lattice 会把它标记为执行器，而不是依赖窗格顺序，因此调整窗格大小或拆分窗格不会改变哪个窗格接收命令。它是一个使用自己的 rc 文件启动的新 Bash 进程，而不是你当前的 shell。它不会读取 `~/.bashrc`；从交互式 shell 启动 Lattice 不会把别名、函数、shell 选项或未导出的变量带入执行器。导出的环境变量可能会被继承，但不要依赖这一点来完成 shell 设置。
+
+要为执行器添加自己的启动设置，请创建自定义 rc，并让 `LATTICE_EXECUTOR_RC` 指向它；见[配置](configuration.md#executor-startup)。默认 rc 只设置提示符、启用括号粘贴并定义 `eg`。
 
 ## 启动选项
 

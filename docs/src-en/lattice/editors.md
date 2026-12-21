@@ -93,11 +93,11 @@ you want, or use the tree/executor opening paths above.
 
 ## Environment variables
 
+### Lattice editor settings
+
 ```text
 LATTICE_EDITOR       editor name or absolute path
 LATTICE_OPEN_CMD     advanced full launcher used by the tree
-EDITOR               used by ordinary command templates such as edit file
-PAGER                used by command templates such as view file
 ```
 
 `LATTICE_EDITOR` is auto-detected in this order when unset:
@@ -119,7 +119,55 @@ tmux show-environment -g LATTICE_EDITOR
 command -v gvim
 ```
 
+### Standard `EDITOR` and `PAGER`
+
+`EDITOR` and `PAGER` are ordinary shell variables, not Lattice settings. Lattice
+does not use them to open files from the tree or from the executor.
+
+They are used only when the executor runs the built-in command templates:
+
+```bash
+# commands.conf
+lattice_command 'edit file' 'file' 'pane' '${EDITOR:-vi} {{WB_FILE}}'
+lattice_command 'view file' 'file' 'pane' '${PAGER:-less} {{WB_FILE}}'
+```
+
+Therefore:
+
+- `EDITOR` is used for the palette's `edit file` command, and `PAGER` for
+  `view file`.
+- If unset, those commands use `vi` and `less`.
+- The variables are read in the **executor shell** when the command runs. They
+  are not read by Lattice itself and are not the same as `LATTICE_EDITOR`.
+- Setting `LATTICE_EDITOR` does not change `edit file`; setting `EDITOR` does not
+  change the tree's Enter action or the executor's `eg` helper.
+
+To make them available in the executor, export them from a custom executor rc.
+Use `LATTICE_EXECUTOR_RC` from `env.conf`:
+
+```bash
+# ~/.lattice/env.conf
+LATTICE_EXECUTOR_RC="$HOME/.lattice/executor.rc"
+```
+
+```bash
+# ~/.lattice/executor.rc
+
+# Keep the built-in prompt and bracketed paste.
+. /path/to/qq_bash/src/lattice_bash/executor/rc.sh
+
+export EDITOR=vim
+export PAGER=less
+# . "$HOME/.bashrc"
+```
+
+The executor does not read `~/.bashrc` by default, so exporting `EDITOR` or
+`PAGER` there is not enough. Do not rely on `env.conf` to set them either:
+Lattice does not forward arbitrary variables to the executor. See
+[Configuration](configuration.md#executor-startup) for the executor startup
+rules.
+
 Configuration precedence is documented in
-[Configuration and portable state](configuration.md). A value in `env.conf` or
+[Configuration](configuration.md). A value in `env.conf` or
 a machine env file is persistent; a one-command environment prefix wins for that
 command only.

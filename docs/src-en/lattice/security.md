@@ -13,6 +13,7 @@ commands.user.conf
 env.conf
 env.d/*.conf
 executor/rc.sh
+the custom file named by LATTICE_EXECUTOR_RC, if set
 ```
 
 They are Bash files that Lattice loads when it starts. They can run any command.

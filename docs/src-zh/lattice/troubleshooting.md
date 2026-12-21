@@ -30,7 +30,7 @@ command -v gvim
 
 `LATTICE_EDITOR` 可以是绝对路径或命令名。如果是命令名，必须能通过 Lattice 运行时所使用的 `PATH` 找到。已存在的 tmux 服务器会保留其全局环境，直到你更新它或重启会话。
 
-`LATTICE_OPEN_CMD` 是仅供文件树使用的启动器（Enter/双击）。执行器的 `Ctrl-b e` 和单击辅助脚本直接使用 `LATTICE_EDITOR`，并忽略 `LATTICE_OPEN_CMD`。命令面板的 `edit file` 和 `view file` 命令使用 `EDITOR` 和 `PAGER`。仅在文件树打开器需要非默认参数时设置 `LATTICE_OPEN_CMD`：
+`LATTICE_OPEN_CMD` 是仅供文件树使用的启动器（Enter/双击）。执行器的 `Ctrl-b e` 和单击辅助脚本直接使用 `LATTICE_EDITOR`，并忽略 `LATTICE_OPEN_CMD`。命令面板的 `edit file` 和 `view file` 命令使用 `EDITOR` 和 `PAGER`；如需使用它们，请在自定义执行器 rc 中设置。仅在文件树打开器需要非默认参数时设置 `LATTICE_OPEN_CMD`：
 
 ```bash
 LATTICE_OPEN_CMD='gvim --remote-silent'

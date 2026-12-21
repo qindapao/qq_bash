@@ -33,7 +33,7 @@ Lattice uses the existing tmux server and changes server-wide settings:
 
 ```text
 mouse on, set-clipboard on
-environment variables LATTICE_HOME, LATTICE_STATE_DIR, LATTICE_EDITOR
+environment variables LATTICE_STATE_DIR and LATTICE_EDITOR
 prefix bindings a/b/c, v, e, z, x
 Alt-left and Ctrl-left mouse bindings
 copy-mode MouseDragEnd1Pane binding

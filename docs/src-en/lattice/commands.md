@@ -6,8 +6,9 @@ when Lattice starts. The repository's
 list. Add your own commands or replace shipped ones in
 `~/.lattice/commands.user.conf`. The optional
 `src/lattice_bash/config/commands.user.example.conf` shows every supported form
-and is not loaded automatically. The examples on this page are taken from those
-two shipped files.
+and is not loaded automatically; the complete file is reproduced in
+[Complete user command example](example-commands.md). The examples on this page
+are taken from those two shipped files.
 
 ## The `lattice_command` function
 

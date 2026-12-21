@@ -38,7 +38,8 @@ server keeps its global environment until you update it or restart the session.
 `LATTICE_OPEN_CMD` is the launcher used only by the tree (Enter/double-click).
 The executor's `Ctrl-b e` and click helpers use `LATTICE_EDITOR` directly and
 ignore `LATTICE_OPEN_CMD`. The palette's `edit file` and `view file` commands use
-`EDITOR` and `PAGER`. Set `LATTICE_OPEN_CMD` only when the tree opener needs
+`EDITOR` and `PAGER`; set those in a custom executor rc if you need them. Set
+`LATTICE_OPEN_CMD` only when the tree opener needs
 non-default arguments:
 
 ```bash

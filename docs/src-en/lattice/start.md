@@ -20,9 +20,16 @@ left and the executor shell on the right.
 
 The right pane is the executor. Lattice marks it as the executor instead of
 relying on pane order, so resizing or splitting panes does not change which pane
-receives commands. Its shell is started as `bash --noprofile --rcfile
-src/lattice_bash/executor/rc.sh -i`; it does not read `~/.bashrc`. Put shell
-setup in that rc file or source your own file from it.
+receives commands. It is a new Bash process with its own rc file, not your
+current shell. It does not read `~/.bashrc`; starting Lattice from an interactive
+shell does not carry aliases, functions, shell options, or non-exported variables
+into the executor. Exported environment variables may be inherited, but do not
+rely on that for shell setup.
+
+To add your own startup to the executor, create a custom rc and point
+`LATTICE_EXECUTOR_RC` at it; see
+[Configuration](configuration.md#executor-startup). The default rc only sets the
+prompt, enables bracketed paste, and defines `eg`.
 
 ## Launch options
 

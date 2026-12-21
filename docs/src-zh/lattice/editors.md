@@ -70,11 +70,11 @@ lattice_command 'edit file' 'file' 'pane' '${EDITOR:-vi} {{WB_FILE}}'
 
 ## 环境变量
 
+### Lattice 编辑器设置
+
 ```text
 LATTICE_EDITOR       编辑器名称或绝对路径
 LATTICE_OPEN_CMD     文件树使用的高级完整启动命令
-EDITOR               供 edit file 等普通命令模板使用
-PAGER                供 view file 等命令模板使用
 ```
 
 未设置 `LATTICE_EDITOR` 时，按以下顺序自动检测：
@@ -92,4 +92,43 @@ tmux show-environment -g LATTICE_EDITOR
 command -v gvim
 ```
 
-配置优先级记录在[配置与可移植状态](configuration.md)中。`env.conf` 或机器环境文件中的值是持久的；单条命令的环境变量前缀只对该命令生效。
+### 标准 `EDITOR` 和 `PAGER`
+
+`EDITOR` 和 `PAGER` 是普通 shell 变量，不是 Lattice 设置。Lattice 不会用它们从文件树或执行器打开文件。
+
+它们仅在执行器运行内置命令模板时使用：
+
+```bash
+# commands.conf
+lattice_command 'edit file' 'file' 'pane' '${EDITOR:-vi} {{WB_FILE}}'
+lattice_command 'view file' 'file' 'pane' '${PAGER:-less} {{WB_FILE}}'
+```
+
+因此：
+
+- `EDITOR` 用于命令面板的 `edit file` 命令，`PAGER` 用于 `view file`。
+- 如果未设置，这些命令使用 `vi` 和 `less`。
+- 变量在命令运行时由**执行器 shell** 读取。Lattice 本身不读取它们，它们也不等同于 `LATTICE_EDITOR`。
+- 设置 `LATTICE_EDITOR` 不会改变 `edit file`；设置 `EDITOR` 不会改变文件树的 Enter 操作或执行器的 `eg` 辅助脚本。
+
+要让这些变量在执行器中生效，请在自定义执行器 rc 中导出它们。使用 `env.conf` 中的 `LATTICE_EXECUTOR_RC`：
+
+```bash
+# ~/.lattice/env.conf
+LATTICE_EXECUTOR_RC="$HOME/.lattice/executor.rc"
+```
+
+```bash
+# ~/.lattice/executor.rc
+
+# Keep the built-in prompt and bracketed paste.
+. /path/to/qq_bash/src/lattice_bash/executor/rc.sh
+
+export EDITOR=vim
+export PAGER=less
+# . "$HOME/.bashrc"
+```
+
+执行器默认不读取 `~/.bashrc`，因此在那里导出 `EDITOR` 或 `PAGER` 是不够的。也不要指望用 `env.conf` 设置它们：Lattice 不会把任意变量转发给执行器。执行器启动规则见[配置](configuration.md#executor-startup)。
+
+配置优先级记录在[配置](configuration.md)中。`env.conf` 或机器环境文件中的值是持久的；单条命令的环境变量前缀只对该命令生效。

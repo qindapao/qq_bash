@@ -1,6 +1,6 @@
 # 定义命令
 
-命令定义在你信任的 Bash 配置文件中；Lattice 启动时 Bash 会运行它们。仓库的 `src/lattice_bash/config/commands.conf` 默认作为基础命令列表加载。在 `~/.lattice/commands.user.conf` 中添加自己的命令或替换内置命令。可选的 `src/lattice_bash/config/commands.user.example.conf` 展示了所有受支持的形式，但不会自动加载。本页的示例取自这两个内置文件。
+命令定义在你信任的 Bash 配置文件中；Lattice 启动时 Bash 会运行它们。仓库的 `src/lattice_bash/config/commands.conf` 默认作为基础命令列表加载。在 `~/.lattice/commands.user.conf` 中添加自己的命令或替换内置命令。可选的 `src/lattice_bash/config/commands.user.example.conf` 展示了所有受支持的形式，但不会自动加载；完整文件收录在[完整用户命令示例](example-commands.md)中。本页的示例取自这两个内置文件。
 
 ## `lattice_command` 函数
 

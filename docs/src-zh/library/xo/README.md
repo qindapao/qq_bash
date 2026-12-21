@@ -1,75 +1,190 @@
 # `xo` 对象系统
 
-`xo` 为 Bash 提供一个小型对象模型，而无需单独的运行时。可以把类看作具名模板，把对象看作 Bash 关联数组，把方法看作一个普通函数，其第一个参数接收对象名。类可以是关联数组或 `x` 模板。
+`xo` 是用 Bash 编写的小型对象系统。它不引入运行时，也不引入新语法。类是数据，对象是全局关联数组，方法是第一个参数为对象名称的函数。这样整个系统对 `declare -p`、`set -x` 等普通 Bash 工具保持可见。
 
-“分派”指通过存储在变量中的名称调用方法。大多数情况下你可以直接调用方法；分派辅助函数是可选的。
-
-加载方式：
-
-```bash
-. ./src/bashlib/xo.sh
-```
-
-设计规则是：
+设计规则如下：
 
 ```text
-对象是数据。
-方法是函数。
-创建与清理是显式的。
-分派是可选的。
+Objects are data.
+Methods are functions.
+Birth and cleanup are explicit.
+Dispatch is optional.
 ```
 
-没有编译器，也没有生成的对象堆。`declare -p` 和 `set -x` 显示内存中实际存在的内容。“创建”（born）初始化对象；“销毁”（bury）清理对象；“复用”（hire）和“回收”（fire）复用对象槽位。
-
-## `xo` 提供的内容
-
-```text
-扁平类与树类
-单继承
-只添加方法、不添加字段的 Mixin
-类级与对象级 Mixin
-对象池
-具名对象
-born / bury：创建与清理
-hire / fire：复用存储
-方法分派辅助函数
-类与方法注册检查
-```
-
-## 一个最小扁平类
+从仓库根目录加载库：
 
 ```bash
+. ./src/bashlib/xo.sh >/dev/null
+```
+
+该设置代码块不打印任何内容。这些页面上的可运行示例都会将库加载时打印的语法表重定向到 `/dev/null`，以便终端记录只显示示例输出。如果你复制示例，可以保留该重定向，也可以按偏好移除。
+
+`xo` 需要 Bash 4.4.23 或更高版本；受支持的性能目标是 Bash 5+。它使用关联数组、命名引用（nameref），以及 `x` 树层中的函数；`xo.sh` 会替你 source 该树层。
+
+## 心智模型
+
+- **扁平类**是名为 `<Class>Obj` 的关联数组。它的用户字段是 `hp` 这类普通键。
+- **树类**通过名为 `<Class>StaticTemplate` 的模板声明。`xo_init` 会构建它的类对象。它的用户字段保留 `{hp}$X` 这类包装键，并支持嵌套对象和数组。
+- **对象**是类的一个实例，存储在名称即其**句柄**的全局关联数组中，例如 `OBJ_11` 或 `OBJ_player`。句柄是普通变量名，而不是指针。
+- **方法**是名为 `<Class>_<method>` 的函数。它把句柄作为 `$1` 接收；通常实现会用 `local -n self=$1` 绑定句柄。额外参数跟在句柄之后。
+- **born** 创建对象，**bury** 销毁对象，而 **fire**/**hire** 为简单对象复用其存储。所有这些步骤都是显式的。
+- **分派**是一种便利机制。你可以直接调用 `Class_method "$obj" args...`，也可以使用 `xo_call "$obj" method args...`。
+
+`xo_init` 必须在所有类和 Mixin 都已声明并注册后运行一次。它会（在开发期间）进行验证、合并继承、注入类级 Mixin 方法，并准备分派函数。第二次 `xo_init` 是无操作；成功初始化后新增的类不会被纳入。
+
+## 完整的扁平类示例
+
+这个程序定义、注册、初始化、创建、调用并销毁一个扁平类。将其保存为文件，或粘贴到从仓库根目录启动的 Bash 会话中。
+
+```bash
+. ./src/bashlib/xo.sh >/dev/null
+
 declare -gA CounterObj=(
-    [{CLS}$X]=Counter
-    [{SUP}$X]=Base
-    [{MIX}$X]=''
+    ["{CLS}$X"]=Counter
+    ["{SUP}$X"]=Base
+    ["{MIX}$X"]=''
+    ["{OBJMIX}$X"]=''
     [value]=0
 )
 
 Counter_born () {
     local -n self=$1
-    self[value]=0
+    self[value]=${2:-0}
 }
 
 Counter_inc () {
     local -n self=$1
-    self[value]=$(( ${self[value]} + 1 ))
+    local -i by=${2:-1}
+    self[value]=$(( self[value] + by ))
+    REPLY=${self[value]}
 }
 
+Counter_retire () { :; }
+
 XO_CLASS_FLAT_OBJ_VARS[CounterObj]=1
-XO_CLASS_METHODS[Counter]='born inc'
+XO_CLASS_METHODS[Counter]='born inc retire'
 
 xo_init
-xo_obj_born Counter
-xo_call "$REPLY" inc
+
+xo_obj_born Counter 2
+printf 'handle=%s\n' "$REPLY"
+obj=$REPLY
+
+xo_call "$obj" inc
+declare -n view=$obj
+printf 'inc -> REPLY=%s value=%s\n' "$REPLY" "${view[value]}"
+unset -n view
+
+xo_obj_bury "$obj"
+if declare -p "$obj" >/dev/null 2>&1; then
+    printf 'variable=live\n'
+else
+    printf 'variable=gone\n'
+fi
+if [[ -n "${XO_OBJ_POOL[$obj]+_}" ]]; then
+    printf 'pool=live\n'
+else
+    printf 'pool=gone\n'
+fi
 ```
 
-## 文档页面
+输出为：
 
-- [类定义](classes.md)
-- [对象与生命周期](objects.md)
-- [方法与分派](methods.md)
-- [继承与 Mixin](mixins.md)
-- [调试与验证](debug.md)
+```text
+handle=OBJ_11
+inc -> REPLY=3 value=3
+variable=gone
+pool=gone
+```
 
-完整设计说明（包括树类模板格式和 Mixin 的 `{REQUIRES}` 规则）在 [`DEVELOP.md`](https://github.com/qindapao/qq_bash/blob/main/DEVELOP.md#the-xo-object-system) 中。
+发生了什么：
+
+```text
+CounterObj        class data; Counter is one flat class
+Counter_born      copies its arguments into the new object
+XO_CLASS_*        makes the class visible to xo_init
+xo_init           builds the class object and dispatch wrappers
+xo_obj_born       allocates OBJ_11, copies defaults, runs Counter_born
+xo_call           runs the Counter_inc implementation
+xo_obj_bury       runs Counter_retire, then removes the variable and pool entry
+```
+
+句柄由 `xo_obj_born` 通过 `REPLY` 返回。类自身的公共方法列在 `XO_CLASS_METHODS` 中；继承的方法不会列在那里。
+
+## 完整的树类示例
+
+树类使用相同的生命周期，但用户字段以包装键存储，并且可以包含嵌套对象和数组。当数据天然嵌套时使用树类；对于固定记录和热点对象，使用扁平类。
+
+```bash
+. ./src/bashlib/xo.sh >/dev/null
+
+readonly SquadStaticTemplate='
+    SquadObj ->
+        {CLS} => Squad
+        {SUP} => BaseX
+        {FLT} => 0
+        {name} => unnamed
+        {members}
+            o = alice
+            o = bob
+'
+
+Squad_born () {
+    local -n self=$1
+    self["{name}$X"]=${2:-unnamed}
+}
+
+Squad_rename () {
+    local -n self=$1
+    self["{name}$X"]=$2
+}
+
+XO_CLASS_TREE_TMPL_VARS[SquadStaticTemplate]=1
+XO_CLASS_METHODS[Squad]='born rename'
+
+xo_init
+
+xo_obj_born Squad Blue
+obj=$REPLY
+printf 'handle=%s\n' "$obj"
+
+xo_call "$obj" rename Gold
+x_get_leaf "$obj" "{name}$X"
+printf 'name=%s\n' "$REPLY"
+x_get_leaf "$obj" "{members}$X[0]$X"
+printf 'first member=%s\n' "$REPLY"
+x_get_leaf "$obj" "{members}$X[1]$X"
+printf 'second member=%s\n' "$REPLY"
+
+xo_obj_bury "$obj"
+if declare -p "$obj" >/dev/null 2>&1; then
+    printf 'variable=live\n'
+else
+    printf 'variable=gone\n'
+fi
+```
+
+输出为：
+
+```text
+handle=OBJ_11
+name=Gold
+first member=alice
+second member=bob
+variable=gone
+```
+
+树类实例将 `name` 存储为物理键 `{name}$X`。嵌套节点通过 `x` API 访问，例如 `x_get_leaf`、`x_insert` 和 `x_dump`。这些函数参见 [`x` 树](../x/README.md)。对于单层的树字段，[`xo_set`、`xo_qset` 和 `xo_get`](methods.md#tree-field-helpers) 是围绕包装键约定的小型封装。
+
+`{FLT} => 0` 元数据值标记一个树类。扁平类直接通过 `<Class>Obj` 定义，且不得使用模板；树类必须使用模板，且不得定义为数组。这两种形态不能在运行时切换。完整规则见[类定义](classes.md)。
+
+## 系统的其余部分
+
+- [类定义](classes.md)：扁平类与树类声明、元数据、注册、模板与验证。
+- [对象与生命周期](objects.md)：born、bury、hire、fire、对象池、限制、具名句柄与类型检查。
+- [方法与分派](methods.md)：方法函数、`xo_call`、`xo_dcall`、`xo_obj_call`、`xo_obj_call_all`，以及树字段辅助函数。
+- [继承与 Mixin](mixins.md)：优先级、类级 Mixin、动态对象 Mixin，以及 `_init` / `_cleanup`。
+- [调试与验证](debug.md)：严格初始化、类与对象检查，以及故障排查。
+- [API 参考](api.md)：每个公共函数的签名、参数种类、`REPLY` 用法和返回状态。
+
+快照是 `xoe.sh` 中的可选扩展，不属于 `xo.sh`。它添加 `xo_save` / `xo_load`，并为具有外部状态的对象调用从 `Base` 继承的 `save_state` / `load_state` 方法。快照约定参见[数据、二进制、快照与语法](../modules.md)。

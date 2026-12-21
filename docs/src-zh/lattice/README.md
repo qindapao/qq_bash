@@ -15,7 +15,7 @@ Lattice 不是完整的终端模拟器，不是带预览的文件管理器，也
 | 命令 | 显示在命令面板中的 shell 命令 |
 | 命令面板 | 命令列表；按 `:` 打开 |
 | 文件树 | 左侧包含文件和目录的窗格 |
-| 执行器 | 右侧窗格，一个普通的 Bash shell |
+| 执行器 | 右侧窗格，用于运行命令的 Bash shell |
 | 占位符 | `{{WB_DIR}}` 或类似内容；Lattice 会填入 |
 | 参数 | 发送前在表单中输入的值 |
 | 寄存器 | 保存的字符串，`WB_A`、`WB_B` 或 `WB_C` |
@@ -47,7 +47,9 @@ Lattice 不需要 `gobolt`。
 ./src/lattice_bash/lattice.sh --root "$PWD"
 ```
 
-Lattice 会创建一个 tmux 会话，左侧窗格包含文件树和命令面板，右侧窗格是普通的 Bash 执行器。执行器以 `bash --noprofile --rcfile src/lattice_bash/executor/rc.sh -i` 启动。它不会读取 `~/.bashrc` 或登录配置文件。请把别名、函数和编辑器环境设置放在 `src/lattice_bash/executor/rc.sh` 中，或在那里 source 你自己的文件。
+Lattice 会创建一个 tmux 会话，左侧窗格包含文件树和命令面板，右侧窗格是 Bash 执行器。执行器是一个使用自己的 rc 文件启动的新 Bash 进程。它不会读取 `~/.bashrc`。从交互式 shell 启动 Lattice 不会把该 shell 的别名、函数、shell 选项或未导出的变量带入执行器。
+
+要在执行器中使用自己的 shell 启动设置，请创建自定义 rc，并让 `LATTICE_EXECUTOR_RC` 指向它；见[配置](configuration.md#executor-startup)。默认执行器 rc 有意保持最小：提示符、括号粘贴和 `eg` 辅助脚本。
 
 ## 前五分钟
 
@@ -92,7 +94,7 @@ Ctrl-g   退出（Lattice 拥有会话时关闭会话）
 - [参数与占位符](parameters.md)
 - [最近命令与历史](history.md)
 - [寄存器与剪贴板](registers.md)
-- [配置与可移植状态](configuration.md)
+- [配置](configuration.md)
 - [安全与信任](security.md)
 - [tmux 集成](tmux.md)
 - [故障排查](troubleshooting.md)

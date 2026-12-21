@@ -1,119 +1,173 @@
-# Configuration and portable state
+# Configuration
 
-Lattice keeps user data outside the repository by default:
+Lattice works without any environment variables. The defaults are:
 
 ```text
-~/.lattice/
-├── commands.user.conf
-├── commands.disabled
-├── command-order.tsv
-├── history.tsv
-├── env.conf
-├── env.d/
-│   └── <machine-id>.conf
-├── wb-register-A
-├── wb-register-B
-├── wb-register-C
-└── wb-clip
+state directory     ~/.lattice
+base commands       src/lattice_bash/config/commands.conf
+user commands       ~/.lattice/commands.user.conf
+history cap         512
+editor              first of vim, vim.exe, gvim, gvim.exe on PATH
+executor            the built-in minimal rc
 ```
 
-The base command list is loaded from the repository by default:
-`src/lattice_bash/config/commands.conf`. It is not copied into `~/.lattice`
-automatically. Add your commands in `commands.user.conf`. If you set
-`LATTICE_CONFIG` to a custom file, copy the base file there first; if that file
-is missing, Lattice loads only one fallback command, `list directory`.
+The state directory holds your commands, history, saved order, registers, and
+environment files. The base command file is read from the repository and is not
+copied automatically.
 
-Use `--machine-id` to print this machine's ID and the paths Lattice will use:
+## Moving state: the two launch variables
+
+You normally need only these two variables, and only when relocating or isolating
+Lattice state (for example on a USB stick):
+
+| Variable | Value | Example |
+|---|---|---|
+| `LATTICE_STATE_DIR` | directory for state files | `/mnt/usb/.lattice` |
+| `LATTICE_CONFIG` | base command file used by this Lattice | `/mnt/usb/.lattice/commands.conf` |
+
+`LATTICE_CONFIG` must exist. Copy the repository's `commands.conf` there once.
+If the file is missing, Lattice falls back to a single `list directory` command.
+
+A complete portable launcher:
 
 ```bash
-./src/lattice_bash/lattice.sh --machine-id
+#!/usr/bin/env bash
+set -euo pipefail
+
+usb=${LATTICE_USB:-$HOME/qq_bash-usb}
+state="$usb/.lattice"
+repo=/path/to/qq_bash
+
+mkdir -p "$state" || exit 1
+if [[ ! -f "$state/commands.conf" ]] ; then
+    cp "$repo/src/lattice_bash/config/commands.conf" "$state/commands.conf" || exit 1
+fi
+
+LATTICE_STATE_DIR="$state" \
+LATTICE_CONFIG="$state/commands.conf" \
+    "$repo/src/lattice_bash/lattice.sh" --root "${1:-$PWD}"
 ```
 
-`commands.user.conf` holds your additions and overrides, `commands.disabled`
-holds disabled command names, and `command-order.tsv` holds the palette order.
-The repository's `config/commands.user.example.conf` is a complete annotated
-example, but it is not loaded automatically. Copy it to `commands.user.conf` or
-use it as a reference for your own file.
+All other Lattice variables are optional.
 
-## Environment files
+## Persistent settings
 
-`env.conf` is shared by every machine. `env.d/<machine-id>.conf` applies only to
-that machine. Both are Bash files that you trust; Lattice reads them when it
-starts.
+Two trusted Bash files are loaded at startup:
 
-Typical machine values:
+```text
+~/.lattice/env.conf
+~/.lattice/env.d/<machine-id>.conf
+```
+
+`env.conf` applies to every machine. `env.d/<machine-id>.conf` applies only to
+that machine. Use `./src/lattice_bash/lattice.sh --machine-id` to print the
+machine ID and the paths Lattice will use. Explicit environment variables win
+over both files.
+
+A complete `env.conf` example. Remove the lines you do not need:
 
 ```bash
+# ~/.lattice/env.conf
+
+# Editor used by the file tree and executor helpers.
+LATTICE_EDITOR=vim
+
+# Optional: only when the tree needs a full launcher command.
+# The default is derived from LATTICE_EDITOR.
+# LATTICE_OPEN_CMD='gvim --remote-silent'
+
+# History entries kept in history.tsv (default: 512).
+LATTICE_HISTORY_LIMIT=512
+
+# Optional: use your own executor startup file.
+# Create the file first, then uncomment.
+# LATTICE_EXECUTOR_RC="$HOME/.lattice/executor.rc"
+```
+
+For a state directory shared between machines, put the editor choice for one
+machine in its own file:
+
+```bash
+# ~/.lattice/env.d/<machine-id>.conf
 LATTICE_EDITOR=gvim
-# Optional: only when the editor needs non-default arguments.
-LATTICE_OPEN_CMD='gvim --remote-silent'
 ```
 
-If `LATTICE_EDITOR` is unset, Lattice tries `vim`, `vim.exe`, `gvim`, and
-`gvim.exe` in that order. `LATTICE_OPEN_CMD` is derived from the selected
-editor unless explicitly set; only `gvim`/`gvim.exe` receive
-`--remote-silent`. See [Opening files and editors](editors.md) for the tree and
-executor differences.
-
-Use an absolute path for an editor that is not on `PATH`, or a command name for
-a normal `PATH` lookup. Do not overwrite `PATH`; prepend or append instead:
-
-```bash
-export PATH="/your/tools:$PATH"
-```
-
-## Which setting wins
-
-If the same setting appears in more than one place, the first one in this list
-wins:
+Precedence is:
 
 ```text
-explicit environment variables
-machine-specific env.d file
-shared env.conf
-built-in defaults
+explicit environment
+> env.d/<machine-id>.conf
+> env.conf
+> built-in defaults
 ```
 
-Common settings include:
+## Editor variables
 
-```text
-LATTICE_STATE_DIR       user state directory
-LATTICE_CONFIG          base commands file
-LATTICE_USER_COMMANDS_FILE  user command file
-LATTICE_HISTORY_LIMIT   history entry cap, default 512
-LATTICE_EDITOR          editor executable used by open-file
-LATTICE_OPEN_CMD        tree editor launcher command
-LATTICE_MACHINE_ID      override the detected machine ID
-```
+These are two different systems:
 
-## Portable USB layout
+- `LATTICE_EDITOR` and `LATTICE_OPEN_CMD` are Lattice settings for the file tree
+  and the executor's open-file helpers.
+- `EDITOR` and `PAGER` are standard shell variables used only by the built-in
+  palette commands `edit file` and `view file`. They are evaluated in the
+  executor, not by Lattice. If unset, those commands use `vi` and `less`.
 
-A portable launcher can point `LATTICE_STATE_DIR` and `LATTICE_CONFIG` onto a
-USB stick. The base file must exist at the new `LATTICE_CONFIG` path; copy it
-once. Use inline environment assignments so they apply only to Lattice:
+Setting `LATTICE_EDITOR` does not change the built-in `edit file` command, and
+setting `EDITOR` does not change the file tree. See
+[Opening files and editors](editors.md) for the full table and examples.
+
+## Executor startup
+
+The executor is a separate Bash process started with:
 
 ```bash
-cp /path/to/qq_bash/src/lattice_bash/config/commands.conf \
-   "$usb/.lattice/commands.conf"
-
-LATTICE_STATE_DIR="$usb/.lattice" \
-LATTICE_CONFIG="$usb/.lattice/commands.conf" \
-    /path/to/qq_bash/src/lattice_bash/lattice.sh \
-    --root "$root" --session "lattice-$(date +%s)"
+bash --noprofile --rcfile <executor-rc> -i
 ```
 
-## Editing commands
+It does not read `~/.bashrc`. Starting Lattice from an interactive shell does not
+give the executor that shell's aliases, functions, or shell options; exported
+environment variables may be inherited, but do not rely on that for shell setup.
+The default rc only sets the prompt, enables bracketed paste, and defines `eg`.
+
+To use your own aliases, functions, `EDITOR`/`PAGER`, or `~/.bashrc`, create a
+custom rc and point `LATTICE_EXECUTOR_RC` at it:
 
 ```bash
-$EDITOR ~/.lattice/commands.user.conf
+# ~/.lattice/env.conf
+LATTICE_EXECUTOR_RC="$HOME/.lattice/executor.rc"
 ```
 
-Then press `R` in the palette or restart Lattice. There is no in-panel add form.
-The optional `src/lattice_bash/config/commands.user.example.conf` is a complete,
-commented example; it is not loaded automatically.
+```bash
+# ~/.lattice/executor.rc
 
-## Machine ID
+# Load Lattice's default prompt/bracketed-paste helpers first.
+. /path/to/qq_bash/src/lattice_bash/executor/rc.sh
 
-The machine ID is derived from `/etc/machine-id` when available, otherwise from
-the Windows machine GUID or the hostname. It is not cached in the portable state
-directory, because that directory may be shared across machines.
+# Then add your own startup.
+export EDITOR=vim
+export PAGER=less
+# . "$HOME/.bashrc"
+```
+
+Do not edit the repository's `src/lattice_bash/executor/rc.sh` for personal
+settings. The custom rc above is the supported override.
+
+## Commands
+
+Add commands to `~/.lattice/commands.user.conf`; do not edit the shipped
+`commands.conf` unless you intend to replace it. The shipped
+[`commands.user.example.conf`](https://github.com/qindapao/qq_bash/blob/main/src/lattice_bash/config/commands.user.example.conf)
+is a complete annotated example. It is also reproduced in
+[Complete user command example](example-commands.md). Copy it to
+`~/.lattice/commands.user.conf` and remove what you do not need, or use it as a
+reference.
+
+After editing, press `R` in the palette or restart Lattice. There is no in-panel
+add form. To edit the file:
+
+```bash
+vim ~/.lattice/commands.user.conf
+```
+
+`commands.disabled` holds disabled command names, and `command-order.tsv` holds
+the saved palette order. They are maintained by Lattice; edit them by hand only
+when necessary.

@@ -23,7 +23,7 @@ p           预览完整命令
 ~/.lattice/history.tsv
 ```
 
-可使用 `LATTICE_STATE_DIR` 或 `LATTICE_HISTORY_FILE` 更改它。每条记录将展开后的命令保存为一行，其中的制表符和换行符会规范化为空格。保存的内容类似：
+可使用 `LATTICE_STATE_DIR` 迁移它；可在 `env.conf` 中使用 `LATTICE_HISTORY_LIMIT` 修改上限。每条记录将展开后的命令保存为一行，其中的制表符和换行符会规范化为空格。保存的内容类似：
 
 ```bash
 grep -n -- '/path/to/file.txt'

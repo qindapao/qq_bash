@@ -25,7 +25,7 @@ Lattice 使用现有的 tmux 服务器，并更改服务器范围的设置：
 
 ```text
 开启 mouse，开启 set-clipboard
-环境变量 LATTICE_HOME、LATTICE_STATE_DIR、LATTICE_EDITOR
+环境变量 LATTICE_STATE_DIR 和 LATTICE_EDITOR
 前缀绑定 a/b/c、v、e、z、x
 Alt+左键和 Ctrl+左键的鼠标绑定
 复制模式 MouseDragEnd1Pane 绑定
