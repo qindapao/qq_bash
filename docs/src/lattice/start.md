@@ -1,4 +1,7 @@
-# Starting Lattice
+# Try Lattice
+
+![Lattice command palette and executor in a real project directory](../images/lattice_2.png)
+
 
 ## Requirements and launch
 
@@ -12,14 +15,8 @@ session, plain `lattice.sh` runs the TUI in the current pane instead of creating
 a nested session. Use a separate terminal, or `--tui` for an existing split,
 when you want that behavior.
 
-The session has two panes:
-
-```text
-┌──────────────────────────┬──────────────────────────────────────────────┐
-│ Lattice TUI              │ executor shell                               │
-│ file tree + commands     │ Bash shell started by Lattice                │
-└──────────────────────────┴──────────────────────────────────────────────┘
-```
+The session has two panes: the Lattice TUI (file tree and command palette) on the
+left and the executor shell on the right.
 
 The right pane is the executor. Lattice marks it as the executor instead of
 relying on pane order, so resizing or splitting panes does not change which pane

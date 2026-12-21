@@ -1,9 +1,11 @@
 # Summary
 
 - [Introduction](README.md)
-- [Quick start](quick-start.md)
+- [Installation](installation.md)
+- [Try qq_bash](try-it.md)
 - [Lattice](lattice/README.md)
-  - [Starting Lattice](lattice/start.md)
+  - [Try Lattice](lattice/start.md)
+  - [Keybindings](lattice/keybindings.md)
   - [The command palette](lattice/palette.md)
   - [The file tree](lattice/tree.md)
   - [Opening files and editors](lattice/editors.md)

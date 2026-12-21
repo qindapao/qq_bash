@@ -7,9 +7,9 @@ in the left pane and an ordinary interactive shell in the right pane.
 
 [📚 Lattice documentation](https://qindapao.github.io/qq_bash/lattice/)
 
-## Start
+## Try Lattice
 
-Requires Bash 5+ and `tmux`.
+Requires Bash 4.4.23+ (Bash 5+ recommended) and `tmux`.
 
 ```bash
 cd /path/to/qq_bash
@@ -40,7 +40,8 @@ The file tree supplies `{{WB_DIR}}` and `{{WB_FILE}}` to commands. Registers
 
 For the full manual see:
 
-- [Starting Lattice](https://qindapao.github.io/qq_bash/lattice/start.html)
+- [Try Lattice](https://qindapao.github.io/qq_bash/lattice/start.html)
+- [Keybindings](https://qindapao.github.io/qq_bash/lattice/keybindings.html)
 - [Command palette](https://qindapao.github.io/qq_bash/lattice/palette.html)
 - [Defining commands](https://qindapao.github.io/qq_bash/lattice/commands.html)
 - [Parameters and placeholders](https://qindapao.github.io/qq_bash/lattice/parameters.html)

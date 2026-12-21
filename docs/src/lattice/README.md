@@ -5,6 +5,8 @@ Bash shell in one session. It is aimed at the command you almost remember: save
 it once, find it later, add file or directory context, and send it to the right
 pane.
 
+![Lattice command palette and executor in a real project directory](../images/lattice_2.png)
+
 ## What it is not
 
 Lattice is not a full terminal emulator, a file manager with previews, or a
@@ -44,7 +46,7 @@ On macOS, install GNU findutils (`brew install findutils`) and make sure the
 
 `gobolt` is not required for Lattice.
 
-## Start
+## Try Lattice
 
 From the repository root:
 
@@ -52,15 +54,9 @@ From the repository root:
 ./src/lattice_bash/lattice.sh --root "$PWD"
 ```
 
-Lattice creates a tmux session with two panes:
-
-```text
-left  : file tree + command palette (Lattice TUI)
-right : executor shell (Bash with Lattice's own rc file)
-```
-
-The executor is started as `bash --noprofile --rcfile
-src/lattice_bash/executor/rc.sh -i`. It does not read `~/.bashrc` or a login
+Lattice creates a tmux session with a file tree and command palette in the left
+pane and an ordinary Bash executor in the right pane. The executor is started as
+`bash --noprofile --rcfile src/lattice_bash/executor/rc.sh -i`. It does not read `~/.bashrc` or a login
 profile. Put aliases, functions, and editor environment setup in
 `src/lattice_bash/executor/rc.sh`, or source your own file from there.
 
@@ -77,6 +73,9 @@ R        reload the command list
 p        preview the selected command (or right-click)
 Ctrl-g   quit and close the Lattice session
 ```
+
+For the complete key list, the reasons behind the bindings, and the source
+files to edit, see [Keybindings](keybindings.md).
 
 The directory currently open in the tree is available as `{{WB_DIR}}`. The
 selected file, if any, is `{{WB_FILE}}`; it is empty when a directory is
@@ -104,7 +103,8 @@ finished pipeline before pressing Enter. See [Pipeline skeletons](pipelines.md).
 
 ## Guide
 
-- [Starting Lattice and the tmux layout](start.md)
+- [Try Lattice and the tmux layout](start.md)
+- [Keybindings and where to change them](keybindings.md)
 - [The command palette](palette.md)
 - [The file tree](tree.md)
 - [Opening files and editors](editors.md)

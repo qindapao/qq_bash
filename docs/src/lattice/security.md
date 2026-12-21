@@ -73,8 +73,10 @@ These codes can break the TUI or the tmux paste used to send the command. If a
 command needs that kind of terminal control, put it in a script and run the
 script instead.
 
-## Lattice cannot prevent a deliberate Enter
+## Insert-only is a guard, not a sandbox
 
-A user can run any command they type or paste. Lattice prevents an accidental
-run of a dangerous skeleton; it cannot prevent someone from pressing Enter on
-purpose. Treat the executor as the user's normal shell.
+An `@` command is sent in insert mode: Lattice pastes it into the executor
+without pressing Enter, then moves focus there. That reduces accidental
+submission, but it is not a guarantee or a security boundary. A user can still
+press Enter, a command without `@` can run when sent, and configuration files
+are trusted Bash. Treat the executor as the user's normal shell.

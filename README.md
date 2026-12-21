@@ -6,7 +6,7 @@ English | [简体中文](README_CN.md)
 
 [📚 Full documentation](https://qindapao.github.io/qq_bash/)
 
-![Lattice workbench](docs/src/images/lattice_1.png)
+![Lattice workbench](docs/src/images/lattice_2.png)
 
 ![strafe_bash gameplay](docs/src/images/strafe_bash.gif)
 
@@ -32,7 +32,10 @@ The user guide explains each component in small chapters:
   planes, weapons, bosses, save, and terminal notes
 - [Bash library](https://qindapao.github.io/qq_bash/library/) — `x`, `xo`,
   strings, arrays, locale, and testing
-- [Quick start](https://qindapao.github.io/qq_bash/quick-start.html)
+- [Installation](https://qindapao.github.io/qq_bash/installation.html) — no
+  package installer; clone and check the requirements
+- [Try qq_bash](https://qindapao.github.io/qq_bash/try-it.html) — launch Lattice
+  or the game
 
 Developer architecture and conventions are in [DEVELOP.md](DEVELOP.md) and
 [CONSTITUTION.md](CONSTITUTION.md).

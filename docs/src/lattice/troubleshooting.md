@@ -65,7 +65,7 @@ one argument.
 
 The TUI needs roughly 24 columns. Resize with tmux's native bindings; border
 dragging is disabled by default because it can collapse the TUI before a resize
-event arrives. See [Starting Lattice](start.md).
+event arrives. See [Try Lattice](start.md).
 
 ## History contains sensitive values
 

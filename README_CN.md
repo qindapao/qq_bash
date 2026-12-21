@@ -6,7 +6,7 @@
 
 [📚 完整文档（英文）](https://qindapao.github.io/qq_bash/)
 
-![Lattice 工作台](docs/src/images/lattice_1.png)
+![Lattice 工作台](docs/src/images/lattice_2.png)
 
 ![strafe_bash 游戏画面](docs/src/images/strafe_bash.gif)
 
@@ -28,7 +28,8 @@ Lattice 需要 `tmux`；游戏需要真实终端和 UTF-8 locale。
 - [Lattice](https://qindapao.github.io/qq_bash/lattice/)：文件树、命令面板、参数、寄存器、历史、配置和安全
 - [strafe_bash](https://qindapao.github.io/qq_bash/strafe_bash/)：操作、飞机、武器、Boss、存档和终端说明
 - [Bash 库](https://qindapao.github.io/qq_bash/library/)：`x`、`xo`、字符串、数组、locale 和测试
-- [快速开始](https://qindapao.github.io/qq_bash/quick-start.html)
+- [安装](https://qindapao.github.io/qq_bash/installation.html)：没有安装包，克隆后检查依赖
+- [试一试 qq_bash](https://qindapao.github.io/qq_bash/try-it.html)：启动 Lattice 或游戏
 
 开发者架构和约定见 [DEVELOP_CN.md](DEVELOP_CN.md) 和 [CONSTITUTION.md](CONSTITUTION.md)。
 

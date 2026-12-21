@@ -9,7 +9,7 @@ shell。
 
 ## 启动
 
-需要 Bash 5+ 和 `tmux`。
+需要 Bash 4.4.23+（推荐 Bash 5+）和 `tmux`。
 
 ```bash
 cd /path/to/qq_bash
