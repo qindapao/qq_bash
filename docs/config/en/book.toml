@@ -11,3 +11,6 @@ build-dir = "../../en"
 [output.html]
 site-url = "/qq_bash/en/"
 theme = "../../theme"
+
+[output.html.search]
+enable = false

@@ -25,8 +25,16 @@ jobs:
         with:
           mdbook-version: 'latest'
 
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
       - name: Build documentation
         run: bash docs/build.sh
+
+      - name: Build search index
+        run: npx --yes pagefind@1.6.0 --site docs
 
       - name: Deploy to gh-pages
         uses: peaceiris/actions-gh-pages@v4

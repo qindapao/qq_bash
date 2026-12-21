@@ -40,6 +40,21 @@ The user guide explains each component in small chapters:
 Developer architecture and conventions are in [DEVELOP.md](DEVELOP.md) and
 [CONSTITUTION.md](CONSTITUTION.md).
 
+## Building the documentation
+
+The runtime has no Node dependency; building the guide uses mdBook and Pagefind.
+From the repository root:
+
+```bash
+bash docs/build.sh
+npx --yes pagefind@1.6.0 --site docs
+```
+
+The first command builds `docs/en/` and `docs/zh/`. The second creates the
+Pagefind search bundle under `docs/pagefind/`. Pagefind search requires an HTTP
+origin, so use the GitHub Pages site to test it; the Pages workflow runs both
+steps automatically.
+
 ## What is inside
 
 | Module | What it does |

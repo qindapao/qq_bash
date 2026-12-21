@@ -1,3 +1,14 @@
+<link rel="stylesheet" href="{{ path_to_root }}../pagefind/pagefind-component-ui.css">
+<script>
+    (function () {
+        var root = new URL('{{ path_to_root }}../', window.location.href).href;
+        var config = document.createElement('pagefind-config');
+        config.setAttribute('bundle-path', root + 'pagefind/');
+        config.setAttribute('base-url', root);
+        document.head.appendChild(config);
+    }());
+</script>
+<script type="module" src="{{ path_to_root }}../pagefind/pagefind-component-ui.js"></script>
 <style>
     .qq-lang-switch {
         display: flex;
@@ -20,12 +31,53 @@
     .qq-lang-switch a.active {
         font-weight: 600;
     }
+    pagefind-modal-trigger.qq-pagefind-trigger {
+        display: inline-flex;
+        align-items: center;
+        height: var(--menu-bar-height);
+    }
+    pagefind-modal-trigger.qq-pagefind-trigger .pf-trigger-btn {
+        width: auto !important;
+        height: var(--menu-bar-height) !important;
+        padding: 0 .55rem !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+        color: var(--fg, #333) !important;
+    }
+    pagefind-modal-trigger.qq-pagefind-trigger .pf-trigger-icon {
+        width: 18px !important;
+        height: 18px !important;
+        background: currentColor !important;
+    }
     @media print {
-        .qq-lang-switch {
+        .qq-lang-switch,
+        pagefind-modal-trigger.qq-pagefind-trigger {
             display: none;
         }
     }
 </style>
+<script>
+    (function () {
+        function syncPagefindTheme() {
+            var darkThemes = ['ayu', 'coal', 'navy'];
+            var dark = darkThemes.some(function (name) {
+                return document.documentElement.classList.contains(name);
+            });
+            document.documentElement.setAttribute('data-pf-theme', dark ? 'dark' : 'light');
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', syncPagefindTheme);
+        } else {
+            syncPagefindTheme();
+        }
+        new MutationObserver(syncPagefindTheme).observe(document.documentElement, {
+            attributes: true,
+            attributeFilter: ['class']
+        });
+    }());
+</script>
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         var links = document.querySelectorAll('.qq-lang-switch a');
