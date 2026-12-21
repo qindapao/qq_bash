@@ -1,0 +1,90 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light" dir="ltr">
+    <head>
+        <!-- sidebar iframe generated using mdBook
+
+        This is a frame, and not included directly in the page, to control the total size of the
+        book. The TOC contains an entry for each page, so if each page includes a copy of the TOC,
+        the total size of the page becomes O(n**2).
+
+        The frame is only used as a fallback when JS is turned off. When it's on, the sidebar is
+        instead added to the main page by `toc.js` instead. The JavaScript mode is better
+        because, when running in a `file:///` URL, the iframed page would not be Same-Origin as
+        the rest of the page, so the sidebar and the main page theme would fall out of sync.
+        -->
+        <meta charset="UTF-8">
+        <meta name="robots" content="noindex">
+        <!-- Custom HTML head -->
+        <style>
+            .qq-lang-switch {
+                display: flex;
+                align-items: center;
+                gap: .35rem;
+                height: var(--menu-bar-height);
+                padding: 0 .5rem;
+                font-size: 1.1rem;
+                white-space: nowrap;
+            }
+            .qq-lang-switch a {
+                color: var(--fg, #333);
+                opacity: .65;
+                text-decoration: none;
+            }
+            .qq-lang-switch a.active,
+            .qq-lang-switch a:hover {
+                opacity: 1;
+            }
+            .qq-lang-switch a.active {
+                font-weight: 600;
+            }
+            @media print {
+                .qq-lang-switch {
+                    display: none;
+                }
+            }
+        </style>
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                var links = document.querySelectorAll('.qq-lang-switch a');
+                if (!links.length) {
+                    return;
+                }
+        
+                var path = window.location.pathname;
+                var match = path.match(/(^|\/)(en|zh)\//);
+                if (!match) {
+                    return;
+                }
+        
+                var current = match[2];
+                var other = current === 'en' ? 'zh' : 'en';
+                var suffix = window.location.search + window.location.hash;
+                var target = path.replace(match[0], match[1] + other + '/');
+        
+                for (var i = 0; i < links.length; i++) {
+                    var link = links[i];
+                    var lang = link.getAttribute('data-lang');
+                    if (lang === current) {
+                        link.classList.add('active');
+                        link.setAttribute('aria-current', 'page');
+                        link.href = path + suffix;
+                    } else if (lang === other) {
+                        link.href = target + suffix;
+                    }
+                }
+            });
+        </script>
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+        <!-- Custom theme stylesheets -->
+    </head>
+    <body class="sidebar-iframe-inner">
+        <ol class="chapter"><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="index.html" target="_parent"><strong aria-hidden="true">1.</strong> Introduction</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="installation.html" target="_parent"><strong aria-hidden="true">2.</strong> Installation</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="try-it.html" target="_parent"><strong aria-hidden="true">3.</strong> Try qq_bash</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="lattice/index.html" target="_parent"><strong aria-hidden="true">4.</strong> Lattice</a></span><ol class="section"><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="lattice/start.html" target="_parent"><strong aria-hidden="true">4.1.</strong> Try Lattice</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="lattice/keybindings.html" target="_parent"><strong aria-hidden="true">4.2.</strong> Keybindings</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="lattice/palette.html" target="_parent"><strong aria-hidden="true">4.3.</strong> The command palette</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="lattice/tree.html" target="_parent"><strong aria-hidden="true">4.4.</strong> The file tree</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="lattice/editors.html" target="_parent"><strong aria-hidden="true">4.5.</strong> Opening files and editors</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="lattice/commands.html" target="_parent"><strong aria-hidden="true">4.6.</strong> Defining commands</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="lattice/builtin-commands.html" target="_parent"><strong aria-hidden="true">4.7.</strong> Command kinds and examples</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="lattice/pipelines.html" target="_parent"><strong aria-hidden="true">4.8.</strong> Pipeline skeletons</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="lattice/parameters.html" target="_parent"><strong aria-hidden="true">4.9.</strong> Parameters and placeholders</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="lattice/history.html" target="_parent"><strong aria-hidden="true">4.10.</strong> Recent commands and history</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="lattice/registers.html" target="_parent"><strong aria-hidden="true">4.11.</strong> Registers and clipboard</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="lattice/configuration.html" target="_parent"><strong aria-hidden="true">4.12.</strong> Configuration and portable state</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="lattice/security.html" target="_parent"><strong aria-hidden="true">4.13.</strong> Security and trust</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="lattice/tmux.html" target="_parent"><strong aria-hidden="true">4.14.</strong> tmux integration</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="lattice/troubleshooting.html" target="_parent"><strong aria-hidden="true">4.15.</strong> Troubleshooting</a></span></li></ol><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="strafe_bash/index.html" target="_parent"><strong aria-hidden="true">5.</strong> strafe_bash</a></span><ol class="section"><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="strafe_bash/controls.html" target="_parent"><strong aria-hidden="true">5.1.</strong> Controls and mouse</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="strafe_bash/planes.html" target="_parent"><strong aria-hidden="true">5.2.</strong> Planes</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="strafe_bash/gameplay.html" target="_parent"><strong aria-hidden="true">5.3.</strong> Weapons, drops, and bosses</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="strafe_bash/save.html" target="_parent"><strong aria-hidden="true">5.4.</strong> Save and load</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="strafe_bash/terminal.html" target="_parent"><strong aria-hidden="true">5.5.</strong> Terminal notes</a></span></li></ol><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="library/index.html" target="_parent"><strong aria-hidden="true">6.</strong> Bash library</a></span><ol class="section"><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="library/x/index.html" target="_parent"><strong aria-hidden="true">6.1.</strong> The x tree</a></span><ol class="section"><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="library/x/nodes.html" target="_parent"><strong aria-hidden="true">6.1.1.</strong> Node model and paths</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="library/x/write.html" target="_parent"><strong aria-hidden="true">6.1.2.</strong> Reading and writing</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="library/x/delete.html" target="_parent"><strong aria-hidden="true">6.1.3.</strong> Deletion</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="library/x/walk.html" target="_parent"><strong aria-hidden="true">6.1.4.</strong> Walking, dumping, and rebuilding</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="library/x/json.html" target="_parent"><strong aria-hidden="true">6.1.5.</strong> JSON and flat conversion</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="library/x/api.html" target="_parent"><strong aria-hidden="true">6.1.6.</strong> API index</a></span></li></ol><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="library/xo/index.html" target="_parent"><strong aria-hidden="true">6.2.</strong> The xo object system</a></span><ol class="section"><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="library/xo/classes.html" target="_parent"><strong aria-hidden="true">6.2.1.</strong> Class definitions</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="library/xo/objects.html" target="_parent"><strong aria-hidden="true">6.2.2.</strong> Objects and lifecycle</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="library/xo/methods.html" target="_parent"><strong aria-hidden="true">6.2.3.</strong> Methods and dispatch</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="library/xo/mixins.html" target="_parent"><strong aria-hidden="true">6.2.4.</strong> Inheritance and mixins</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="library/xo/debug.html" target="_parent"><strong aria-hidden="true">6.2.5.</strong> Debugging and validation</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="library/xo/api.html" target="_parent"><strong aria-hidden="true">6.2.6.</strong> API index</a></span></li></ol><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="library/utilities.html" target="_parent"><strong aria-hidden="true">6.3.</strong> String, array, var, and float helpers</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="library/modules.html" target="_parent"><strong aria-hidden="true">6.4.</strong> Data, binary, and snapshots</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="library/locale.html" target="_parent"><strong aria-hidden="true">6.5.</strong> Locale requirements</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="library/testing.html" target="_parent"><strong aria-hidden="true">6.6.</strong> Testing</a></span></li></ol><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="development.html" target="_parent"><strong aria-hidden="true">7.</strong> Development</a></span></li></ol>
+    </body>
+</html>

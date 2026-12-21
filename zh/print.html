@@ -1,0 +1,2249 @@
+<!DOCTYPE HTML>
+<html lang="zh-CN" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>qq_bash</title>
+        <meta name="robots" content="noindex">
+
+
+        <!-- Custom HTML head -->
+        <style>
+            .qq-lang-switch {
+                display: flex;
+                align-items: center;
+                gap: .35rem;
+                height: var(--menu-bar-height);
+                padding: 0 .5rem;
+                font-size: 1.1rem;
+                white-space: nowrap;
+            }
+            .qq-lang-switch a {
+                color: var(--fg, #333);
+                opacity: .65;
+                text-decoration: none;
+            }
+            .qq-lang-switch a.active,
+            .qq-lang-switch a:hover {
+                opacity: 1;
+            }
+            .qq-lang-switch a.active {
+                font-weight: 600;
+            }
+            @media print {
+                .qq-lang-switch {
+                    display: none;
+                }
+            }
+        </style>
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                var links = document.querySelectorAll('.qq-lang-switch a');
+                if (!links.length) {
+                    return;
+                }
+        
+                var path = window.location.pathname;
+                var match = path.match(/(^|\/)(en|zh)\//);
+                if (!match) {
+                    return;
+                }
+        
+                var current = match[2];
+                var other = current === 'en' ? 'zh' : 'en';
+                var suffix = window.location.search + window.location.hash;
+                var target = path.replace(match[0], match[1] + other + '/');
+        
+                for (var i = 0; i < links.length; i++) {
+                    var link = links[i];
+                    var lang = link.getAttribute('data-lang');
+                    if (lang === current) {
+                        link.classList.add('active');
+                        link.setAttribute('aria-current', 'page');
+                        link.href = path + suffix;
+                    } else if (lang === other) {
+                        link.href = target + suffix;
+                    }
+                }
+            });
+        </script>
+
+        <meta name="description" content="纯 Bash 工具包与 Lattice tmux 工作台">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-103d8e5d.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-e6b8e3b5.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">qq_bash</h1>
+
+                    <div class="right-buttons">
+                        <div class="qq-lang-switch" aria-label="Language">
+                            <a data-lang="en" class="" href="#">English</a>
+                            <span aria-hidden="true">|</span>
+                            <a data-lang="zh" class="active" href="#">简体中文</a>
+                        </div>
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="qq_bash"><a class="header" href="#qq_bash">qq_bash</a></h1>
+<p><strong>一个 tmux 工作台、一个纯 Bash 工具包，以及一个 ASCII 射击游戏——全部用 Bash 写成。</strong></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="../images/lattice_2.png" alt="Lattice 在真实项目目录中运行"><span class="img-wrapper"><img src="../images/lattice_2.png" alt="Lattice 在真实项目目录中运行"></span></label></p>
+<p>如果你已经在 tmux 中工作、整天输入 shell 命令，并且总是忘记某个每月才用一次的命令的确切选项，那就从 <strong>Lattice</strong> 开始。它把文件树、可搜索的命令面板和普通的 Bash 执行器放进同一个会话。把命令保存一次，之后随时找到它，补上所需的路径或寄存器，检查结果，然后发送。</p>
+<p><code>qq_bash</code> 也是构建 Lattice 所基于的库（<code>bashlib</code>：<code>x</code> 树、<code>xo</code> 对象系统、字符串、数组等），再加上 <code>strafe_bash</code>——一个用作该库压力测试的 ASCII 弹幕射击游戏。没有 Node、Python 或游戏运行时；所有内容都以 Bash 实现。</p>
+<h2 id="试一试"><a class="header" href="#试一试">试一试</a></h2>
+<ul>
+<li><a href="#安装">安装</a>——没有软件包安装器；克隆仓库并检查环境要求。</li>
+<li><a href="#try-lattice">试用 Lattice</a>——启动工作台。</li>
+<li><a href="#try-strafe_bash">试用 strafe_bash</a>——启动游戏。</li>
+<li><a href="lattice/README.html">Lattice 用户指南</a>——工作台的功能以及如何操作它。</li>
+<li><a href="strafe_bash/README.html">strafe_bash 用户指南</a>——操作与玩法。</li>
+<li><a href="library/README.html">Bash 库指南</a>——<code>x</code>、<code>xo</code> 与实用模块。</li>
+</ul>
+<h2 id="这个仓库里有什么"><a class="header" href="#这个仓库里有什么">这个仓库里有什么？</a></h2>
+<ul>
+<li><strong>lattice_bash</strong>——一个带有文件树、命令面板和执行器窗格的 tmux 工作台。</li>
+<li><strong>strafe_bash</strong>——一个用于检验该库的 ASCII 弹幕射击游戏。</li>
+<li><strong>bashlib</strong>——可复用的 shell 辅助函数，包括 <code>x</code> 树和 <code>xo</code> 对象系统。</li>
+</ul>
+<p>你应当了解基本的 Bash 以及如何使用终端。每份指南会解释其余内容。本项目不是通用桌面环境，也不能替代你现有的 shell。</p>
+<p>仓库根目录的 <a href="https://github.com/qindapao/qq_bash">README</a> 保持简短。面向开发者的材料位于仓库的 <code>DEVELOP.md</code> 和 <code>CONSTITUTION.md</code> 文件中。</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="安装"><a class="header" href="#安装">安装</a></h1>
+<p>qq_bash <strong>没有安装步骤</strong>：没有软件包，没有安装程序，也不需要构建。它是一份源码副本，直接从你克隆的目录运行。</p>
+<h2 id="环境要求"><a class="header" href="#环境要求">环境要求</a></h2>
+<pre><code class="language-text">Bash 4.4.23+（推荐 Bash 5+）
+tmux（用于 Lattice）
+GNU findutils（支持 -printf 的 find，用于 Lattice 的文件树）
+UTF-8 终端
+</code></pre>
+<p>使用操作系统的包管理器安装缺少的工具。在 macOS 上，用 <code>brew install findutils</code> 安装 GNU findutils，并确保 Lattice 运行的 <code>find</code> 命令支持 <code>-printf</code>。如果你使用非系统自带的 Bash，请确保由它来运行 <code>lattice.sh</code>。</p>
+<p><code>gobolt</code> 是可选的；只有 <code>x</code> 的 JSON 辅助函数及其测试需要它。参见 <a href="https://github.com/qindapao/common_tool">common_tool</a>。<code>jq</code> 也是可选的，只有 <code>@jq</code> 管道骨架会用到它。</p>
+<h2 id="获取源码"><a class="header" href="#获取源码">获取源码</a></h2>
+<pre><code class="language-bash">git clone https://github.com/qindapao/qq_bash.git
+cd qq_bash
+</code></pre>
+<p>无需将任何文件复制到 <code>PATH</code>、<code>~/.local</code> 或系统目录。直接从源码副本运行启动器即可。</p>
+<h2 id="检查-shell"><a class="header" href="#检查-shell">检查 shell</a></h2>
+<pre><code class="language-bash">bash --version      # 4.4.23 or newer
+tmux -V             # required for Lattice
+find --version      # GNU findutils, required for Lattice's tree
+</code></pre>
+<h2 id="下一步"><a class="header" href="#下一步">下一步</a></h2>
+<ul>
+<li>要使用工作台，请继续阅读<a href="#try-lattice">试用 Lattice</a>。</li>
+<li>要直接使用库，请参见 <a href="library/README.html">Bash 库指南</a>。</li>
+</ul>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="试用-qq_bash"><a class="header" href="#试用-qq_bash">试用 qq_bash</a></h1>
+<p>源码副本和环境要求都就绪后，从你最感兴趣的部分开始。</p>
+<p><a id="try-lattice"></a></p>
+<h2 id="试用-lattice"><a class="header" href="#试用-lattice">试用 Lattice</a></h2>
+<p>在仓库根目录下运行：</p>
+<pre><code class="language-bash">./src/lattice_bash/lattice.sh --root "$PWD"
+</code></pre>
+<p>Lattice 会启动一个 tmux 会话，左侧是文件树和命令面板，右侧是普通的 Bash 执行器。命令面板是首先要尝试的部分：把你已经在反复输入的命令存起来，然后从文件树中添加文件或目录上下文。</p>
+<p>工作台内的常用按键：</p>
+<pre><code class="language-text">:        打开命令面板
+/        搜索命令
+Enter    发送选中的命令（带参数的命令会先打开表单）
+@name    （命令面板）仅插入命令骨架，不执行
+@a/@b/@c （文件树）将选中的树路径存入寄存器 A / B / C
+Ctrl-t   将选中的命令固定到顶部
+R        重新加载命令列表
+p        预览选中的命令
+Ctrl-g   退出 Lattice（Lattice 拥有会话时关闭会话）
+</code></pre>
+<p>完整的按键列表、这些绑定背后的原因以及需要编辑的源文件，都在<a href="#按键绑定">按键绑定</a>中。</p>
+<p>配置、tmux 集成和安全模型见 <a href="lattice/README.html">Lattice 用户指南</a>。</p>
+<p><a id="try-strafe_bash"></a></p>
+<h2 id="试用-strafe_bash"><a class="header" href="#试用-strafe_bash">试用 strafe_bash</a></h2>
+<pre><code class="language-bash">./src/strafe_bash/strafe_bash.sh
+</code></pre>
+<p>游戏面向真实终端设计。用 <code>1</code>-<code>4</code> 选择飞机，然后按 Enter 或 Space 开始。按 <code>Q</code> 退出。运行 <code>./src/strafe_bash/strafe_bash.sh -h</code> 查看选项和操作方式。</p>
+<h2 id="后续步骤"><a class="header" href="#后续步骤">后续步骤</a></h2>
+<ul>
+<li><a href="lattice/README.html">Lattice 用户指南</a></li>
+<li><a href="#管道骨架-1">管道骨架</a></li>
+<li><a href="library/README.html">Bash 库指南</a></li>
+<li>仓库中关于架构、性能和测试细节的开发者文档。</li>
+</ul>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="lattice"><a class="header" href="#lattice">Lattice</a></h1>
+<p>Lattice 是一个 tmux 工作台，把文件树、命令面板和 Bash shell 放在同一个会话中。它面向的是那种你几乎记得住的命令：保存一次，之后找到它，添加文件或目录上下文，再把它发送到正确的窗格。</p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="../images/lattice_2.png" alt="真实项目目录中的 Lattice 命令面板和执行器"><span class="img-wrapper"><img src="../images/lattice_2.png" alt="真实项目目录中的 Lattice 命令面板和执行器"></span></label></p>
+<h2 id="它不是什么"><a class="header" href="#它不是什么">它不是什么</a></h2>
+<p>Lattice 不是完整的终端模拟器，不是带预览的文件管理器，也不是插件平台。文件树用于为命令提供上下文和插入路径。执行器是由 Lattice 启动、使用自己的 rc 文件的 Bash shell。</p>
+<h2 id="本指南中的词语"><a class="header" href="#本指南中的词语">本指南中的词语</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>词语</th><th>含义</th></tr>
+</thead>
+<tbody>
+<tr><td>命令</td><td>显示在命令面板中的 shell 命令</td></tr>
+<tr><td>命令面板</td><td>命令列表；按 <code>:</code> 打开</td></tr>
+<tr><td>文件树</td><td>左侧包含文件和目录的窗格</td></tr>
+<tr><td>执行器</td><td>右侧窗格，一个普通的 Bash shell</td></tr>
+<tr><td>占位符</td><td><code>{{WB_DIR}}</code> 或类似内容；Lattice 会填入</td></tr>
+<tr><td>参数</td><td>发送前在表单中输入的值</td></tr>
+<tr><td>寄存器</td><td>保存的字符串，<code>WB_A</code>、<code>WB_B</code> 或 <code>WB_C</code></td></tr>
+<tr><td>剪贴板</td><td>系统复制/粘贴区域</td></tr>
+<tr><td>骨架</td><td>名称以 <code>@</code> 开头的命令；只插入，不运行</td></tr>
+<tr><td>仅插入</td><td>粘贴以供检查；由你按 Enter</td></tr>
+<tr><td>说明快照</td><td>按 <code>p</code> 显示的简短帮助文本；不会被执行</td></tr>
+<tr><td>范围</td><td>显示在命令列表中的标签；不改变实际运行的内容</td></tr>
+<tr><td>目标</td><td>接收命令的窗格；通常是执行器</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="环境要求-1"><a class="header" href="#环境要求-1">环境要求</a></h2>
+<pre><code class="language-text">Bash 4.4.23+（推荐 Bash 5+）
+tmux
+GNU findutils（支持 -printf 的 find）
+UTF-8 终端
+</code></pre>
+<p>在 macOS 上，安装 GNU findutils（<code>brew install findutils</code>），并确保 Lattice 运行的 <code>find</code> 命令支持 <code>-printf</code>。</p>
+<p>Lattice 不需要 <code>gobolt</code>。</p>
+<h2 id="试用-lattice-1"><a class="header" href="#试用-lattice-1">试用 Lattice</a></h2>
+<p>从仓库根目录运行：</p>
+<pre><code class="language-bash">./src/lattice_bash/lattice.sh --root "$PWD"
+</code></pre>
+<p>Lattice 会创建一个 tmux 会话，左侧窗格包含文件树和命令面板，右侧窗格是普通的 Bash 执行器。执行器以 <code>bash --noprofile --rcfile src/lattice_bash/executor/rc.sh -i</code> 启动。它不会读取 <code>~/.bashrc</code> 或登录配置文件。请把别名、函数和编辑器环境设置放在 <code>src/lattice_bash/executor/rc.sh</code> 中，或在那里 source 你自己的文件。</p>
+<h2 id="前五分钟"><a class="header" href="#前五分钟">前五分钟</a></h2>
+<pre><code class="language-text">:        (命令面板) 打开命令面板
+/        (命令面板) 在命令面板中搜索命令
+Enter    (命令面板) 发送选中的命令
+@name    (命令面板) 插入命令骨架但不运行
+@a/@b/@c (文件树) 把选中的文件树路径存入寄存器 A / B / C
+Ctrl-t   把选中的命令固定到顶部
+R        重新加载命令列表
+p        预览选中的命令（或右键单击）
+Ctrl-g   退出（Lattice 拥有会话时关闭会话）
+</code></pre>
+<p>完整的按键列表、这些绑定的原因，以及需要编辑的源文件，见<a href="#按键绑定">按键绑定</a>。</p>
+<p>文件树当前打开的目录可通过 <code>{{WB_DIR}}</code> 使用。选中的文件（如果有）是 <code>{{WB_FILE}}</code>；选中目录时它为空。寄存器 <code>{{WB_A}}</code>、<code>{{WB_B}}</code>、<code>{{WB_C}}</code> 以及当前剪贴板 <code>{{WB_CLIP}}</code> 也可用。选中子目录不会改变 <code>{{WB_DIR}}</code>，除非你进入该目录。</p>
+<p>要填充寄存器，在文件树中选中文件或目录，然后按 <code>@</code>，再按 <code>a</code>、<code>b</code> 或 <code>c</code>。要从系统剪贴板填充，在任意窗格按 <code>Ctrl-b</code>，然后按 <code>a</code>、<code>b</code> 或 <code>c</code>。确切步骤和示例见<a href="#寄存器与剪贴板-1">寄存器与剪贴板</a>。</p>
+<p>管道骨架是命令面板的一等公民。在执行器中输入管道的左侧部分，切换到 TUI，然后插入 <code>@grep</code>、<code>@awk</code>、<code>@sort</code> 或其他片段。片段是仅插入的，因此按 Enter 前请检查完成的管道。见<a href="#管道骨架-1">管道骨架</a>。</p>
+<h2 id="演示"><a class="header" href="#演示">演示</a></h2>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="../images/demos/lattice-tree-navigation.gif" alt="Lattice 文件树导航"><span class="img-wrapper"><img src="../images/demos/lattice-tree-navigation.gif" alt="Lattice 文件树导航"></span></label></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="../images/demos/lattice-palette-search.gif" alt="Lattice 命令面板搜索"><span class="img-wrapper"><img src="../images/demos/lattice-palette-search.gif" alt="Lattice 命令面板搜索"></span></label></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="../images/demos/lattice-parameter-form.gif" alt="Lattice 参数表单"><span class="img-wrapper"><img src="../images/demos/lattice-parameter-form.gif" alt="Lattice 参数表单"></span></label></p>
+<h2 id="指南"><a class="header" href="#指南">指南</a></h2>
+<ul>
+<li><a href="#试用-lattice-2">试用 Lattice 与 tmux 布局</a></li>
+<li><a href="#按键绑定">按键绑定及其修改位置</a></li>
+<li><a href="#命令面板">命令面板</a></li>
+<li><a href="#文件树">文件树</a></li>
+<li><a href="#打开文件与编辑器">打开文件与编辑器</a></li>
+<li><a href="#定义命令">定义命令</a></li>
+<li><a href="#命令类型与内置示例">命令类型与示例</a></li>
+<li><a href="#管道骨架-1">管道骨架</a></li>
+<li><a href="#参数与占位符">参数与占位符</a></li>
+<li><a href="#最近命令与历史记录">最近命令与历史</a></li>
+<li><a href="#寄存器与剪贴板-1">寄存器与剪贴板</a></li>
+<li><a href="#配置与可移植状态">配置与可移植状态</a></li>
+<li><a href="#安全与信任">安全与信任</a></li>
+<li><a href="#tmux-集成">tmux 集成</a></li>
+<li><a href="#故障排除">故障排查</a></li>
+</ul>
+<p>仓库还在 <a href="https://github.com/qindapao/qq_bash/blob/main/src/lattice_bash/DEVELOP.md"><code>src/lattice_bash/DEVELOP.md</code></a> 中保留了实现说明。</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="试用-lattice-2"><a class="header" href="#试用-lattice-2">试用 Lattice</a></h1>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="../images/lattice_2.png" alt="真实项目目录中的 Lattice 命令面板和执行器"><span class="img-wrapper"><img src="../images/lattice_2.png" alt="真实项目目录中的 Lattice 命令面板和执行器"></span></label></p>
+<h2 id="环境要求与启动"><a class="header" href="#环境要求与启动">环境要求与启动</a></h2>
+<pre><code class="language-bash">cd /path/to/qq_bash
+./src/lattice_bash/lattice.sh --root "$PWD"
+</code></pre>
+<p>请在 tmux 外部运行启动器以创建会话。在已有的 tmux 会话中，直接运行 <code>lattice.sh</code> 会在当前窗格中运行 TUI，而不是创建嵌套会话。如果需要这种行为，请使用单独的终端，或对已有的拆分窗格使用 <code>--tui</code>。</p>
+<p>会话有两个窗格：左侧是 Lattice TUI（文件树和命令面板），右侧是执行器 shell。</p>
+<p>右侧窗格是执行器。Lattice 会把它标记为执行器，而不是依赖窗格顺序，因此调整窗格大小或拆分窗格不会改变哪个窗格接收命令。它的 shell 以 <code>bash --noprofile --rcfile src/lattice_bash/executor/rc.sh -i</code> 启动；它不会读取 <code>~/.bashrc</code>。请把 shell 设置放在该 rc 文件中，或从那里 source 你自己的文件。</p>
+<h2 id="启动选项"><a class="header" href="#启动选项">启动选项</a></h2>
+<pre><code class="language-text">lattice.sh --root DIR       显示在文件树中的项目根目录
+lattice.sh --session NAME   使用指定的 tmux 会话名
+lattice.sh --config FILE    使用指定的命令配置
+lattice.sh --tui            在已有的 tmux 窗格中运行 TUI
+lattice.sh --no-tmux        运行 TUI 而不查找执行器
+lattice.sh --list-commands  打印已配置的命令
+lattice.sh --print-command NAME 打印一个展开后的命令
+lattice.sh --version        打印 Lattice 版本
+lattice.sh --machine-id     打印本机 ID 和配置路径
+lattice.sh --help           显示用法
+</code></pre>
+<p><code>--tui</code> 只在已有的 tmux 窗格中启动 TUI，不会创建拆分。如果没有执行器，发送命令会报错。</p>
+<p>启动器函数可以把用户状态保存在便携 U 盘上：</p>
+<pre><code class="language-bash">lattice() {
+    local root=${1:-$PWD}
+    local usb=${LATTICE_USB:-$HOME/qq_bash-usb}
+    local session="lattice-$(date +%s)"
+    [[ -d "$usb" ]] || return 1
+    mkdir -p "$usb/.lattice/env.d" || return 1
+    [[ -f "$usb/.lattice/commands.conf" ]] || \
+        cp /path/to/qq_bash/src/lattice_bash/config/commands.conf \
+           "$usb/.lattice/commands.conf" || return 1
+    LATTICE_STATE_DIR="$usb/.lattice" \
+    LATTICE_CONFIG="$usb/.lattice/commands.conf" \
+        /path/to/qq_bash/src/lattice_bash/lattice.sh \
+        --root "$root" --session "$session"
+}
+</code></pre>
+<p>该启动器函数不会改变当前目录；启动器会自行找到程序文件。固定的别名可以复用命名会话；上面的函数每次都会创建新会话。在已有的 tmux 窗格中运行启动器，会在该窗格启动 TUI，而不是创建新会话；如果需要独立会话，请从单独的终端运行。</p>
+<h2 id="离开"><a class="header" href="#离开">离开</a></h2>
+<pre><code class="language-text">Ctrl-g   关闭 Lattice 拥有的会话
+Ctrl-b d 从 tmux 分离；会话保留
+</code></pre>
+<p>启动器设计为每次调用都可以拥有自己的会话。当你想重新连接到同一个工作台而不是再打开一个时，启动固定命名会话的别名会很有用。</p>
+<h2 id="调整大小"><a class="header" href="#调整大小">调整大小</a></h2>
+<p>Lattice 将初始拆分设为窗口约 30%，并强制最小宽度为 24 列。其他大小调整使用 tmux 的原生绑定：</p>
+<pre><code class="language-text">Ctrl-b Ctrl-Left/Right   调整 1 列
+Ctrl-b Alt-Left/Right    调整 5 列
+Ctrl-b z                 缩放窗格（询问 y/n）
+Ctrl-b Space             轮换布局
+</code></pre>
+<p>启动时禁用了鼠标拖动边框。强制拖动可能在下一次调整大小事件到来之前把 TUI 收缩到最小宽度以下。只有接受这种风险时才启用：</p>
+<pre><code class="language-bash">tmux bind -n MouseDrag1Border resize-pane -M
+</code></pre>
+<h2 id="环境要求与失败情况"><a class="header" href="#环境要求与失败情况">环境要求与失败情况</a></h2>
+<ul>
+<li><code>tmux</code> 必须可执行。</li>
+<li>终端应使用 UTF-8 locale。</li>
+<li>编辑器打开程序和文件管理器是平台辅助工具；缺少编辑器不会影响命令发送。</li>
+<li>如果 TUI 启动时没有执行器窗格，发送命令会报错。请从启动器启动工作台，而不要在意外的拆分窗格中启动。</li>
+</ul>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="按键绑定"><a class="header" href="#按键绑定">按键绑定</a></h1>
+<p>Lattice 有两种按键：左侧窗格中由 Bash TUI 处理的按键，以及在任意窗格都可用的 tmux 前缀绑定。TUI 按键刻意保持精简，大多遵循 <code>less</code>、<code>vim</code> 和文件树的惯例。</p>
+<h2 id="文件树窗格"><a class="header" href="#文件树窗格">文件树窗格</a></h2>
+<pre><code class="language-text">j/k, Up/Down     移动选中项
+Home/End         第一项/最后一项
+Enter            进入目录或打开文件
+h, Backspace     上级目录
+r                刷新文件树
+.                切换隐藏文件
+o                在文件管理器中打开选中的目录（选中文件时打开其所在目录）
+y                将选中的路径复制到剪贴板
+@a/@b/@c         将选中的路径存入寄存器 A/B/C
+:                打开命令面板
+/                搜索文件树
+H                命令历史
+Ctrl-r           最近命令
+R                重新加载 commands.conf
+?                帮助
+Ctrl-g           退出（Lattice 拥有会话时关闭会话）
+</code></pre>
+<p>在文件树中，单独的 <code>q</code> 被有意禁用：<code>q</code> 太容易误按，因此 <code>Ctrl-g</code> 是明确的退出键。</p>
+<h2 id="命令面板与历史"><a class="header" href="#命令面板与历史">命令面板与历史</a></h2>
+<pre><code class="language-text">Enter            发送选中的命令；带参数的命令会先打开表单
+p                预览选中的命令
+Esc              离开当前列表/表单
+/                搜索命令
+Alt-Up/Down      在命令面板顺序中移动命令
+Ctrl-t           将选中的命令固定到顶部
+D                禁用选中的命令（输入 y 确认）
+@name            插入命令骨架但不执行
+R                重新加载 commands.conf
+</code></pre>
+<p>名称以 <code>@</code> 开头的命令是仅插入的。Lattice 会把它粘贴到执行器中而不按 Enter，并把焦点移到那里。这是防止误提交的保护，不是沙箱：用户仍然可以按 Enter，而不带 <code>@</code> 的命令在按 Enter 发送时仍会运行。原始占位符 <code>[{NAME}]</code> 也会强制进入仅插入模式。确切的信任模型见<a href="#安全与信任">安全与信任</a>。</p>
+<h2 id="tmux-前缀绑定"><a class="header" href="#tmux-前缀绑定">tmux 前缀绑定</a></h2>
+<p>Lattice 保留正常的 tmux 前缀，因此以下组合以 <code>Ctrl-b</code> 开头，在任意窗格都可用：</p>
+<pre><code class="language-text">Ctrl-b a/b/c     将系统剪贴板存入寄存器 A/B/C
+Ctrl-b v        仅刷新剪贴板状态预览
+Ctrl-b e        以 file[:line] 或目录形式打开 tmux 缓冲区
+Ctrl-b z        缩放窗格（要求确认）
+Ctrl-b x        关闭窗格；对 TUI 和执行器受保护
+Ctrl-b d        分离；会话保留
+</code></pre>
+<p><code>Ctrl-b c</code> 被覆盖为存入寄存器 C。该绑定是服务器范围的，退出时不会恢复，因此它会一直保留，直到运行 <code>tmux bind -T prefix c new-window</code> 或重启 tmux 服务器。<a href="#tmux-集成">tmux 集成</a>页面列出了其他持久性的 tmux 更改。</p>
+<h2 id="为什么按键是这样"><a class="header" href="#为什么按键是这样">为什么按键是这样</a></h2>
+<ul>
+<li>同时接受 <code>j/k</code> 和方向键，使文件树和命令面板既适合 vi 习惯也适合终端导航习惯。<code>Home</code>/<code>End</code> 和 <code>Ctrl-n/p</code> 覆盖了另一种常见导航方式。</li>
+<li><code>Ctrl-b</code> 保留为 tmux 前缀。Lattice 不引入第二个前缀；它为寄存器、编辑器打开程序、缩放和受保护的关闭添加了几个前缀绑定，并记录了它覆盖的 tmux 绑定。</li>
+<li><code>Enter</code> 发送选中的普通命令；<code>p</code> 先打开预览。<code>@</code> 命令和原始占位符会被插入以供检查，而不是直接发送。</li>
+<li><code>@</code> 在 UI 中标记两个“附加内容”操作：文件树中的寄存器目标，以及命令面板中的仅插入命令骨架。</li>
+<li>单独的 <code>q</code> 在文件树中被禁用，因为它很容易导致误退出；<code>Ctrl-g</code> 是帮助浮层中显示的明确关闭键。tmux 自己的分离和终止绑定仍然有效。</li>
+</ul>
+<h2 id="在哪里修改"><a class="header" href="#在哪里修改">在哪里修改</a></h2>
+<p>没有单独的键位映射文件。按键在源代码中实现，并在帮助浮层中记录：</p>
+<pre><code class="language-text">src/lattice_bash/ui/event.sh     TUI 按键处理函数
+src/lattice_bash/ui/render.sh    帮助浮层和页脚文本
+src/lattice_bash/cmd/tmux.sh     tmux 前缀和鼠标绑定
+src/lattice_bash/config/commands.conf
+                                  内置命令和 @ 骨架
+</code></pre>
+<p><code>event.sh</code> 中的主要处理函数是 <code>lattice_handle_tree_key</code>、<code>lattice_handle_commands_key</code>、<code>lattice_handle_history_key</code>、<code>lattice_handle_form_key</code> 和 <code>lattice_handle_key</code>。tmux 前缀和鼠标绑定由 <code>lattice_tmux_mouse_on</code> 安装。</p>
+<p>修改按键时，请更新 <code>lattice_render_help</code> 中对应的一行（如果页脚提到该按键，也要更新页脚），这样按 <code>?</code> 时仍会显示真实情况。更改 TUI 或 tmux 绑定后，请重启 Lattice 会话；<code>R</code> 只重新加载命令。在 <code>commands.user.conf</code> 中定义 <code>@</code> 命令只改变命令面板的仅插入行为，不改变键位映射。</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="命令面板"><a class="header" href="#命令面板">命令面板</a></h1>
+<p>在文件树中按 <code>:</code> 打开命令面板。命令面板是配置中定义的可搜索命令列表。</p>
+<h2 id="移动与搜索"><a class="header" href="#移动与搜索">移动与搜索</a></h2>
+<pre><code class="language-text">j / k / 方向键    移动选中项
+PageUp/PageDown   在长列表中移动
+/                 进入命令搜索
+Esc               离开搜索；再按 Esc 离开命令面板
+</code></pre>
+<p>没有命令快捷键。每条命令都通过命令面板选择。搜索激活时，可打印字符会进入查询。<code>p</code>、<code>D</code>、<code>R</code> 等快捷键只在搜索未激活时生效。</p>
+<p>搜索匹配命令名、范围、目标、命令体、说明快照和参数列表。头部显示可见范围，tmux 状态栏显示当前搜索文本。发送普通命令后命令面板保持打开，因此一次访问可以发送多条命令。</p>
+<h2 id="行与预览"><a class="header" href="#行与预览">行与预览</a></h2>
+<p>每行显示：</p>
+<pre><code class="language-text">说明快照标记 用户标记 命令名 范围 目标
+</code></pre>
+<p><code>*</code> 标记带有说明快照的命令。<code>+</code> 标记用户添加的命令；两者可以出现在同一行。选中命令后，其命令体的第一行总是显示在列表下方的预览行中，且命令体可搜索。按 <code>p</code> 或右键单击某一行可查看完整弹窗：命令体加说明快照。移动到另一行、点击其他地方，或按 Esc 或 <code>q</code> 都会关闭它。</p>
+<h2 id="发送与插入"><a class="header" href="#发送与插入">发送与插入</a></h2>
+<ul>
+<li><code>Enter</code> 发送选中的命令；带参数的命令会先打开表单。</li>
+<li>名称以 <code>@</code> 开头的命令是仅插入的：它会追加到执行器当前行末尾而不按 Enter，且不写入历史。</li>
+<li>原始占位符（<code>[{NAME}]</code>）或 <code>$'...'</code> 预览命令是仅插入的，但会替换执行器当前行。它会在检查前加入历史，重新运行该历史条目会立即执行它。</li>
+<li>普通命令会被发送，焦点留在命令面板中。</li>
+<li>仅插入命令会把焦点移到执行器以供检查。</li>
+</ul>
+<p>管道骨架（如 <code>@pipe</code>、<code>@grep</code> 和 <code>@sort</code>）使用这条仅插入路径。工作流程见<a href="#管道骨架-1">管道骨架</a>。</p>
+<h2 id="管理命令"><a class="header" href="#管理命令">管理命令</a></h2>
+<pre><code class="language-text">Alt-Up / Alt-Down   重新排序选中的命令
+Ctrl-t              将选中的命令固定到顶部
+D                   禁用选中的命令（输入 y 确认）
+R                   编辑 commands.user.conf 后重新加载命令
+</code></pre>
+<p>禁用的命令会添加到 <code>commands.disabled</code>。面板内没有重新启用操作；从该文件中删除其名称并重新加载即可恢复。</p>
+<p>列表顺序与命令体分开保存在 <code>command-order.tsv</code> 中。顺序更改会立即保存。顺序文件中缺少的新命令会按配置顺序追加。已删除的命令名会在下次加载时从顺序文件中移除。</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="文件树"><a class="header" href="#文件树">文件树</a></h1>
+<p>左侧窗格从通过 <code>--root</code> 传入的项目根目录开始。它是导航列表，不是文件管理器：它不预览文件内容，也不提供删除、重命名或复制文件操作。</p>
+<h2 id="文件树按键"><a class="header" href="#文件树按键">文件树按键</a></h2>
+<pre><code class="language-text">j / k / 方向键    移动
+Home / End        第一项 / 最后一项
+Enter             进入目录，或在编辑器中打开文件
+h / Backspace     转到上级目录
+r                 刷新目录列表
+.                 切换隐藏文件
+o                 在文件管理器中打开选中的目录（选中文件时打开其所在目录）
+y                 将选中的路径复制到剪贴板（clip.exe、pbcopy、wl-copy 或 xclip）
+@a / @b / @c      将选中的完整路径复制到寄存器 A / B / C（先按 @，再按 a/b/c）
+/                 过滤当前文件树中的名称
+:                 切换到命令面板
+H                 显示命令历史
+Ctrl-r            聚焦最近命令
+R                 重新加载命令
+?                 打开帮助
+Ctrl-g            退出
+</code></pre>
+<h2 id="鼠标"><a class="header" href="#鼠标">鼠标</a></h2>
+<p>单击选中一行。双击目录进入该目录；双击 <code>..</code> 转到上级；双击文件会使用 <code>LATTICE_OPEN_CMD</code> 打开它。在文件上按 Enter 效果相同。</p>
+<p>滚轮滚动视口而不改变选中项。能在一页内显示的列表会忽略滚轮。执行器窗格保留 tmux 复制模式，用于其自身的历史和选择。</p>
+<h2 id="传递给命令的上下文"><a class="header" href="#传递给命令的上下文">传递给命令的上下文</a></h2>
+<p>文件树当前打开的目录是 <code>{{WB_DIR}}</code>。选中的文件是 <code>{{WB_FILE}}</code>；选中目录时它为空。选中子目录不会改变 <code>{{WB_DIR}}</code>，除非你进入该目录。命令本身是普通的 shell 命令；见<a href="#定义命令">定义命令</a>。文件树、执行器和命令面板中三种不同的编辑器打开模式见<a href="#打开文件与编辑器">打开文件与编辑器</a>。</p>
+<h2 id="路径与显示"><a class="header" href="#路径与显示">路径与显示</a></h2>
+<p>长名称会在行内截断；页脚显示完整的选中路径。</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="打开文件与编辑器"><a class="header" href="#打开文件与编辑器">打开文件与编辑器</a></h1>
+<p>有多种打开文件的方式，它们并不都使用同一个编辑器设置。本页描述实际的模式。</p>
+<h2 id="文件树窗格enter--双击"><a class="header" href="#文件树窗格enter--双击">文件树窗格：Enter / 双击</a></h2>
+<p>在文件树中，选中文件并按 Enter（或双击它）会把编辑器命令发送到<strong>执行器窗格</strong>。这条路径使用 <code>LATTICE_OPEN_CMD</code>。</p>
+<pre><code class="language-text">文件树 Enter / 双击文件
+    -&gt; LATTICE_OPEN_CMD {{WB_FILE}}
+    -&gt; 发送到执行器 shell
+</code></pre>
+<p>除非显式设置，否则 <code>LATTICE_OPEN_CMD</code> 派生自 <code>LATTICE_EDITOR</code>：</p>
+<pre><code class="language-text">vim / vim.exe       -&gt; &lt;editor&gt;
+gvim / gvim.exe     -&gt; &lt;editor&gt; --remote-silent
+</code></pre>
+<p>如果编辑器是终端编辑器，它会在执行器窗格中运行。</p>
+<p>文件树的 <code>o</code> 命令不同：它会在平台的文件管理器中打开选中的目录；如果选中文件，则打开其所在目录。它不是编辑器操作。在目录上按 Enter 会在文件树中进入该目录；<code>o</code> 会在外部打开它。</p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="../images/demos/lattice-tree-open-file.gif" alt="Lattice 文件树打开文件"><span class="img-wrapper"><img src="../images/demos/lattice-tree-open-file.gif" alt="Lattice 文件树打开文件"></span></label></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="../images/demos/lattice-tree-open-directory.gif" alt="Lattice 文件树打开目录"><span class="img-wrapper"><img src="../images/demos/lattice-tree-open-directory.gif" alt="Lattice 文件树打开目录"></span></label></p>
+<h2 id="执行器窗格复制模式--ctrl-b-e"><a class="header" href="#执行器窗格复制模式--ctrl-b-e">执行器窗格：复制模式 / Ctrl-b e</a></h2>
+<p>对于在执行器中选中的行或放入 tmux 缓冲区的文本：</p>
+<pre><code class="language-text">Ctrl-b e
+</code></pre>
+<p>它会运行 Lattice 编辑器辅助脚本，而不是通过普通命令面板发送一条命令：</p>
+<pre><code class="language-text">file[:line] -&gt; LATTICE_EDITOR
+directory   -&gt; 系统文件管理器
+</code></pre>
+<p>执行器没有 <code>o</code> 键；目录路径由同一个 <code>open-selection.sh</code> 辅助脚本在 <code>Ctrl-b e</code> 或点击后处理。</p>
+<p>对于 <code>gvim</code>/<code>gvim.exe</code>，辅助脚本会添加 <code>--remote-silent</code>，以 <code>+LINE</code> 启动它，并分离 GUI。对于 <code>vim</code> 这样的终端编辑器，辅助脚本会把 <code>editor +LINE file</code> 发送到执行器窗格，让终端编辑器接管该窗格。</p>
+<p>执行器辅助脚本使用 <code>open-selection.sh</code>。它会修剪缓冲区、去除常见颜色代码，并打开最后一个形如 <code>path:line</code> 的 token；如果没有这样的 token，则把整个缓冲区当作一个文件或目录路径。只对存在的路径执行操作。</p>
+<p>Alt+左键单击 / Ctrl+左键单击使用 <code>open-line.sh</code>。该解析器会扫描被点击行上以空白分隔的 token，并使用第一个存在的路径；<code>path:line</code> 会在该行打开。因此，你可以打开可见的行，而无需先选中它。</p>
+<p>执行器中没有专用的 <code>o</code> 快捷键，但辅助脚本支持已存在的目录：对目录缓冲区按 <code>Ctrl-b e</code>，或 Alt+单击可见目录，都会在系统文件管理器中打开它。因此，执行器路径与文件树中直接的 <code>o</code> 键不同，并不是仅限文件的操作。</p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="../images/demos/lattice-executor-open-buffer.gif" alt="Lattice 执行器打开 path:line"><span class="img-wrapper"><img src="../images/demos/lattice-executor-open-buffer.gif" alt="Lattice 执行器打开 path:line"></span></label></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="../images/demos/lattice-executor-open-directory.gif" alt="Lattice 执行器打开目录"><span class="img-wrapper"><img src="../images/demos/lattice-executor-open-directory.gif" alt="Lattice 执行器打开目录"></span></label></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="../images/demos/lattice-executor-click-line.gif" alt="Lattice 执行器点击打开 path:line"><span class="img-wrapper"><img src="../images/demos/lattice-executor-click-line.gif" alt="Lattice 执行器点击打开 path:line"></span></label></p>
+<h2 id="命令面板edit-file-与-view-file"><a class="header" href="#命令面板edit-file-与-view-file">命令面板：“edit file” 与 “view file”</a></h2>
+<p>内置的 “edit file” 命令是一个普通的命令模板：</p>
+<pre><code class="language-bash">lattice_command 'edit file' 'file' 'pane' '${EDITOR:-vi} {{WB_FILE}}'
+</code></pre>
+<p>它使用执行器的 <code>EDITOR</code> 和 <code>PAGER</code> 变量，而不是 <code>LATTICE_EDITOR</code>。如果你的工作流程需要 GUI 编辑器，请使用你想要的启动器定义一个命令，或使用上面的文件树/执行器打开路径。</p>
+<h2 id="环境变量"><a class="header" href="#环境变量">环境变量</a></h2>
+<pre><code class="language-text">LATTICE_EDITOR       编辑器名称或绝对路径
+LATTICE_OPEN_CMD     文件树使用的高级完整启动命令
+EDITOR               供 edit file 等普通命令模板使用
+PAGER                供 view file 等命令模板使用
+</code></pre>
+<p>未设置 <code>LATTICE_EDITOR</code> 时，按以下顺序自动检测：</p>
+<pre><code class="language-text">vim, vim.exe, gvim, gvim.exe
+</code></pre>
+<p>Lattice 会使用 <code>PATH</code> 上第一个可执行的候选。如果没有显式设置 <code>LATTICE_OPEN_CMD</code>，它会根据该编辑器生成；只有 <code>gvim</code>/<code>gvim.exe</code> 会收到 <code>--remote-silent</code>。不存在内置的机器特定编辑器绝对路径。</p>
+<p>如果选中的打开程序不可执行，文件树/执行器辅助脚本会报错，而不是尝试其他编辑器。如果重启或更改配置后仍找不到编辑器，请检查生效的 tmux 环境：</p>
+<pre><code class="language-bash">tmux show-environment -g LATTICE_EDITOR
+command -v gvim
+</code></pre>
+<p>配置优先级记录在<a href="#配置与可移植状态">配置与可移植状态</a>中。<code>env.conf</code> 或机器环境文件中的值是持久的；单条命令的环境变量前缀只对该命令生效。</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="定义命令"><a class="header" href="#定义命令">定义命令</a></h1>
+<p>命令定义在你信任的 Bash 配置文件中；Lattice 启动时 Bash 会运行它们。仓库的 <code>src/lattice_bash/config/commands.conf</code> 默认作为基础命令列表加载。在 <code>~/.lattice/commands.user.conf</code> 中添加自己的命令或替换内置命令。可选的 <code>src/lattice_bash/config/commands.user.example.conf</code> 展示了所有受支持的形式，但不会自动加载。本页的示例取自这两个内置文件。</p>
+<h2 id="lattice_command-函数"><a class="header" href="#lattice_command-函数"><code>lattice_command</code> 函数</a></h2>
+<pre><code class="language-bash">lattice_command NAME SCOPE TARGET COMMAND [SNAPSHOT] [PARAMS]
+</code></pre>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>实参</th><th>含义</th></tr>
+</thead>
+<tbody>
+<tr><td><code>NAME</code></td><td>命令面板标签；开头的 <code>@</code> 使命令成为仅插入</td></tr>
+<tr><td><code>SCOPE</code></td><td><code>dir</code>、<code>file</code> 或 <code>any</code>；在 1.0 中仅用于显示</td></tr>
+<tr><td><code>TARGET</code></td><td>接收命令的窗格；通常是 <code>pane</code>，即执行器</td></tr>
+<tr><td><code>COMMAND</code></td><td>发送到执行器的 shell 文本</td></tr>
+<tr><td><code>SNAPSHOT</code></td><td>可选帮助文本，由 <code>p</code> 或右键单击显示</td></tr>
+<tr><td><code>PARAMS</code></td><td>可选参数声明，每个参数对应一个实参</td></tr>
+</tbody>
+</table>
+</div>
+<p>在 1.0 版本中，<code>scope</code> 仅用于显示。<code>target</code> 决定哪个窗格接收命令；类似窗格的目标目前都使用专用执行器窗格。除非配置中有特定理由使用其他值，否则请使用 <code>pane</code>。</p>
+<p>来自内置文件的示例：</p>
+<pre><code class="language-bash">lattice_command 'git status (current)' 'dir' 'pane' \
+  'GIT_TERMINAL_PROMPT=0 git -C {{WB_DIR}} status --short --branch' \
+  'Only inspect the current directory.'
+
+lattice_command 'grep current tree' 'dir' 'pane' \
+  'grep -rn --color=auto -- {{PATTERN}} {{WB_DIR}}' \
+  'Search the current file tree.' \
+  'PATTERN'
+</code></pre>
+<h2 id="仅插入命令"><a class="header" href="#仅插入命令">仅插入命令</a></h2>
+<p>名称以 <code>@</code> 开头的命令会把其文本追加到执行器当前行末尾，而不按 Enter：</p>
+<pre><code class="language-bash">lattice_command '@ssh' 'dir' 'pane' 'ssh ' \
+  'Insert an SSH skeleton; execute it yourself.'
+</code></pre>
+<p>可用于交互式程序、提示符和命令骨架。插入的骨架会追加到执行器当前行，且不写入历史；粘贴后焦点移到执行器，方便用户检查完成后按 Enter。原始占位符或 <code>$'...'</code> 预览也以仅插入方式运行，但会替换当前行而不是追加。</p>
+<p><code>commands.conf</code> 内置了管道骨架 <code>@pipe</code>、<code>@grep</code>、<code>@awk</code>、<code>@sort</code>、<code>@uniq</code>、<code>@xargs</code> 和 <code>@jq</code>。可选的用户示例添加了 <code>@ssh</code>；只有复制该文件或添加对应行后它才会出现。如果你添加自己的 <code>@</code> 命令，它们使用相同的规则。</p>
+<h2 id="管道骨架"><a class="header" href="#管道骨架">管道骨架</a></h2>
+<p>管道片段故意设计为仅插入。在执行器中输入管道的左侧部分，然后插入片段；完成的命令会在运行前接受检查。</p>
+<pre><code class="language-bash">lattice_command '@pipe'  'dir' 'pane' '| '
+lattice_command '@grep'  'dir' 'pane' '| grep -n '
+lattice_command '@awk'   'dir' 'pane' '| awk '
+lattice_command '@sort'  'dir' 'pane' '| sort '
+lattice_command '@uniq'  'dir' 'pane' '| uniq -c '
+lattice_command '@xargs' 'dir' 'pane' '| xargs '
+lattice_command '@jq'    'dir' 'pane' '| jq '
+</code></pre>
+<p>确切的按键顺序和完整示例见<a href="#管道骨架-1">管道骨架</a>。</p>
+<h2 id="命令体与引号"><a class="header" href="#命令体与引号">命令体与引号</a></h2>
+<p>命令是一个 Bash 字符串。内置示例展示了常见的引号形式：</p>
+<pre><code class="language-bash"># single quotes: literal shell text
+lattice_command 'pwd' 'dir' 'pane' 'pwd'
+
+# double quotes: used inside the command body in count log lines
+lattice_command 'count log lines' 'dir' 'pane' \
+  'grep -c . --include="*.log" -r . 2&gt;/dev/null' \
+  'Count non-empty .log lines in the current directory.'
+
+# ANSI-C: the doubled backslashes keep \t and \n as text for printf
+lattice_command 'printf escaped' 'dir' 'pane' \
+  $'printf "name\\tvalue\\n"' \
+  'Print name&lt;TAB&gt;value and a newline.'
+</code></pre>
+<p>最后一个示例在命令中存储了两字符序列 <code>\t</code> 和 <code>\n</code>；<code>printf</code> 运行时将它们转换为制表符和换行符。如果你希望存储的命令本身包含真正的制表符或换行符，请使用单个反斜杠。</p>
+<p>工作台把配置视为受信任的 Bash。它不是沙箱。</p>
+<p>说明快照是仅用于显示的帮助文本。它们通过 <code>p</code> 和右键单击显示，并包含在搜索中，但绝不会展开其中的占位符，也不会被执行。<code>lattice_command</code> 的第五个实参是说明快照；第六个及之后的实参是参数。</p>
+<h2 id="添加删除与重名"><a class="header" href="#添加删除与重名">添加、删除与重名</a></h2>
+<p>通过编辑 <code>commands.user.conf</code> 并在命令面板中按 <code>R</code> 来添加命令。面板内没有添加表单。<code>D</code> 会在确认后禁用一个命令；从 <code>commands.disabled</code> 中删除其名称并重新加载即可恢复。<code>Ctrl-t</code> 将选中的命令移到顶部。没有取消固定的按键；使用 Alt-Up/Alt-Down 重新排序。用户命令可以有意替换同名的内置命令。同一层内的重复项会被忽略并报告。已删除的名称会在下次加载时从保存的顺序文件中移除。</p>
+<h2 id="搜索与预览"><a class="header" href="#搜索与预览">搜索与预览</a></h2>
+<p>搜索包含命令名、范围、目标、命令体、说明快照和参数。列表只显示简短摘要；按 <code>p</code> 或右键单击可查看完整命令体和说明快照。见<a href="#命令面板">命令面板</a>。</p>
+<p>参数与占位符语法见<a href="#参数与占位符">参数与占位符</a>。</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="命令类型与内置示例"><a class="header" href="#命令类型与内置示例">命令类型与内置示例</a></h1>
+<p>一条 Lattice 命令是一条 shell 命令加上几个可选部分。阅读示例前，请区分两个问题：</p>
+<ol>
+<li><strong>命令运行前需要什么？</strong><br>什么都不需要、当前文件树上下文、寄存器、表单值，或原始值。</li>
+<li><strong>它如何发送？</strong><br>立即发送、通过表单发送，或只以仅插入骨架的形式发送。</li>
+</ol>
+<p><code>config/commands.conf</code> 是内置的基础示例。<br><code>config/commands.user.example.conf</code> 是带注释的用户示例，不会自动加载。</p>
+<h2 id="快速对照"><a class="header" href="#快速对照">快速对照</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>类型</th><th>使用</th><th>发送方式</th></tr>
+</thead>
+<tbody>
+<tr><td>字面量</td><td>无占位符</td><td>立即发送</td></tr>
+<tr><td>动态上下文</td><td><code>{{WB_ROOT}}</code>、<code>{{WB_DIR}}</code>、<code>{{WB_FILE}}</code></td><td>立即发送</td></tr>
+<tr><td>寄存器 / 剪贴板</td><td><code>{{WB_A}}</code>、<code>{{WB_B}}</code>、<code>{{WB_C}}</code>、<code>{{WB_CLIP}}</code></td><td>立即发送</td></tr>
+<tr><td>参数化</td><td>具名表单值，例如 <code>{{PATTERN}}</code></td><td>先打开表单，再发送</td></tr>
+<tr><td>原始参数</td><td><code>[{NAME}]</code></td><td>仅插入</td></tr>
+<tr><td>骨架</td><td>命令名以 <code>@</code> 开头</td><td>仅插入</td></tr>
+<tr><td>组合</td><td>上述多于一种</td><td>遵循各条规则</td></tr>
+</tbody>
+</table>
+</div>
+<p>这些类型可以组合。例如，参数化命令也可以使用 <code>{{WB_DIR}}</code>，而包含 <code>[{NAME}]</code> 的命令即使名称不以 <code>@</code> 开头也是仅插入的。</p>
+<h2 id="字面量"><a class="header" href="#字面量">字面量</a></h2>
+<p>命令体已经完整。选中它并按 Enter 即可发送。</p>
+<pre><code class="language-bash">lattice_command 'pwd' 'dir' 'pane' 'pwd'
+</code></pre>
+<p>内置的字面量示例包括 <code>pwd</code>、<code>git log</code>、<code>run tests</code> 和 <code>build</code>。</p>
+<h2 id="动态上下文"><a class="header" href="#动态上下文">动态上下文</a></h2>
+<p>当命令应随文件树变化时，使用以下占位符：</p>
+<pre><code class="language-text">{{WB_ROOT}}   项目根目录
+{{WB_DIR}}    当前文件树目录
+{{WB_FILE}}   选中的文件；选中目录时为空
+</code></pre>
+<pre><code class="language-bash">lattice_command 'enter current directory' 'dir' 'pane' 'cd {{WB_DIR}}'
+</code></pre>
+<p>选中该命令后会立即发送。Lattice 会把占位符替换为用 shell 引号包裹的值。<code>WB_ROOT</code> 受支持，但内置示例未使用它。</p>
+<h2 id="寄存器与剪贴板"><a class="header" href="#寄存器与剪贴板">寄存器与剪贴板</a></h2>
+<p>寄存器保存用户明确放入的完整路径或其他值：</p>
+<pre><code class="language-text">{{WB_A}} {{WB_B}} {{WB_C}}
+</code></pre>
+<p>寄存器是运行时值。文件树中的按键 <code>@a</code>、<code>@b</code> 和 <code>@c</code> 填充 A/B/C；tmux 前缀键 <code>Ctrl-b a/b/c</code> 从任意窗格用系统剪贴板填充它们，<code>Ctrl-b v</code> 刷新剪贴板预览。确切的填充步骤和完整示例见<a href="#寄存器与剪贴板-1">寄存器与剪贴板</a>。</p>
+<pre><code class="language-bash">lattice_command 'diff A B' 'dir' 'pane' 'diff -u {{WB_A}} {{WB_B}}'
+</code></pre>
+<p>这些是运行时值，不是设置，也不是表单参数。</p>
+<h2 id="参数化命令"><a class="header" href="#参数化命令">参数化命令</a></h2>
+<p>参数是用户在选择命令时键入表单的值。在说明快照之后，每个实参对应一个参数：</p>
+<pre><code class="language-bash">lattice_command 'grep current tree' 'dir' 'pane' \
+  'grep -rn --color=auto -- {{PATTERN}} {{WB_DIR}}' \
+  'Search the current tree.' \
+  'PATTERN'
+</code></pre>
+<p>选中它会打开表单，而不是立即发送。输入的值是纯文本；Lattice 会为其加引号，使 shell 元字符保持字面意义。</p>
+<h3 id="默认值"><a class="header" href="#默认值">默认值</a></h3>
+<pre><code class="language-text">NAME          无默认值（初始为空）
+NAME=value    默认值
+</code></pre>
+<p>没有默认值的参数不会被强制要求：Lattice 目前接受空值。发送前请检查表单值。</p>
+<p>例如：</p>
+<pre><code class="language-bash">lattice_command 'grep in target' 'dir' 'pane' \
+  'grep -n --color=auto -- {{PATTERN}} {{TARGET_DIR}}' \
+  'Search a target directory.' \
+  'PATTERN' 'TARGET_DIR=.'
+</code></pre>
+<p>声明 <code>TARGET_DIR=.</code> 会用 <code>.</code> 预填表单。默认值是第一个 <code>=</code> 之后的所有内容。每个参数对应一个实参；不要在单个字符串中组合多个声明。</p>
+<p>参数名区分大小写，并遵循 <code>[A-Za-z_][A-Za-z0-9_]*</code>。保留的上下文名称不能用作参数：</p>
+<pre><code class="language-text">WB_ROOT WB_DIR WB_FILE WB_CLIP WB_A WB_B WB_C
+</code></pre>
+<p>完整的 <code>$'...'</code> 值会被视为已经加引号，并强制以仅预览方式插入。</p>
+<h2 id="原始参数"><a class="header" href="#原始参数">原始参数</a></h2>
+<p>原始占位符使用方括号：</p>
+<pre><code class="language-text">[{NAME}]
+</code></pre>
+<p>该值会被原样插入，不进行 shell 引号处理。这适用于通配符和花括号展开：</p>
+<pre><code class="language-bash">lattice_command 'list txt' 'dir' 'pane' \
+  'printf "%s\n" [{PATTERN}]' \
+  '' \
+  'PATTERN=*.txt'
+</code></pre>
+<p>原始值不会被校验。任何包含原始占位符的命令都是<strong>仅插入</strong>的：它会粘贴以供检查，绝不会自动运行。</p>
+<h2 id="仅插入骨架"><a class="header" href="#仅插入骨架">仅插入骨架</a></h2>
+<p>名称以 <code>@</code> 开头的命令是骨架：</p>
+<pre><code class="language-bash">lattice_command '@ssh' 'dir' 'pane' 'ssh '
+</code></pre>
+<p>它会在不按 Enter 的情况下粘贴，且不写入历史。请在执行器中补全它并自行按 Enter。<code>commands.conf</code> 内置了管道片段 <code>@pipe</code>、<code>@grep</code>、<code>@awk</code>、<code>@sort</code>、<code>@uniq</code>、<code>@xargs</code> 和 <code>@jq</code>。可选的用户示例添加了 <code>@ssh</code>；在复制它之前不会加载。管道工作流程见<a href="#管道骨架-1">管道骨架</a>。</p>
+<h2 id="组合示例"><a class="header" href="#组合示例">组合示例</a></h2>
+<p>这些是使用多种机制的普通命令：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>示例</th><th>使用</th></tr>
+</thead>
+<tbody>
+<tr><td><code>grep current tree</code></td><td>参数 + 动态上下文</td></tr>
+<tr><td><code>grep recursive regex</code></td><td>三个参数 + 动态上下文</td></tr>
+<tr><td><code>grep literal needle</code></td><td>参数 + 动态上下文</td></tr>
+<tr><td><code>printf validation matrix</code></td><td>参数、原始值、动态上下文、寄存器与剪贴板</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>printf validation matrix</code> 是覆盖面较广的冒烟测试。由于包含原始占位符，它既是参数化的，也是仅插入的。</p>
+<h2 id="说明快照范围与目标"><a class="header" href="#说明快照范围与目标">说明快照、范围与目标</a></h2>
+<p>可选的第五个 <code>lattice_command</code> 实参是<strong>说明快照</strong>。它是仅用于显示的帮助文本：通过 <code>p</code> 或右键单击显示，包含在搜索中，绝不会被执行。它不是一个命令类型；任何命令都可以拥有说明快照。</p>
+<p><code>scope</code>（<code>dir</code>、<code>file</code>、<code>any</code>）是供人阅读的标签；它不改变实际运行的内容。<code>target</code> 说明哪个窗格接收命令。在此版本中请使用 <code>pane</code>，它表示执行器。这两个字段都不改变命令类型。</p>
+<h2 id="命令如何发送"><a class="header" href="#命令如何发送">命令如何发送</a></h2>
+<pre><code class="language-text">字面量 / 动态 / 寄存器 / 参数化
+    -&gt; Enter 发送；参数化会先打开表单
+
+原始参数 / @ 骨架
+    -&gt; 仅插入；用户在执行器中按 Enter
+
+说明快照
+    -&gt; 仅用于显示/搜索；不影响发送
+</code></pre>
+<h2 id="参考所有内置示例"><a class="header" href="#参考所有内置示例">参考：所有内置示例</a></h2>
+<p>以下是 <code>commands.conf</code> 和 <code>commands.user.example.conf</code> 中示例的完整列表，按主要类型分组。<code>commands.user.example.conf</code> 中的条目只有在你把该文件复制到 <code>commands.user.conf</code> 或自行添加定义后才会出现。</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>类型</th><th>示例</th></tr>
+</thead>
+<tbody>
+<tr><td>字面量</td><td><code>git diff cached</code>, <code>git log</code>, <code>git show HEAD</code>, <code>pwd</code>, <code>run tests</code>, <code>build</code>, <code>grep complex errors</code>, <code>printf escaped</code>, <code>grep dotted numbers</code>, <code>literal metachars</code>, <code>find log files</code>, <code>awk first column</code>, <code>shell expansions</code>, <code>snapshot metachars</code>, <code>count log lines</code></td></tr>
+<tr><td>动态</td><td><code>enter current directory</code>, <code>git status (current)</code>, <code>git check all repos</code>, <code>git diff</code>, <code>list directory</code>, <code>view file</code>, <code>edit file</code>, <code>disk usage</code>, <code>find files</code></td></tr>
+<tr><td>寄存器 / 剪贴板</td><td><code>diff A B</code>, <code>git diff A B</code>, <code>git diff A...B</code>, <code>diff3 A B C</code>, <code>print CLIP A B C</code></td></tr>
+<tr><td>参数化</td><td><code>grep in target</code>, <code>printf two params</code></td></tr>
+<tr><td>原始</td><td><code>list txt</code>, <code>brace range</code></td></tr>
+<tr><td>骨架</td><td><code>@ssh</code>, <code>@pipe</code>, <code>@grep</code>, <code>@awk</code>, <code>@sort</code>, <code>@uniq</code>, <code>@xargs</code>, <code>@jq</code></td></tr>
+<tr><td>组合</td><td><code>grep current tree</code>, <code>grep recursive regex</code>, <code>grep literal needle</code>, <code>printf validation matrix</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>完整的参数与占位符规则见<a href="#参数与占位符">参数与占位符</a>。<code>lattice_command</code> 的语法见<a href="#定义命令">定义命令</a>。</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="管道骨架-1"><a class="header" href="#管道骨架-1">管道骨架</a></h1>
+<p>管道用 <code>|</code> 连接命令：</p>
+<pre><code class="language-bash">find . -type f | grep -n 'x' | sort
+</code></pre>
+<p>Lattice 发送的是 shell 文本，因此管道就是普通的 Bash。请使用执行器提示符中显示的目录；下面的示例使用 <code>find .</code>，因此不依赖特定项目根目录。Lattice 的实用功能是<strong>仅插入管道骨架</strong>：它粘贴一个管道片段而不按 Enter，这样你可以先补全并检查管道。</p>
+<h2 id="内置片段"><a class="header" href="#内置片段">内置片段</a></h2>
+<p><code>config/commands.conf</code> 内置以下仅插入命令：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>命令</th><th>插入</th><th>用途</th></tr>
+</thead>
+<tbody>
+<tr><td><code>@pipe</code></td><td>`</td><td>`</td></tr>
+<tr><td><code>@grep</code></td><td>`</td><td>grep -n `</td></tr>
+<tr><td><code>@awk</code></td><td>`</td><td>awk `</td></tr>
+<tr><td><code>@sort</code></td><td>`</td><td>sort `</td></tr>
+<tr><td><code>@uniq</code></td><td>`</td><td>uniq -c `</td></tr>
+<tr><td><code>@xargs</code></td><td>`</td><td>xargs `</td></tr>
+<tr><td><code>@jq</code></td><td>`</td><td>jq `</td></tr>
+</tbody>
+</table>
+</div>
+<p>可选的用户示例还添加了 <code>@ssh</code>，它是另一个骨架，但不是管道片段。所有示例见<a href="#命令类型与内置示例">命令类型与示例</a>。</p>
+<h2 id="工作流程"><a class="header" href="#工作流程">工作流程</a></h2>
+<ol>
+<li>
+<p>在执行器中输入管道的<strong>左侧部分</strong>，例如：</p>
+<pre><code class="language-text">find . -type f
+</code></pre>
+<p>暂时不要按 Enter。</p>
+</li>
+<li>
+<p>把焦点从执行器移到 Lattice TUI：</p>
+<pre><code class="language-text">Ctrl-b，然后左方向键
+</code></pre>
+<p>执行器中的行保持不变。</p>
+</li>
+<li>
+<p>用 <code>:</code> 打开命令面板。</p>
+</li>
+<li>
+<p>选择 <code>@grep</code>；Lattice 会粘贴 <code>| grep -n </code> 并把焦点交回执行器。</p>
+</li>
+<li>
+<p>输入过滤器的其余部分，例如 <code>'x'</code>。</p>
+</li>
+<li>
+<p>在执行器中按 Enter。</p>
+</li>
+</ol>
+<p>完成的命令是：</p>
+<pre><code class="language-bash">find . -type f | grep -n 'x'
+</code></pre>
+<p>当需要未内置的过滤器时，使用 <code>@pipe</code>。例如，在输入 <code>find . -type f</code> 后，插入 <code>@pipe</code>，然后输入：</p>
+<pre><code class="language-text">head -20
+</code></pre>
+<p>结果是：</p>
+<pre><code class="language-bash">find . -type f | head -20
+</code></pre>
+<p>你可以串联这些片段。在执行器行中已有 <code>find . -type f</code> 时，插入 <code>@grep</code>，输入 <code>'x'</code>，插入 <code>@sort</code>，然后按 Enter。结果是：</p>
+<pre><code class="language-bash">find . -type f | grep -n 'x' | sort
+</code></pre>
+<h2 id="为什么是仅插入"><a class="header" href="#为什么是仅插入">为什么是仅插入</a></h2>
+<p>插入片段时命令不会执行。你可以在按 Enter 前检查完整的管道、修正缺失的引号或添加另一个阶段。这是交互式 shell 操作预期的安全模型。</p>
+<ul>
+<li>使用 <code>@pipe</code> 或某个特定过滤器；不要意外拼出两个开头的管道符。</li>
+<li><code>@uniq -c</code> 统计相邻相同行的连续段。当顺序无关紧要时，先排序。</li>
+<li><code>@jq</code> 需要在 <code>PATH</code> 中有 <code>jq</code> 程序。</li>
+<li>按 Enter 前先阅读完成的命令行。</li>
+</ul>
+<p>如何定义自己的骨架见<a href="#定义命令">定义命令</a>。一般的仅插入行为见<a href="#命令面板">命令面板</a>。</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="参数与占位符"><a class="header" href="#参数与占位符">参数与占位符</a></h1>
+<p>填充命令的值有两类：Lattice 已经知道的值（当前文件、目录、寄存器和剪贴板），以及发送命令时在表单中输入的值。</p>
+<h2 id="上下文占位符"><a class="header" href="#上下文占位符">上下文占位符</a></h2>
+<pre><code class="language-text">{{WB_ROOT}}     项目根目录
+{{WB_DIR}}      文件树中的当前目录
+{{WB_FILE}}     所选文件（选中目录时为空）
+{{WB_CLIP}}     当前系统剪贴板
+{{WB_A}}        寄存器 A
+{{WB_B}}        寄存器 B
+{{WB_C}}        寄存器 C
+</code></pre>
+<p>Lattice 会在发送命令前将每个占位符替换为用 shell 引号包裹的文本。请将占位符放在引号外：</p>
+<pre><code class="language-bash">grep -- {{PATTERN}} {{WB_DIR}}      # correct
+grep -- "{{PATTERN}}" {{WB_DIR}}    # wrong: placeholder is inside quotes
+</code></pre>
+<p>确切的保留名称如下：</p>
+<pre><code class="language-text">WB_ROOT WB_DIR WB_FILE WB_CLIP WB_A WB_B WB_C
+</code></pre>
+<p>这些名称不能声明为用户参数。不要在模板中写 <code>$WB_DIR</code> 或 <code>$LP_*</code>；发送命令时这些名称会被拒绝。执行器接收最终命令文本；参数值不会通过环境变量传递。</p>
+<h2 id="参数"><a class="header" href="#参数">参数</a></h2>
+<p>说明快照之后的实参都是参数。每个实参对应一个参数：</p>
+<pre><code class="language-bash">lattice_command 'grep current tree' 'dir' 'pane' \
+  'grep -rn --color=auto -- {{PATTERN}} {{WB_DIR}}' \
+  'Search the current tree.' \
+  'PATTERN'
+</code></pre>
+<p>选中命令后，会打开表单，而不是立即发送。值是普通输入字符串，而不是 shell 片段。Lattice 通常使用 Bash 的 <code>${value@Q}</code> 加引号方式包裹每个值并进行替换；<code>$'...'</code> 和原始值这两个例外见下文。它不使用 <code>eval</code>，也不存在 <code>LP_</code> 变量族。表单为每个参数显示一个字段；默认值会预先填入，活动字段使用终端光标。确认表单即可发送；按 Escape 取消。</p>
+<p>默认值使用 <code>NAME=default</code>。例如，内置的 <code>printf two params</code> 命令声明了一个无默认值的参数和一个带默认值的参数：</p>
+<pre><code class="language-bash">lattice_command 'printf two params' 'dir' 'pane' \
+  'printf "A=%s B=%s\n" {{A}} {{B}}' \
+  '' \
+  'A' 'B=default'
+</code></pre>
+<p>默认值是第一个 <code>=</code> 之后的全部内容，原样保留。如果默认值需要制表符，请使用 ANSI-C 参数，例如 <code>B=$'a\tb'</code>；不要在参数声明中使用实际换行。</p>
+<p>不要将多个参数声明合并到一个实参中。说明快照之后的所有实参都是参数，每个参数对应一个实参。</p>
+<h2 id="带引号的表单值与仅插入模式"><a class="header" href="#带引号的表单值与仅插入模式">带引号的表单值与仅插入模式</a></h2>
+<p>如果在表单字段中输入完整的 <code>$'...'</code> 词，Lattice 会将其视为已经加引号的字面量，并原样插入。此时命令处于仅插入模式：即使模板通常立即发送，也不会自动执行。系统会先显示预览，供你检查后按 Enter。这是表单值的行为，不是命令行选项。</p>
+<p>原始占位符也会使命令进入仅插入模式。其值不应用 <code>@Q</code> 就插入，且不会校验；仅用于通配符、花括号范围以及其他需要由 shell 展开的值。原始形式始终只用于预览。</p>
+<p>表单中的参数值均为单行。不要将实际换行用作参数默认值。制表符可以用 ANSI-C 语法表示。</p>
+<p>占位符名称区分大小写，并遵循 <code>[A-Za-z_][A-Za-z0-9_]*</code>。占位符必须声明；同一名称可以出现多次，每次都会获得相同的值。</p>
+<h2 id="原始占位符"><a class="header" href="#原始占位符">原始占位符</a></h2>
+<p>方括号插入值时不使用 shell 的加引号运算符：</p>
+<pre><code class="language-bash">lattice_command 'list txt' 'dir' 'pane' \
+  'printf "%s\n" [{PATTERN}]' \
+  '' \
+  'PATTERN'
+
+lattice_command 'brace range' 'dir' 'pane' \
+  'echo {[{START}]..[{END}]}' \
+  '' \
+  'START' 'END'
+</code></pre>
+<p>原始值用于通配符和花括号展开，不进行校验。包含原始占位符的命令会被强制设为仅插入模式；用户在执行器中检查后按 Enter。原始占位符和 <code>$'...'</code> 的预览会替换执行器中的当前行；<code>@</code> 骨架则会追加到该行。</p>
+<p>不要写成 <code>{{{NAME}}}</code>。格式错误的占位符会导致错误，命令不会发送。</p>
+<h2 id="预览与历史记录"><a class="header" href="#预览与历史记录">预览与历史记录</a></h2>
+<p>带参数的命令只有在确认表单后才会发送。Lattice 历史记录中出现的是最终展开后的文本，而不是模板。例如，历史记录保存的是包含实际目录和模式的 grep 命令字面内容。原始插入命令会记录为预览文本，不会自动运行。</p>
+<p>有关为何谨慎处理表单值、同时将配置文件视为受信任 Bash 文件的说明，请参阅<a href="#安全与信任">安全与信任</a>。</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="最近命令与历史记录"><a class="header" href="#最近命令与历史记录">最近命令与历史记录</a></h1>
+<p>Lattice 会记录它发送的命令，也会在用户运行之前记录原始占位符或 <code>$'...'</code> 的预览命令。直接在执行器 shell 中运行的命令不会被捕获，<code>@</code> 仅插入骨架也不会被记录。</p>
+<h2 id="最近命令"><a class="header" href="#最近命令">最近命令</a></h2>
+<p>左下角面板显示最近记录的不重复命令。按 <code>Ctrl-r</code> 可将焦点移到该面板。</p>
+<pre><code class="language-text">j / k       选择一条最近命令
+Enter       重新运行所选命令
+0-9         重新运行对应的最近条目
+p           预览完整命令
+</code></pre>
+<p>该面板默认最多显示 10 条，并且完整可见。滚轮不会改变其选中项。在文件树模式下，数字键不起作用。</p>
+<h2 id="完整历史记录"><a class="header" href="#完整历史记录">完整历史记录</a></h2>
+<p>按 <code>H</code> 显示历史记录。默认文件为：</p>
+<pre><code class="language-text">~/.lattice/history.tsv
+</code></pre>
+<p>可使用 <code>LATTICE_STATE_DIR</code> 或 <code>LATTICE_HISTORY_FILE</code> 更改它。每条记录将展开后的命令保存为一行，其中的制表符和换行符会规范化为空格。保存的内容类似：</p>
+<pre><code class="language-bash">grep -n -- '/path/to/file.txt'
+</code></pre>
+<p>而不是原始模板。重新运行条目会再次运行其保存的文本，包括从未执行过的预览条目。</p>
+<h2 id="搜索历史记录"><a class="header" href="#搜索历史记录">搜索历史记录</a></h2>
+<pre><code class="language-text">/          进入增量搜索
+Esc        退出搜索
+Esc 再按一次   返回文件树
+Enter      重新运行所选条目
+Home / End 第一条 / 最后一条
+p          预览完整命令
+</code></pre>
+<p>右键单击会预览同一个条目。双击会重新运行它。鼠标滚轮会滚动视口，但不会改变选中项。能在一页内完整显示的列表会忽略滚轮。</p>
+<h2 id="限制与存储"><a class="header" href="#限制与存储">限制与存储</a></h2>
+<pre><code class="language-text">历史记录条目   默认 512
+最近命令       默认 10
+</code></pre>
+<p>超出上限时，最早的历史记录会被清理。高级用法可通过 <code>LATTICE_HISTORY_LIMIT</code> 修改历史记录上限。</p>
+<p>历史记录包含展开后的值，当模板使用 <code>{{WB_CLIP}}</code> 时还包括剪贴板文本。如果这些内容敏感，请清除或保护 <code>history.tsv</code>。寄存器始终完整保存，因为它们是用户主动放入的。</p>
+<h2 id="顺序单独保存"><a class="header" href="#顺序单独保存">顺序单独保存</a></h2>
+<p>命令面板的显示顺序保存在 <code>command-order.tsv</code> 中，而不是命令定义中。使用 Alt-Up/Alt-Down 调整所选行的顺序，或使用 <code>Ctrl-t</code> 将其置顶。顺序文件中没有的新命令会按配置顺序追加。</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="寄存器与剪贴板-1"><a class="header" href="#寄存器与剪贴板-1">寄存器与剪贴板</a></h1>
+<p>寄存器是用于保存单个字符串的命名容器。Lattice 有三个：</p>
+<pre><code class="language-text">WB_A    寄存器 A
+WB_B    寄存器 B
+WB_C    寄存器 C
+</code></pre>
+<p>寄存器不是环境变量。它们不在 <code>env.conf</code> 中设置；而是在 Lattice 运行期间通过按键填充。命令通过 <code>{{WB_A}}</code>、<code>{{WB_B}}</code> 和 <code>{{WB_C}}</code> 读取它们。</p>
+<h2 id="值的来源"><a class="header" href="#值的来源">值的来源</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>已有内容</th><th>按键</th><th>位置</th></tr>
+</thead>
+<tbody>
+<tr><td>文件树中选中的文件或目录</td><td>先按 <code>@</code>，再按 <code>a</code>、<code>b</code> 或 <code>c</code></td><td>文件树窗格</td></tr>
+<tr><td>已在系统剪贴板上的路径或值</td><td>先按 <code>Ctrl-b</code>，再按 <code>a</code>、<code>b</code> 或 <code>c</code></td><td>任意窗格</td></tr>
+<tr><td>希望先放到剪贴板上的路径</td><td>按 <code>y</code>，之后按 <code>Ctrl-b a/b/c</code></td><td>先文件树，再任意窗格</td></tr>
+</tbody>
+</table>
+</div>
+<h3 id="直接从文件树填充"><a class="header" href="#直接从文件树填充">直接从文件树填充</a></h3>
+<ol>
+<li>将文件树光标移到文件或目录。</li>
+<li>按下并松开 <code>@</code>。状态栏会要求输入 <code>a</code>、<code>b</code> 或 <code>c</code>。</li>
+<li>按 <code>a</code> 填充寄存器 A，按 <code>b</code> 填充 B，按 <code>c</code> 填充 C。</li>
+</ol>
+<p>所选<strong>完整路径</strong>会存入该寄存器。文件树必须具有焦点。</p>
+<pre><code class="language-text">选中 src/bashlib/x.sh     @，然后 a     WB_A = /absolute/path/to/qq_bash/src/bashlib/x.sh
+选中 src/bashlib/xo.sh    @，然后 b     WB_B = /absolute/path/to/qq_bash/src/bashlib/xo.sh
+</code></pre>
+<h3 id="从系统剪贴板填充"><a class="header" href="#从系统剪贴板填充">从系统剪贴板填充</a></h3>
+<ol>
+<li>将文本放入系统剪贴板。在文件树中，<code>y</code> 会将所选路径复制到剪贴板；在其他应用程序中，按常规方式复制文本。</li>
+<li>按下并松开 <code>Ctrl-b</code>，然后按 <code>a</code>、<code>b</code> 或 <code>c</code>。该绑定在 tmux 服务器上的任意窗格或会话中均有效。</li>
+</ol>
+<pre><code class="language-text">复制 /path/to/qq_bash/src/bashlib/x.sh   Ctrl-b a   WB_A = /path/to/qq_bash/src/bashlib/x.sh
+复制 /path/to/qq_bash/src/bashlib/xo.sh  Ctrl-b b   WB_B = /path/to/qq_bash/src/bashlib/xo.sh
+</code></pre>
+<p><code>Ctrl-b a/b/c</code> 读取的是<strong>系统剪贴板</strong>，而不是执行器中的当前行或文件树中选中的行。要使用只出现在执行器某一行上的路径，请先将该文本复制到系统剪贴板，再按 <code>Ctrl-b a/b/c</code>。</p>
+<p>Lattice 在整个服务器范围内绑定 <code>Ctrl-b c</code>。只要该绑定存在，它就会覆盖该 tmux 服务器上每个会话通常用于新建窗口的绑定，而不仅限于执行器内。恢复方法请参阅 <a href="#tmux-集成">tmux 集成</a>。</p>
+<p>如果剪贴板为空，寄存器也会变为空。如果读取剪贴板失败，命令会退出，并保留寄存器原来的值不变。</p>
+<h2 id="验证与预览"><a class="header" href="#验证与预览">验证与预览</a></h2>
+<p><code>Ctrl-b v</code> 只刷新状态区域中的剪贴板预览。A/B/C 显示的是已保存寄存器文件中的内容。预览值超过十个字符时，只显示最后十个字符，并在前面加上 <code>...</code>。</p>
+<p>寄存器保存完整值，尽管状态预览很短。它们保存在状态目录中，文件如下：</p>
+<pre><code class="language-text">wb-register-A
+wb-register-B
+wb-register-C
+</code></pre>
+<p>因此，在覆盖它们之前，它们会在 Lattice 重启后保留下来。没有单独的“清除寄存器”按键；填入新值即可替换它。命令历史记录也会保存完全展开后的命令，因此敏感的寄存器值可能出现在历史记录中。</p>
+<h2 id="在命令中使用寄存器"><a class="header" href="#在命令中使用寄存器">在命令中使用寄存器</a></h2>
+<pre><code class="language-bash">lattice_command 'diff A B' 'dir' 'pane' 'diff -u {{WB_A}} {{WB_B}}'
+lattice_command 'diff3 A B C' 'dir' 'pane' 'diff3 {{WB_A}} {{WB_B}} {{WB_C}}'
+</code></pre>
+<p>填充 A 和 B 后：</p>
+<ol>
+<li>打开命令面板。</li>
+<li>选择 <code>diff A B</code>。该命令定义在可选的 <code>commands.user.example.conf</code> 中；如果命令面板中没有显示，请先将其添加到 <code>commands.user.conf</code>。</li>
+<li>命令会立即使用这两个已保存的完整路径。</li>
+</ol>
+<h2 id="剪贴板占位符"><a class="header" href="#剪贴板占位符">剪贴板占位符</a></h2>
+<p><code>{{WB_CLIP}}</code> 与寄存器不同。它在生成命令时读取当前系统剪贴板，而不会将剪贴板内容复制到寄存器。</p>
+<pre><code class="language-text">{{WB_CLIP}}    当前系统剪贴板；按需读取
+{{WB_A}}       已保存的寄存器 A
+</code></pre>
+<p>剪贴板预览缓存是 <code>wb-clip</code>。它只保存简短预览；<code>{{WB_CLIP}}</code> 会按需读取完整剪贴板。将相同文本复制到剪贴板并按 <code>Ctrl-b v</code> 只会刷新该预览，不会更改 A、B 或 C。</p>
+<h2 id="完整示例"><a class="header" href="#完整示例">完整示例</a></h2>
+<ol>
+<li>在文件树中选中 <code>src/bashlib/x.sh</code>，然后按 <code>@a</code>。</li>
+<li>仍在文件树中选中 <code>src/bashlib/xo.sh</code>，然后按 <code>@b</code>。</li>
+<li>按 <code>:</code> 打开命令面板，然后运行 <code>diff A B</code>。</li>
+</ol>
+<p>生成的命令为：</p>
+<pre><code class="language-text">diff -u /absolute/path/to/qq_bash/src/bashlib/x.sh /absolute/path/to/qq_bash/src/bashlib/xo.sh
+</code></pre>
+<p>如果路径已经在剪贴板上，可以在任意窗格中改用 <code>Ctrl-b a</code> 和 <code>Ctrl-b b</code> 填充相同的寄存器。</p>
+<h2 id="安全边界"><a class="header" href="#安全边界">安全边界</a></h2>
+<p>寄存器和剪贴板的值是运行时数据，不是设置。不要将它们放入 <code>env.conf</code>。不要在命令模板中使用 <code>$WB_A</code>、<code>$WB_B</code>、<code>$WB_C</code> 或 <code>$WB_CLIP</code>；请使用上面展示的花括号形式，以便 Lattice 正确为其加引号。</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="配置与可移植状态"><a class="header" href="#配置与可移植状态">配置与可移植状态</a></h1>
+<p>Lattice 默认将用户数据保存在仓库之外：</p>
+<pre><code class="language-text">~/.lattice/
+├── commands.user.conf
+├── commands.disabled
+├── command-order.tsv
+├── history.tsv
+├── env.conf
+├── env.d/
+│   └── &lt;machine-id&gt;.conf
+├── wb-register-A
+├── wb-register-B
+├── wb-register-C
+└── wb-clip
+</code></pre>
+<p>默认情况下，基础命令列表从仓库加载：<code>src/lattice_bash/config/commands.conf</code>。它不会自动复制到 <code>~/.lattice</code>。请在 <code>commands.user.conf</code> 中添加命令。如果将 <code>LATTICE_CONFIG</code> 设置为自定义文件，请先将基础文件复制到该位置；如果该文件缺失，Lattice 只会加载一个回退命令 <code>list directory</code>。</p>
+<p>使用 <code>--machine-id</code> 输出本机的 ID 以及 Lattice 将使用的路径：</p>
+<pre><code class="language-bash">./src/lattice_bash/lattice.sh --machine-id
+</code></pre>
+<p><code>commands.user.conf</code> 保存你的新增和覆盖内容，<code>commands.disabled</code> 保存已禁用的命令名，<code>command-order.tsv</code> 保存命令面板的顺序。仓库中的 <code>config/commands.user.example.conf</code> 是一个完整的带注释示例，但不会自动加载。请将其复制为 <code>commands.user.conf</code>，或将其作为编写自己文件的参考。</p>
+<h2 id="环境文件"><a class="header" href="#环境文件">环境文件</a></h2>
+<p><code>env.conf</code> 由所有机器共享。<code>env.d/&lt;machine-id&gt;.conf</code> 仅适用于对应机器。两者都是你信任的 Bash 文件；Lattice 会在启动时读取它们。</p>
+<p>典型的机器配置值：</p>
+<pre><code class="language-bash">LATTICE_EDITOR=gvim
+# Optional: only when the editor needs non-default arguments.
+LATTICE_OPEN_CMD='gvim --remote-silent'
+</code></pre>
+<p>如果未设置 <code>LATTICE_EDITOR</code>，Lattice 会依次尝试 <code>vim</code>、<code>vim.exe</code>、<code>gvim</code> 和 <code>gvim.exe</code>。除非显式设置，否则 <code>LATTICE_OPEN_CMD</code> 会根据所选编辑器推导；只有 <code>gvim</code>/<code>gvim.exe</code> 会附加 <code>--remote-silent</code>。关于文件树与执行器的差异，请参阅<a href="#打开文件与编辑器">打开文件与编辑器</a>。</p>
+<p>如果编辑器不在 <code>PATH</code> 中，请使用绝对路径；否则可使用命令名按常规方式从 <code>PATH</code> 查找。不要覆盖 <code>PATH</code>；请改为在开头或末尾添加：</p>
+<pre><code class="language-bash">export PATH="/your/tools:$PATH"
+</code></pre>
+<h2 id="哪些设置优先"><a class="header" href="#哪些设置优先">哪些设置优先</a></h2>
+<p>如果同一设置出现在多个位置，则以下列表中靠前者优先：</p>
+<pre><code class="language-text">显式环境变量
+机器专属的 env.d 文件
+共享的 env.conf
+内置默认值
+</code></pre>
+<p>常见设置包括：</p>
+<pre><code class="language-text">LATTICE_STATE_DIR       用户状态目录
+LATTICE_CONFIG          基础命令文件
+LATTICE_USER_COMMANDS_FILE  用户命令文件
+LATTICE_HISTORY_LIMIT   历史记录条目上限，默认 512
+LATTICE_EDITOR          打开文件时使用的编辑器可执行文件
+LATTICE_OPEN_CMD        文件树编辑器启动器命令
+LATTICE_MACHINE_ID      覆盖检测到的机器 ID
+</code></pre>
+<h2 id="便携式-usb-布局"><a class="header" href="#便携式-usb-布局">便携式 USB 布局</a></h2>
+<p>便携式启动器可以将 <code>LATTICE_STATE_DIR</code> 和 <code>LATTICE_CONFIG</code> 指向 U 盘。新的 <code>LATTICE_CONFIG</code> 路径下必须存在基础文件；请先复制一次。使用内联环境变量赋值，使其仅对 Lattice 生效：</p>
+<pre><code class="language-bash">cp /path/to/qq_bash/src/lattice_bash/config/commands.conf \
+   "$usb/.lattice/commands.conf"
+
+LATTICE_STATE_DIR="$usb/.lattice" \
+LATTICE_CONFIG="$usb/.lattice/commands.conf" \
+    /path/to/qq_bash/src/lattice_bash/lattice.sh \
+    --root "$root" --session "lattice-$(date +%s)"
+</code></pre>
+<h2 id="编辑命令"><a class="header" href="#编辑命令">编辑命令</a></h2>
+<pre><code class="language-bash">$EDITOR ~/.lattice/commands.user.conf
+</code></pre>
+<p>然后在命令面板中按 <code>R</code>，或重启 Lattice。面板内没有添加表单。可选的 <code>src/lattice_bash/config/commands.user.example.conf</code> 是一个完整的带注释示例，不会自动加载。</p>
+<h2 id="机器-id"><a class="header" href="#机器-id">机器 ID</a></h2>
+<p>机器 ID 在 <code>/etc/machine-id</code> 可用时从中推导，否则根据 Windows 机器 GUID 或主机名推导。它不会缓存在可移植状态目录中，因为该目录可能在不同机器之间共享。</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="安全与信任"><a class="header" href="#安全与信任">安全与信任</a></h1>
+<p>Lattice 是个人工作台，而不是沙箱。本页说明它信任什么、不信任什么。</p>
+<h2 id="受信任的内容"><a class="header" href="#受信任的内容">受信任的内容</a></h2>
+<p>以下文件是配置文件：</p>
+<pre><code class="language-text">commands.conf
+commands.user.conf
+env.conf
+env.d/*.conf
+executor/rc.sh
+</code></pre>
+<p>这些是 Lattice 启动时加载的 Bash 文件，可以运行任意命令。请只使用你信任的文件。有问题的命令文件与你运行的其他任何 Bash 脚本具有相同的能力。</p>
+<h2 id="不受信任的内容"><a class="header" href="#不受信任的内容">不受信任的内容</a></h2>
+<p>以下值来自用户或其他程序：</p>
+<pre><code class="language-text">表单中输入的值
+文件树中选中的路径
+tmux 复制模式中选中的文本
+剪贴板内容
+</code></pre>
+<p>来自这些来源的普通值会被当作纯文本处理：Lattice 会用 shell 引号包裹每个值并将其放入命令，而不会对该值求值。有两个明确的例外会绕过常规引号处理：完整的 <code>$'...'</code> 值会按 ANSI-C 语法插入，原始 <code>[{NAME}]</code> 值会原样插入。这两种情况都会强制以仅插入方式供检查。编辑器和文件管理器的辅助脚本在打开路径前会检查其是否存在；该检查是为了方便，而不是安全保证。</p>
+<h2 id="仅插入命令-1"><a class="header" href="#仅插入命令-1">仅插入命令</a></h2>
+<p>有些命令绝不应在选中时立即运行。对于名称以 <code>@</code> 开头的命令，Lattice 会将其文本粘贴到执行器中而不按 Enter。用户阅读完成的命令后按 Enter。这是交互式或危险命令的主要安全规则：</p>
+<pre><code class="language-bash">lattice_command '@ssh' 'dir' 'pane' 'ssh '
+</code></pre>
+<p>其他 <code>@</code> 命令的工作方式相同，包括内置的管道骨架 <code>@pipe</code>、<code>@grep</code>、<code>@awk</code>、<code>@sort</code>、<code>@uniq</code>、<code>@xargs</code> 和 <code>@jq</code>。</p>
+<p>包含原始 <code>[{NAME}]</code> 占位符的命令也属于仅插入命令。不要试图通过匹配字符串来猜测哪些命令危险；应由人按下 Enter。</p>
+<h2 id="终端转义码"><a class="header" href="#终端转义码">终端转义码</a></h2>
+<p>配置中的命令文本可以包含纯 UTF-8 文本、制表符、由 <code>printf</code> 产生的换行符以及颜色/样式代码。它不得更改终端状态、输入模式、光标或屏幕。不要使用：</p>
+<pre><code class="language-text">括号粘贴模式
+鼠标报告模式
+备用屏幕
+隐藏/显示光标
+擦除显示/行
+终端查询
+OSC 链接或剪贴板访问
+</code></pre>
+<p>这些码可能破坏 TUI 或用于发送命令的 tmux 粘贴。如果命令需要这类终端控制，请将其放入脚本，然后运行该脚本。</p>
+<h2 id="仅插入是防护措施不是沙箱"><a class="header" href="#仅插入是防护措施不是沙箱">仅插入是防护措施，不是沙箱</a></h2>
+<p><code>@</code> 命令以仅插入方式发送：Lattice 会将其粘贴到执行器中而不按 Enter，然后将焦点移到执行器。这能减少意外提交，但它不是保证，也不是安全边界。用户仍然可以按 Enter；不带 <code>@</code> 的命令在发送时会运行；配置文件是受信任的 Bash 文件。请将执行器视为用户的普通 shell。</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="tmux-集成"><a class="header" href="#tmux-集成">tmux 集成</a></h1>
+<p>Lattice 在普通 tmux 会话中运行。左侧窗格是 Bash TUI；右侧窗格是使用 Lattice 自己的 rc 文件启动的 Bash shell。Lattice 使用现有的 tmux 服务器，并为其自身操作添加了几个 <code>Ctrl-b</code> 组合键。</p>
+<h2 id="焦点与复制模式"><a class="header" href="#焦点与复制模式">焦点与复制模式</a></h2>
+<p>右侧窗格是执行器。先按 <code>Ctrl-b</code> 再按方向键（或按 <code>Ctrl-b o</code>）可将焦点移到其中，然后正常输入。Lattice 的单键 TUI 快捷键仅在左侧窗格处于活动状态时生效。下面的 <code>Ctrl-b</code> 绑定在任意窗格中均可使用。</p>
+<p>复制模式操作：</p>
+<pre><code class="language-text">Ctrl-b [        进入复制模式
+方向键/PgUp     移动
+Space           开始选择
+Enter           复制
+Ctrl-b ]        在 tmux 内粘贴
+q               离开复制模式
+</code></pre>
+<p><code>set -g mouse on</code> 启用了鼠标选择和滚轮滚动。在右侧窗格中正常按住鼠标左键拖动即可选择文本；当 <code>clip.exe</code>、<code>pbcopy</code>、<code>wl-copy</code> 或 <code>xclip</code> 可用时，所选文本会写入系统剪贴板。选中的文本也会保留在 tmux 缓冲区中。</p>
+<h2 id="lattice-在-tmux-中更改的内容"><a class="header" href="#lattice-在-tmux-中更改的内容">Lattice 在 tmux 中更改的内容</a></h2>
+<p>Lattice 使用现有的 tmux 服务器，并更改服务器范围的设置：</p>
+<pre><code class="language-text">开启 mouse，开启 set-clipboard
+环境变量 LATTICE_HOME、LATTICE_STATE_DIR、LATTICE_EDITOR
+前缀绑定 a/b/c、v、e、z、x
+Alt+左键和 Ctrl+左键的鼠标绑定
+复制模式 MouseDragEnd1Pane 绑定
+解除全局 MouseDrag1Border 和 DoubleClick1Pane 的绑定
+</code></pre>
+<p>这些服务器范围的更改在 Lattice 退出时不会恢复。状态设置会恢复。例如，Lattice 运行后，<code>Ctrl-b c</code> 仍然会写入寄存器 C，而不是打开新窗口。如需恢复该绑定，请运行：</p>
+<pre><code class="language-bash">tmux bind -T prefix c new-window
+</code></pre>
+<p>完整列表请参阅<a href="#按键绑定">按键绑定</a>。如果希望该服务器的常规绑定保持不变，请在单独的 tmux 服务器中启动 Lattice。</p>
+<h2 id="从执行器打开文件或目录"><a class="header" href="#从执行器打开文件或目录">从执行器打开文件或目录</a></h2>
+<p>当 tmux 缓冲区中有一行内容时：</p>
+<pre><code class="language-text">Ctrl-b e        将最后一个缓冲区作为 file[:line] 或目录打开
+Ctrl-b ]        粘贴最后一个缓冲区
+</code></pre>
+<p><code>Ctrl-b e</code> 读取 tmux 缓冲区。它会去除文本首尾空白、剥离常见的颜色代码，并查找最后一个形如 <code>path:line</code> 的 token。如果没有这样的 token，则将整个缓冲区视为一个文件或目录路径。它会在编辑器中打开该路径，或在文件管理器中打开已存在的目录。只对存在的路径执行操作。关于文件树路径与执行器路径的差异以及 <code>LATTICE_EDITOR</code>/<code>LATTICE_OPEN_CMD</code> 的行为，请参阅<a href="#打开文件与编辑器">打开文件与编辑器</a>。</p>
+<p>对于已经可见的行，Alt + 左键单击（或以 Ctrl + 左键单击作为备用方式）使用不同的解析器：它会逐个 token 扫描被单击的行，并使用第一个存在的路径。</p>
+<h2 id="拆分执行器"><a class="header" href="#拆分执行器">拆分执行器</a></h2>
+<p>从执行器 shell 中：</p>
+<pre><code class="language-bash">tmux split-window -v -c "$PWD"   # top/bottom
+tmux split-window -h -c "$PWD"   # left/right
+</code></pre>
+<p>新拆分出的窗格不会被标记为 Lattice 执行器。来自 TUI 的命令仍然发送到原执行器；新窗格用于手动操作。</p>
+<h2 id="关闭与保护窗格"><a class="header" href="#关闭与保护窗格">关闭与保护窗格</a></h2>
+<p><code>Ctrl-b x</code> 对 TUI 窗格和原执行器设有保护：</p>
+<pre><code class="language-text">Ctrl-b x（TUI 或执行器） -&gt; 显示消息，不关闭窗格
+Ctrl-b x（拆分窗格）     -&gt; 正常确认
+</code></pre>
+<p><code>Ctrl-b z</code> 用于缩放，而不是关闭，并且会请求确认。<code>Ctrl-b &amp;</code> 会终止整个窗口，且有意不设保护。在执行器中执行 <code>exit</code> 仍会关闭该窗格；若不替换用户的 shell 行为，Lattice 无法拦截 shell 的退出。</p>
+<h2 id="通过-ssh-运行"><a class="header" href="#通过-ssh-运行">通过 SSH 运行</a></h2>
+<p>推荐的部署方式是在远程运行 Lattice：</p>
+<pre><code class="language-text">本地终端 -&gt; ssh -&gt; 远程 tmux -&gt; Lattice TUI + 执行器
+</code></pre>
+<p>可以在执行器内运行 <code>ssh</code>，但上下文值会在本地展开。<code>WB_DIR</code>、<code>WB_FILE</code>、<code>WB_A</code>/<code>B</code>/<code>C</code> 和 <code>WB_CLIP</code> 都是本地值，<code>LATTICE_OPEN_CMD</code> 也是本地编辑器路径。<code>pwd</code> 和 <code>git status</code> 这类命令可以工作，而基于路径的差异比较或打开文件在远程通常会失败。远程 shell 还需要启用括号粘贴，否则粘贴时使用的括号标记可能以字面文本出现。</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="故障排除"><a class="header" href="#故障排除">故障排除</a></h1>
+<h2 id="找不到-tmux"><a class="header" href="#找不到-tmux">找不到 <code>tmux</code></a></h2>
+<p>在启动 Lattice 的 shell 所在环境中安装 tmux：</p>
+<pre><code class="language-bash">pacman -S --needed tmux       # MSYS2 UCRT64
+brew install tmux             # macOS
+</code></pre>
+<h2 id="文件树只显示-"><a class="header" href="#文件树只显示-">文件树只显示 <code>..</code></a></h2>
+<p>文件树使用 <code>find ... -printf</code> 构建列表。该选项来自 GNU findutils。如果文件树没有条目，请检查 <code>find</code> 命令：</p>
+<pre><code class="language-bash">find . -maxdepth 1 -printf '%f\n'
+</code></pre>
+<p>在 macOS 上，<code>brew install findutils</code> 会安装 <code>gfind</code>。请确保 Lattice 运行的 <code>find</code> 支持 <code>-printf</code>，例如将 GNU find 放在 <code>PATH</code> 的最前面。</p>
+<h2 id="编辑器无法打开"><a class="header" href="#编辑器无法打开">编辑器无法打开</a></h2>
+<p>检查实际生效的值和可执行文件：</p>
+<pre><code class="language-bash">tmux show-environment -g LATTICE_EDITOR
+command -v gvim
+</code></pre>
+<p><code>LATTICE_EDITOR</code> 可以是绝对路径或命令名。如果是命令名，必须能通过 Lattice 运行时所使用的 <code>PATH</code> 找到。已存在的 tmux 服务器会保留其全局环境，直到你更新它或重启会话。</p>
+<p><code>LATTICE_OPEN_CMD</code> 是仅供文件树使用的启动器（Enter/双击）。执行器的 <code>Ctrl-b e</code> 和单击辅助脚本直接使用 <code>LATTICE_EDITOR</code>，并忽略 <code>LATTICE_OPEN_CMD</code>。命令面板的 <code>edit file</code> 和 <code>view file</code> 命令使用 <code>EDITOR</code> 和 <code>PAGER</code>。仅在文件树打开器需要非默认参数时设置 <code>LATTICE_OPEN_CMD</code>：</p>
+<pre><code class="language-bash">LATTICE_OPEN_CMD='gvim --remote-silent'
+</code></pre>
+<h2 id="命令不显示"><a class="header" href="#命令不显示">命令不显示</a></h2>
+<ul>
+<li>确认 <code>--config</code> 指向的文件存在。如果该文件缺失，Lattice 只会加载一个回退命令 <code>list directory</code>。</li>
+<li>确认该文件定义了 <code>lattice_command</code>。</li>
+<li>编辑 <code>commands.user.conf</code> 后按 <code>R</code>。</li>
+<li>同一层内的重复项会被忽略并报告；用户命令可以有意替换同名的内置命令。请检查 Lattice 的状态信息或启动输出。</li>
+</ul>
+<h2 id="命令未发送"><a class="header" href="#命令未发送">命令未发送</a></h2>
+<p>包含未知占位符的命令会被拒绝。保留的上下文名称为 <code>WB_ROOT</code>、<code>WB_DIR</code>、<code>WB_FILE</code>、<code>WB_CLIP</code>、<code>WB_A</code>、<code>WB_B</code> 和 <code>WB_C</code>。请使用花括号形式：<code>{{WB_DIR}}</code>。不要将多个参数声明合并到一个实参中。</p>
+<h2 id="工作台窗格过窄"><a class="header" href="#工作台窗格过窄">工作台窗格过窄</a></h2>
+<p>TUI 大约需要 24 列。请使用 tmux 的原生绑定调整大小；边框拖动默认禁用，因为它在尺寸变更事件到达前可能使 TUI 塌缩。请参阅<a href="#试用-lattice-2">试用 Lattice</a>。</p>
+<h2 id="历史记录包含敏感值"><a class="header" href="#历史记录包含敏感值">历史记录包含敏感值</a></h2>
+<p>历史记录保存最终展开的命令。因此，使用 <code>{{WB_CLIP}}</code> 的模板会保存剪贴板文本。如果这些内容敏感，请清除或保护 <code>history.tsv</code>。寄存器会有意保存完整值。</p>
+<h2 id="终端处于异常状态"><a class="header" href="#终端处于异常状态">终端处于异常状态</a></h2>
+<p>如果单独的脚本或外部程序使终端保持修改后的状态，请运行：</p>
+<pre><code class="language-bash">reset
+</code></pre>
+<p>Lattice 在正常退出时会通过清理路径恢复终端。如果崩溃导致清理被跳过，请使用 <code>reset</code> 或打开新的终端。</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="strafe_bash"><a class="header" href="#strafe_bash">strafe_bash</a></h1>
+<p><code>strafe_bash</code> 是一款 ASCII 弹幕射击游戏：节奏明快，你操控飞机、躲避大量子弹并自动射击。它使用 Bash 编写。游戏讲究走位、时机把握、飞机选择，以及在 Boss 战中存活。</p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="../images/strafe_bash.gif" alt="strafe_bash 游戏画面"><span class="img-wrapper"><img src="../images/strafe_bash.gif" alt="strafe_bash 游戏画面"></span></label></p>
+<h2 id="试试-strafe_bash"><a class="header" href="#试试-strafe_bash">试试 strafe_bash</a></h2>
+<pre><code class="language-bash">cd /path/to/qq_bash
+./src/strafe_bash/strafe_bash.sh
+./src/strafe_bash/strafe_bash.sh -t light
+./src/strafe_bash/strafe_bash.sh -h
+</code></pre>
+<p>默认主题为 <code>auto</code>；<code>-t</code> 可选择 <code>dark</code>、<code>light</code> 或 <code>auto</code>。运行脚本时加上 <code>-h</code> 可查看所有选项和操作方式。游戏需要真实终端；建议使用支持 UTF-8 的终端来显示画面字符。</p>
+<h2 id="基础操作"><a class="header" href="#基础操作">基础操作</a></h2>
+<pre><code class="language-text">1-4        choose a plane on the title screen
+Enter/Space start with the selected plane
+L          load a save while paused, or from the title screen when a save exists
+WASD/HJKL  move
+Y/U/B/N    diagonal movement
+SPACE      use a bomb, after picking up one
+P          pause or resume
+Q          quit
+S          save while paused
+</code></pre>
+<p>游戏结束时，按 Enter 重试，按 Q 退出。移动鼠标可移动飞机；按住左键拖动也能移动，右键使用持有的炸弹。指针绘制在飞机下方两格处。游戏进行中启用鼠标捕获，暂停时释放，因此暂停时可以选中终端文本。</p>
+<h2 id="演示-1"><a class="header" href="#演示-1">演示</a></h2>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="../images/demos/strafe-plane-select.gif" alt="strafe_bash 飞机选择"><span class="img-wrapper"><img src="../images/demos/strafe-plane-select.gif" alt="strafe_bash 飞机选择"></span></label></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="../images/demos/strafe-boss-phase.gif" alt="strafe_bash Boss 阶段"><span class="img-wrapper"><img src="../images/demos/strafe-boss-phase.gif" alt="strafe_bash Boss 阶段"></span></label></p>
+<h2 id="手册"><a class="header" href="#手册">手册</a></h2>
+<ul>
+<li><a href="#操作与鼠标">操作与鼠标</a></li>
+<li><a href="#飞机">飞机</a></li>
+<li><a href="#武器掉落与-boss">武器、掉落与 Boss</a></li>
+<li><a href="#存档与读取">存档与读取</a></li>
+<li><a href="#终端与兼容性说明">终端与兼容性说明</a></li>
+</ul>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="操作与鼠标"><a class="header" href="#操作与鼠标">操作与鼠标</a></h1>
+<h2 id="键盘"><a class="header" href="#键盘">键盘</a></h2>
+<pre><code class="language-text">1 / 2 / 3 / 4        choose a plane on the title screen
+Enter / Space        start with the selected plane
+L                    load a save from the title screen (when a save exists)
+W A S D              move up / left / down / right
+H J K L              move left / down / up / right
+Y U                  move up-left / up-right
+B N                  move down-left / down-right
+SPACE                use a bomb (requires a collected bomb)
+P                    pause / resume
+Q                    quit
+S                    save while paused
+L                    load while paused
+</code></pre>
+<p>游戏结束：<code>Enter</code> 重试；<code>Q</code> 退出。</p>
+<p>射击是自动的，没有射击键。</p>
+<p><code>H J K L</code> 与 <code>W A S D</code> 是同一套移动操作的两种选择。斜向移动请使用 <code>Y/U/B/N</code>；同时按住两个方向键不属于受支持的按键操作。</p>
+<h2 id="鼠标-1"><a class="header" href="#鼠标-1">鼠标</a></h2>
+<pre><code class="language-text">move inside terminal   move the plane
+left-click / drag      move the plane
+right-click            use a held bomb
+</code></pre>
+<p>指针绘制在飞机下方两格处，以免遮住飞机。游戏进行中启用鼠标捕获，暂停时释放，因此暂停时可以选中终端文本。游戏结束和退出时鼠标捕获也会关闭。</p>
+<p>鼠标仅在终端窗口获得焦点且指针位于其中时生效。即使不支持鼠标，键盘移动、自动射击、炸弹、暂停、保存、读取和退出仍然可用。</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="飞机"><a class="header" href="#飞机">飞机</a></h1>
+<p>在标题界面用 <code>1</code> 到 <code>4</code> 选择飞机。各飞机在 HP、得分倍率、子弹速度和/或开火间隔上有所不同。</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>#</th><th>飞机</th><th style="text-align: right">HP</th><th>特性</th></tr>
+</thead>
+<tbody>
+<tr><td>1</td><td>Bee</td><td style="text-align: right">20</td><td>均衡；没有惩罚</td></tr>
+<tr><td>2</td><td>Hornet</td><td style="text-align: right">30</td><td>装甲型；击杀和词句只计 60% 得分</td></tr>
+<tr><td>3</td><td>Eagle-1</td><td style="text-align: right">15</td><td>所有子弹提前 1 个 tick 发射；非量子子弹速度 +1；Quantum Energy Weapon 保持自身速度</td></tr>
+<tr><td>4</td><td>Il-2 Sturmovik</td><td style="text-align: right">40</td><td>重型装甲；所有子弹速度 -1</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="护盾与伤害"><a class="header" href="#护盾与伤害">护盾与伤害</a></h2>
+<p>护盾大小取决于飞机：Bee 为 7×3 格；Hornet、Eagle-1 和 Il-2 为 9×3 格。护盾持续 30 秒。没有护盾时，伤害以飞机第一行为中心。</p>
+<p>受到攻击后，玩家会进入短暂的闪烁/无敌窗口。Il-2 闪烁 4 秒，其他飞机闪烁 3 秒。Boss 波造成伤害时可以剥离护盾。</p>
+<h2 id="il-2-撞击"><a class="header" href="#il-2-撞击">Il-2 撞击</a></h2>
+<p>闪烁期间，Il-2 可以撞向敌人造成 5 点伤害，但有短暂冷却。受到攻击后撞向敌人，然后在闪烁结束前重新调整位置。</p>
+<h2 id="得分"><a class="header" href="#得分">得分</a></h2>
+<p>Hornet 的 60% 得分惩罚适用于击杀和词句。固定的清场奖励和 Boss 奖励不受其影响。</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="武器掉落与-boss"><a class="header" href="#武器掉落与-boss">武器、掉落与 Boss</a></h1>
+<h2 id="武器"><a class="header" href="#武器">武器</a></h2>
+<p>槽位 1 是默认的 <code>.</code> 射击。其余四个槽位是武器拾取物：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>拾取物</th><th>武器</th><th>持续时间</th></tr>
+</thead>
+<tbody>
+<tr><td><code>|</code></td><td>Quantum Energy Weapon</td><td>60 秒</td></tr>
+<tr><td><code>#</code></td><td>star</td><td>50 秒</td></tr>
+<tr><td><code>@</code></td><td>at</td><td>40 秒</td></tr>
+<tr><td><code>$</code></td><td>dollar</td><td>30 秒</td></tr>
+</tbody>
+</table>
+</div>
+<p>拾取一种武器后，它会成为当前武器，并清除其他武器的计时。其计时结束后，恢复默认的 <code>.</code> 射击。目前每个档位各有一种武器类。玩家和敌人的子弹使用不同颜色。</p>
+<h2 id="掉落与词句"><a class="header" href="#掉落与词句">掉落与词句</a></h2>
+<p>掉落物是可收集的单个字符：</p>
+<pre><code class="language-text">H    heal 3 HP (up to the plane's maximum)
+b    bomb: clears enemy bullets/missiles and deals 20 damage
+m    homing missiles for 45 seconds
+L    extra bullet lane for 60 seconds (up to 4 extra lanes)
+S    shield for 30 seconds
+W    net: one upward-scanning wave
+</code></pre>
+<p>拾取 <code>b</code> 掉落物会增加一枚炸弹，但不超过上限。达到五枚炸弹时，再拾取一个 <code>b</code> 会立即将其引爆，而不消耗库存。<code>m</code> 会开始或刷新 45 秒的自动追踪导弹射击，大约每 10 个 tick 发射一枚，瞄准最近的敌人。触碰下落的词句即可收集并获得得分。</p>
+<p><code>L</code> 会增加一条额外弹道；被击中时会移除一条。<code>W</code> 会从底部启动一道向上扫描的波，清除其经过的每一行上的敌方子弹和导弹，并对每个敌人造成一次 30 点伤害。<code>S</code> 会升起护盾；护盾大小取决于飞机（见<a href="#飞机">飞机</a>）。Boss 波可以剥离护盾。</p>
+<p><code>*</code> 火花表示命中、护盾格挡或玩家受伤。</p>
+<h2 id="boss"><a class="header" href="#boss">Boss</a></h2>
+<p>游戏有三个 Boss：</p>
+<pre><code class="language-text">Boss          classic boss, 180 HP, base score 5000
+BossSpinner   spinning boss, 300 HP, base score 8000
+SkullKing     compact boss, 600 HP, base score 20000
+</code></pre>
+<p>所有 Boss 都有四个伤害阶段。SkullKing 会发射五轮齐射，每轮包含一行 8 枚向下的子弹和 7 枚放射状子弹（共 15 枚），然后休息约 2.7 秒。它出现的概率约为其他每个 Boss 的三分之二。同一时间屏幕上最多只有一个 Boss。Boss 死亡时会掉落一个随机拾取物：武器、治疗、炸弹、追踪导弹、额外弹道、护盾或电网。</p>
+<p>Boss 得分会乘以飞机的得分百分比，击杀 Boss 还会获得下方固定的 +2000 奖励。</p>
+<p>Boss 生成时会获得一种效果，进入新的伤害阶段时还会再获得一种。它最多保留两种；达到上限后，新增效果会移除一个较早的随机效果。部分效果会自行到期。每次阶段转换时，Boss 会无敌 3 秒并变为青色。可能的效果包括无敌、自愈、追踪导弹、扫描红波，以及对玩家的减速效果。生效中的效果会以简短标签显示在 Boss 的 HP 行上。</p>
+<h2 id="清场与-boss-奖励"><a class="header" href="#清场与-boss-奖励">清场与 Boss 奖励</a></h2>
+<p>清空场上敌人时，若至少 30 秒没有敌人从底部逃出，就会显示 <code>YOU ARE AN ACE FIGHTER PILOT! +1000</code>。王牌奖励有 60 秒冷却，且显示期间不能叠加。击杀 Boss 会显示 <code>&lt;BOSS NAME&gt; WAS KILLED BY YOU! +2000</code>。两者都会显示大型 ASCII 艺术字 <code>EXCELLENT!</code> 覆盖层。这些奖励是固定的，不会被 Hornet 的得分倍率削减。</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="存档与读取"><a class="header" href="#存档与读取">存档与读取</a></h1>
+<p>游戏有一个小型存档文件。默认路径为：</p>
+<pre><code class="language-text">./.strafe_save
+</code></pre>
+<p><code>S</code> 在暂停时保存。<code>L</code> 在暂停时读取存档，或在存在存档时从标题界面读取。</p>
+<p>存档记录飞机、得分、HP、炸弹数、Boss 击杀数、当前武器和武器类、剩余的武器/导弹/弹道/护盾计时器、弹道偏向，以及护盾是否处于激活状态。减速效果不会被保存。</p>
+<p>读取存档会开始新的一波。它会恢复存档中的玩家数值，但屏幕上的子弹、敌人、掉落物和词句、玩家位置、已用时间和 KILLS 计数器都会重置。存档格式只接受 <code>v1.x.y</code> 版本。</p>
+<p>设置 <code>STRAFE_SAVE_FILE</code> 可使用不同的存档路径。与默认的 <code>./.strafe_save</code> 一样，该路径相对于游戏的工作目录解析。</p>
+<h2 id="存档文件与可移植性"><a class="header" href="#存档文件与可移植性">存档文件与可移植性</a></h2>
+<p>在希望 <code>.strafe_save</code> 所在的目录中运行游戏，或将该文件与工作区放在一起。路径相对于游戏的工作目录。在类 Unix 系统上，文件名以点开头，因此该文件是隐藏的。</p>
+<p>如果想在试验前保留一次游戏进度，请在游戏暂停时或退出后复制该文件。游戏正在写入时不要编辑它。</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="终端与兼容性说明"><a class="header" href="#终端与兼容性说明">终端与兼容性说明</a></h1>
+<h2 id="主题与选项"><a class="header" href="#主题与选项">主题与选项</a></h2>
+<pre><code class="language-bash">./src/strafe_bash/strafe_bash.sh -t light
+./src/strafe_bash/strafe_bash.sh --theme dark
+./src/strafe_bash/strafe_bash.sh -h
+</code></pre>
+<p>默认的 <code>auto</code> 主题遵循 <code>COLORFGBG</code>；若没有该变量，<code>auto</code> 使用深色调色板。<code>-h</code> 会列出当前选项、操作方式、掉落物、武器和作者。</p>
+<p><code>-d/--debug</code> 启用类和 Mixin 注册校验。环境变量与选项对应：<code>STRAFE_THEME</code>、<code>STRAFE_DEBUG</code>、<code>STRAFE_INPUT_POLL</code> 和 <code>STRAFE_ERRLOG</code>。</p>
+<h2 id="终端要求"><a class="header" href="#终端要求">终端要求</a></h2>
+<ul>
+<li>支持 ANSI 颜色的真实终端。</li>
+<li>建议使用支持 UTF-8 的终端来显示画面字符；不要求 UTF-8 locale。</li>
+<li>已测试的环境包括 Mintty、MSYS2、Git Bash 和 Linux 终端。</li>
+<li>普通 Windows 控制台无法报告鼠标输入；键盘操作仍然可用。</li>
+<li>WindTerm 可能报告鼠标点击，但无法报告连续移动；点击移动仍然可用。</li>
+</ul>
+<p>游戏使用备用屏幕接管整个终端，并在退出时恢复之前的终端内容。游戏进行中启用鼠标捕获，暂停时释放，因此暂停时可以选中终端文本。游戏结束和退出时鼠标捕获也会关闭。</p>
+<h2 id="运行时错误"><a class="header" href="#运行时错误">运行时错误</a></h2>
+<p>运行时错误会写入：</p>
+<pre><code class="language-text">$STRAFE_ERRLOG
+</code></pre>
+<p>默认值为 <code>${TMPDIR:-/tmp}/strafe_bash.err</code>（通常是 <code>/tmp/strafe_bash.err</code>）。每次启动都会截断日志，因此其中只包含当前这次运行的内容。退出时，最后几行会打印在普通屏幕上。</p>
+<h2 id="时序"><a class="header" href="#时序">时序</a></h2>
+<p>推荐使用 Bash 5+。Bash 4.4 的回退计时较慢，但仍然可以游玩。</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="bash-库"><a class="header" href="#bash-库">Bash 库</a></h1>
+<p><code>qq_bash</code> 在 <code>src/bashlib/</code> 下包含一个小型标准库。所有内容都是普通 Bash。点命令（<code>.</code>）将文件加载到当前 shell：</p>
+<pre><code class="language-bash">. ./src/bashlib/grammar.sh
+. ./src/bashlib/var.sh
+. ./src/bashlib/str.sh
+. ./src/bashlib/array.sh
+. ./src/bashlib/float.sh
+. ./src/bashlib/binary.sh
+. ./src/bashlib/x.sh
+. ./src/bashlib/xe.sh
+. ./src/bashlib/xj.sh
+. ./src/bashlib/data.sh
+. ./src/bashlib/xo.sh
+. ./src/bashlib/xoe.sh     # optional xo snapshots
+</code></pre>
+<p>加载 <code>grammar.sh</code>（直接加载或通过其他模块加载）会将检测到的 <code>BASH_GRAMMAR</code> 表打印到 stdout。它还会在当前 shell 中设置 <code>shopt -s globasciiranges</code>。如果调用方需要静默加载，请重定向 stdout。</p>
+<h2 id="模块"><a class="header" href="#模块">模块</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>文件</th><th>用途</th></tr>
+</thead>
+<tbody>
+<tr><td><code>grammar.sh</code></td><td>Bash 能力检测与 locale 检查</td></tr>
+<tr><td><code>var.sh</code></td><td>间接引用与变量辅助函数</td></tr>
+<tr><td><code>str.sh</code></td><td>UTF-8 字符串、切分、转义、宽度</td></tr>
+<tr><td><code>array.sh</code></td><td>数组辅助函数、二分查找插入、拼接</td></tr>
+<tr><td><code>float.sh</code></td><td>浮点辅助函数</td></tr>
+<tr><td><code>binary.sh</code></td><td>将小型二进制文件编码为 <code>\xHH</code> 文本</td></tr>
+<tr><td><code>x.sh</code></td><td><code>x</code> 树</td></tr>
+<tr><td><code>xe.sh</code></td><td>树辅助函数：嫁接、展平、弹出/移位、重建</td></tr>
+<tr><td><code>xj.sh</code></td><td>通过可选的 <code>gobolt</code> 命令进行 JSON 转换</td></tr>
+<tr><td><code>data.sh</code></td><td>轻量级数组、关联数组和树容器</td></tr>
+<tr><td><code>xo.sh</code></td><td>对象系统、类、对象池、Mixin</td></tr>
+<tr><td><code>xoe.sh</code></td><td>可选的 <code>xo_save</code> / <code>xo_load</code> 快照</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="从重要模块开始"><a class="header" href="#从重要模块开始">从重要模块开始</a></h2>
+<ul>
+<li><a href="library/x/README.html"><code>x</code> 树</a></li>
+<li><a href="library/xo/README.html"><code>xo</code> 对象系统</a></li>
+<li><a href="#字符串数组变量和浮点辅助函数">字符串、数组、变量和浮点辅助函数</a></li>
+<li><a href="#数据二进制和快照">数据、二进制和快照</a></li>
+<li><a href="#locale-要求">Locale 要求</a></li>
+<li><a href="#测试">测试</a></li>
+</ul>
+<p>该库可复用，但它不是 Bash 标准库的通用替代品。最完整的设计说明在 <a href="https://github.com/qindapao/qq_bash/blob/main/DEVELOP.md"><code>DEVELOP.md</code></a>。</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="x-树"><a class="header" href="#x-树"><code>x</code> 树</a></h1>
+<p><code>x</code> 是一棵存储在 Bash 关联数组中的嵌套类 JSON 树。可以把它看作一个字典，其中的值也可以是字典或数组。它支持对象、数组、字符串、以字符串形式存储的数字，以及 <code>true</code>、<code>false</code> 和 <code>null</code>。叶子是位于路径末端的值节点（字符串、数字、布尔值或 null）。类调试视图和 JSON 辅助函数会使用它。</p>
+<p>加载方式：</p>
+<pre><code class="language-bash">. ./src/bashlib/x.sh
+</code></pre>
+<p>树就是一个普通的关联数组。用 <code>declare -p</code> 或 <code>x_dump</code> 查看它；不存在独立的运行时或隐藏的对象存储。</p>
+<h2 id="一棵树示例"><a class="header" href="#一棵树示例">一棵树示例</a></h2>
+<pre><code class="language-bash">declare -A t=()
+x_init t "$X_TYPE_OBJ"
+x_insert t "{name}$X" "Lattice"
+x_insert t "{items}$X" "$X_VALUE_NULL_ARR"
+x_insert t "{items}$X[0]$X" "one"
+x_insert t "{items}$X[1]$X" "two"
+x_get_leaf t "{items}$X[1]$X"
+printf '%s\n' "$REPLY"
+</code></pre>
+<h2 id="节点模型"><a class="header" href="#节点模型">节点模型</a></h2>
+<p>节点具有内部 ID，但通常使用路径标记：</p>
+<pre><code class="language-text">{key}     object key
+[index]   array element
+&lt;id&gt;      internal node token
+</code></pre>
+<p>确切的 ID 属于内部细节；尽量使用路径辅助函数。有些页面把这些称为“物理 ID”，指的就是同一个内部 ID。</p>
+<h2 id="文档页面"><a class="header" href="#文档页面">文档页面</a></h2>
+<ul>
+<li><a href="#节点模型与路径">节点模型与路径</a></li>
+<li><a href="#读取与写入">读取与写入</a></li>
+<li><a href="#删除-1">删除</a></li>
+<li><a href="#遍历转储与重建">遍历、转储与重建</a></li>
+<li><a href="#json-与扁平化转换">JSON 与扁平化转换</a></li>
+</ul>
+<p>实现说明与规则见 <a href="https://github.com/qindapao/qq_bash/blob/main/DEVELOP.md#the-x-tree"><code>DEVELOP.md</code></a>。</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="节点模型与路径"><a class="header" href="#节点模型与路径">节点模型与路径</a></h1>
+<h2 id="标记"><a class="header" href="#标记">标记</a></h2>
+<p>路径是由全局分隔符 <code>$X</code> 分隔的一串标记。该哨兵是一个控制字符，因此面向用户的示例使用 <code>$X</code>，而不是字面的控制字符。</p>
+<pre><code class="language-text">{name}           object key "name"
+[0]              first array element
+[-1]             last array element, normalized when resolved
+&lt;12&gt;             physical node token
+</code></pre>
+<p>将路径传给基于路径的 API 时，路径必须以分隔符结尾：</p>
+<pre><code class="language-bash">x_insert t "{a}$X{b}$X" value
+x_delete t "{a}$X{q}$X{b}$X"
+</code></pre>
+<p><code>x_key_is_valid</code> 检查分隔符的位置；<code>x_insert</code> 还会检查标记语法。分隔符不是用户可见的键字符，并且在 MSYS2/Bash 上，键或值中不支持原始 CR/NUL。</p>
+<h2 id="节点种类"><a class="header" href="#节点种类">节点种类</a></h2>
+<p><code>x_get_node_type</code> 通过退出状态返回以下种类之一：</p>
+<pre><code class="language-text">object
+object-empty
+array
+array-empty
+leaf
+leaf-null
+</code></pre>
+<p>在 JSON 模型中，空容器是叶子值：空对象为 <code>{}</code>，空数组为 <code>[]</code>。向空容器插入子节点会将其升级为普通对象或数组。</p>
+<h2 id="节点-id"><a class="header" href="#节点-id">节点 ID</a></h2>
+<p>内部 ID 从 <code>max_index</code> 分配，不会自动复用。删除节点不会重新编号其兄弟节点。对于有序数组，删除索引 1 的元素后，其余元素仍保持逻辑顺序；它们的内部 ID 保持不变。</p>
+<h2 id="重建"><a class="header" href="#重建">重建</a></h2>
+<p><code>x_id_rebuild TREE OUT</code> 将 TREE 的紧凑副本写入已声明的关联数组 OUT。输入树保持不变。在转储或比较中需要规范 ID 时使用它；重建后不会保留物理 ID。<code>x_equals</code> 比较逻辑数据，包括完整的键/值集合，不要求使用重建后的 ID。</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="读取与写入"><a class="header" href="#读取与写入">读取与写入</a></h1>
+<h2 id="读取叶子"><a class="header" href="#读取叶子">读取叶子</a></h2>
+<pre><code class="language-bash">x_get_leaf t "{a}$X{b}$X"
+printf '%s\n' "$REPLY"
+</code></pre>
+<p>值是原始叶子字符串。null 叶子使用哨兵值；查找失败会返回非零状态。需要的是节点种类而不是值时，请使用 <code>x_get_node_type</code>。它通过退出状态返回种类；将 <code>path</code> 作为第三个参数传入即可按路径查找：</p>
+<pre><code class="language-bash">x_get_node_type t "$node_id"       # node ID, the default
+x_get_node_type t "{a}$X" path     # path
+kind=$?
+</code></pre>
+<h2 id="插入"><a class="header" href="#插入">插入</a></h2>
+<pre><code class="language-bash">x_insert t "{a}$X{b}$X" "value"
+</code></pre>
+<p><code>x_insert</code> 是主要的安全插入函数：它检查路径、解析数组索引、在允许时升级容器，并更新父节点的子节点列表。</p>
+<p>当调用方已经知道树和路径形态时，可以使用快速路径：</p>
+<pre><code class="language-text">x_insert_dict         trusted object paths
+x_insert_token_dict   parent known, minimal validation
+x_qinserts            shared prefix, many leaves
+</code></pre>
+<p>这些 API 执行的校验更少。传给它们的路径和值必须是你已经确认有效的。请阅读 <a href="https://github.com/qindapao/qq_bash/blob/main/DEVELOP.md#choosing-an-insert-api"><code>DEVELOP.md</code></a> 中的规则。</p>
+<h2 id="数组"><a class="header" href="#数组">数组</a></h2>
+<p>逻辑数组路径使用 <code>[index]</code> 标记：</p>
+<pre><code class="language-bash">x_insert t "{items}$X" "$X_VALUE_NULL_ARR"
+x_insert t "{items}$X[0]$X" "a"
+x_insert t "{items}$X[1]$X" "b"
+</code></pre>
+<p><code>x_push_leaf_fast</code> 在已知数组节点时追加叶子。<code>x_layer_get_flat</code> 将一个完全扁平的层导出为普通 Bash 索引数组或关联数组。</p>
+<h2 id="删除"><a class="header" href="#删除">删除</a></h2>
+<p><code>x_delete t "{a}$X"</code> 删除该节点及其整棵子树。删除不存在的路径或越界索引是幂等的空操作，并返回成功。删除最后一个子节点后留下的是空容器，而不是被移除的父节点。见<a href="#删除-1">删除</a>。</p>
+<h2 id="多次插入"><a class="header" href="#多次插入">多次插入</a></h2>
+<p><code>x_inserts</code> 接收树、输出数组名（不需要输出时传入 <code>""</code>），然后接收若干 <code>key value</code> 对，并按顺序应用：</p>
+<pre><code class="language-bash">x_inserts t "" "{a}$X" 1 "{b}$X" 2
+</code></pre>
+<p><code>x_qinserts</code> 使用公共前缀，并写入两种输出形式之一：</p>
+<pre><code class="language-text">leaves:&lt;array&gt;   one node-id / physical-key tuple per leaf
+common:&lt;array&gt;   the common-prefix node only
+</code></pre>
+<p>当需要避免反复解析同一前缀时，可以使用这个批处理辅助函数。正常使用不需要它。</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="删除-1"><a class="header" href="#删除-1">删除</a></h1>
+<p><code>x_delete</code> 删除一个节点及其下方的所有节点。</p>
+<pre><code class="language-bash">x_delete t "{a}$X{b}$X"
+x_delete t "{items}$X[1]$X"
+x_delete t ""                 # reset the whole tree, preserving the root kind
+</code></pre>
+<h2 id="删除的内容"><a class="header" href="#删除的内容">删除的内容</a></h2>
+<p><code>x_delete</code> 删除目标节点及其所有后代节点。它会重写父节点的子节点列表，并移除所有子节点查找项。如果没有子节点剩下，父节点会保留为空对象或数组，而不会被删除。</p>
+<h2 id="缺失与越界的路径"><a class="header" href="#缺失与越界的路径">缺失与越界的路径</a></h2>
+<p>以下情况都是幂等的，且不得修改树：</p>
+<pre><code class="language-text">ordinary missing key
+positive array index beyond the array
+negative array index whose magnitude exceeds the array length
+</code></pre>
+<p>只有格式错误的键语法或无效的标记语法才会导致失败。路径缺失不是错误；这让清理代码更简单。</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="遍历转储与重建"><a class="header" href="#遍历转储与重建">遍历、转储与重建</a></h1>
+<h2 id="回调遍历"><a class="header" href="#回调遍历">回调遍历</a></h2>
+<p><code>x_walk</code> 遍历树，并为每个后代调用回调；起始节点本身不会触发回调。回调接收节点种类、索引标记/键、值、物理标记/键、节点 ID 和父节点 ID。</p>
+<pre><code class="language-bash">x_walk t "" my_callback
+</code></pre>
+<p><code>x_walk_dict_tree</code> 是类和工具代码使用的面向字典的遍历。</p>
+<h2 id="迭代"><a class="header" href="#迭代">迭代</a></h2>
+<p><code>x_iter</code> 将子节点记录写入索引数组。它不打印任何内容：</p>
+<pre><code class="language-bash">x_iter OUT_ARRAY TREE [PREFIX] [BITMAP] [NODE_ID]
+</code></pre>
+<p>用位图选择字段。默认位图是 <code>2#01001</code>（类型和物理标记）；<code>31</code> 选择全部五个字段：</p>
+<pre><code class="language-text">type   index   value   physical_token   node_id
+</code></pre>
+<p>对于数组，索引是整数；对于对象，索引是键。例如：</p>
+<pre><code class="language-bash">declare -a row=()
+x_iter row t "" 31
+for ((i=0; i&lt;${#row[@]}; i+=5)); do
+    printf 'type=%s index=%s value=%s phy=%s node=%s\n' \
+        "${row[i]}" "${row[i+1]}" "${row[i+2]}" "${row[i+3]}" "${row[i+4]}"
+done
+</code></pre>
+<p>字段存储为独立的数组元素，因此包含空格的值无需拆分或重新解析。<code>x_iter</code> 面向批处理和工具代码；热路径应直接使用数组或 <code>x_walk</code>。</p>
+<h2 id="转储与重建"><a class="header" href="#转储与重建">转储与重建</a></h2>
+<pre><code class="language-bash">x_dump t '' 4 2
+x_rebuild_from_dump t "$dump_text"
+</code></pre>
+<p><code>x_dump</code> 打印人类可读的树，递归是有意为之；它是调试工具。<code>x_rebuild_from_dump</code> 将该格式解析成一棵全新的树：它支持转义的键、多行键和值、空容器以及数组。转储中的 <code>max_index</code> 行会被忽略；<code>max_index</code> 和物理 ID 会重新生成。</p>
+<h2 id="相等性与-id"><a class="header" href="#相等性与-id">相等性与 ID</a></h2>
+<p><code>x_equals</code> 将两棵树作为逻辑数据进行比较，包括完整的键/值集合。物理 ID 不参与比较。<code>x_id_rebuild TREE OUT</code> 将紧凑副本写入 OUT；它不会修改 TREE。在转储中需要规范 ID 时使用它，但它不是 <code>x_equals</code> 的前提条件。</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="json-与扁平化转换"><a class="header" href="#json-与扁平化转换">JSON 与扁平化转换</a></h1>
+<h2 id="json-往返转换"><a class="header" href="#json-往返转换">JSON 往返转换</a></h2>
+<p>JSON 辅助函数位于 <code>xj.sh</code> 中，需要可选的 <code>gobolt</code> 命令：</p>
+<pre><code class="language-bash">. ./src/bashlib/x.sh
+. ./src/bashlib/xj.sh
+
+x_to_json t
+printf '%s\n' "$REPLY"
+
+declare -A t2=()
+x_from_json t2 '{"a":1,"items":[true,null]}'
+</code></pre>
+<p><code>x_to_json</code> 接受一个可选的物理路径。<code>x_from_json</code> 接受用于提取子树的可选路径参数。JSON 层将 <code>null</code>、<code>true</code>、<code>false</code>、数字、字符串、对象和数组映射到 <code>x</code> 树。</p>
+<h2 id="扁平化转换"><a class="header" href="#扁平化转换">扁平化转换</a></h2>
+<p><code>x_to_flat_array</code>、<code>x_to_flat_assoc</code> 和 <code>x_layer_get_flat</code> 将一个完全扁平的树层以普通 Bash 数据的形式提供：每个子节点都必须是叶子或空容器。嵌套容器会返回 <code>X_FLAT_IS_NOT_MATCH</code>；请分别对它们做扁平化，或改为遍历树。</p>
+<p><code>x_graft</code> 将子树附加到某个前缀处。<code>x_pop_tree</code> 和 <code>x_shift_tree</code> 将一棵子树移出。<code>x_flat_to_tree</code> 是替换操作：它在写入扁平数据前删除目标子树。这些是构建器 API，有意与简单的 <code>x_get_leaf</code> 路径分开。</p>
+<h2 id="重要规则"><a class="header" href="#重要规则">重要规则</a></h2>
+<pre><code class="language-text">The tree is associative data, not a hidden runtime.
+Fast insert APIs require trusted paths and shapes.
+Do not rely on raw CR/NUL in Microsoft/Git Bash tree data.
+</code></pre>
+<p>完整的节点状态机和性能取舍见 <a href="https://github.com/qindapao/qq_bash/blob/main/DEVELOP.md#the-x-tree"><code>DEVELOP.md</code></a>。</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="api-索引"><a class="header" href="#api-索引">API 索引</a></h1>
+<p>这是一份公共 <code>x</code> API 的总览。确切的参数与返回码规则见实现注释；本页用于导航。</p>
+<h2 id="创建与校验"><a class="header" href="#创建与校验">创建与校验</a></h2>
+<pre><code class="language-text">x_init              create an empty root object/array
+x_key_is_valid      check path separator placement
+</code></pre>
+<h2 id="读取"><a class="header" href="#读取">读取</a></h2>
+<pre><code class="language-text">x_get_leaf          read a leaf value
+x_get_tree          get a subtree
+x_get_node_type     node kind (returns the kind in the exit status)
+x_iter              child iteration into an indexed array
+x_walk              callback walk
+x_walk_dict_tree    dictionary-oriented walk
+x_equals            compare two trees
+</code></pre>
+<h2 id="写入"><a class="header" href="#写入">写入</a></h2>
+<pre><code class="language-text">x_insert            full validating insert
+x_inserts           pairs of inserts
+x_qinserts          shared-prefix batch insert
+x_insert_dict       trusted object-path fast insert
+x_insert_token_dict trusted parent-known fast insert
+x_array_push        append to an array node
+x_push_leaf / x_unshift_leaf          leaf append/prepend
+x_push_tree / x_unshift_tree          subtree append/prepend
+x_pop_leaf / x_pop_tree               pop leaf/subtree
+x_shift_leaf / x_shift_tree           shift leaf/subtree
+x_graft             attach a subtree
+</code></pre>
+<p>这些快速 API 执行的校验更少。在把动态路径数据传给它们之前，请阅读<a href="#读取与写入">读取与写入</a>和实现注释。</p>
+<h2 id="删除与转换"><a class="header" href="#删除与转换">删除与转换</a></h2>
+<pre><code class="language-text">x_delete            idempotent subtree delete
+x_push_leaf_fast    append leaves to a known array
+x_layer_get_flat    read one fully flat layer into an array or associative array
+x_pop_to_flat_*     pop a layer
+x_shift_to_flat_*   shift a layer
+x_pop_tree          pop a subtree
+x_shift_tree        shift a subtree
+x_flat_to_tree      replace a tree layer from flat data
+x_push_flat         append flat data
+x_unshift_flat      prepend flat data
+</code></pre>
+<h2 id="转储重建json"><a class="header" href="#转储重建json">转储、重建、JSON</a></h2>
+<pre><code class="language-text">x_dump              human-readable tree dump
+x_rebuild_from_dump rebuild from the dump format
+x_to_json / x_from_json   JSON via optional gobolt
+x_get_arg_limits    report command-line budgets
+x_id_rebuild        write a compacted copy of a tree's IDs to OUT
+</code></pre>
+<p><code>x_search</code> 目前是一个空占位符；请勿依赖它。</p>
+<h2 id="重要说明"><a class="header" href="#重要说明">重要说明</a></h2>
+<pre><code class="language-text">Paths use $X between tokens and normally end with $X.
+Empty key deletes/resets the root; ordinary missing delete is a no-op.
+Raw CR and NUL are not supported in Windows/Git-Bash tree data.
+</code></pre>
+<p>详细行为见<a href="#删除-1">删除</a>、<a href="#遍历转储与重建">遍历与转储</a>和 <a href="#json-与扁平化转换">JSON 与扁平化转换</a>。</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="xo-对象系统"><a class="header" href="#xo-对象系统"><code>xo</code> 对象系统</a></h1>
+<p><code>xo</code> 为 Bash 提供一个小型对象模型，而无需单独的运行时。可以把类看作具名模板，把对象看作 Bash 关联数组，把方法看作一个普通函数，其第一个参数接收对象名。类可以是关联数组或 <code>x</code> 模板。</p>
+<p>“分派”指通过存储在变量中的名称调用方法。大多数情况下你可以直接调用方法；分派辅助函数是可选的。</p>
+<p>加载方式：</p>
+<pre><code class="language-bash">. ./src/bashlib/xo.sh
+</code></pre>
+<p>设计规则是：</p>
+<pre><code class="language-text">对象是数据。
+方法是函数。
+创建与清理是显式的。
+分派是可选的。
+</code></pre>
+<p>没有编译器，也没有生成的对象堆。<code>declare -p</code> 和 <code>set -x</code> 显示内存中实际存在的内容。“创建”（born）初始化对象；“销毁”（bury）清理对象；“复用”（hire）和“回收”（fire）复用对象槽位。</p>
+<h2 id="xo-提供的内容"><a class="header" href="#xo-提供的内容"><code>xo</code> 提供的内容</a></h2>
+<pre><code class="language-text">扁平类与树类
+单继承
+只添加方法、不添加字段的 Mixin
+类级与对象级 Mixin
+对象池
+具名对象
+born / bury：创建与清理
+hire / fire：复用存储
+方法分派辅助函数
+类与方法注册检查
+</code></pre>
+<h2 id="一个最小扁平类"><a class="header" href="#一个最小扁平类">一个最小扁平类</a></h2>
+<pre><code class="language-bash">declare -gA CounterObj=(
+    [{CLS}$X]=Counter
+    [{SUP}$X]=Base
+    [{MIX}$X]=''
+    [value]=0
+)
+
+Counter_born () {
+    local -n self=$1
+    self[value]=0
+}
+
+Counter_inc () {
+    local -n self=$1
+    self[value]=$(( ${self[value]} + 1 ))
+}
+
+XO_CLASS_FLAT_OBJ_VARS[CounterObj]=1
+XO_CLASS_METHODS[Counter]='born inc'
+
+xo_init
+xo_obj_born Counter
+xo_call "$REPLY" inc
+</code></pre>
+<h2 id="文档页面-1"><a class="header" href="#文档页面-1">文档页面</a></h2>
+<ul>
+<li><a href="#类定义">类定义</a></li>
+<li><a href="#对象与生命周期">对象与生命周期</a></li>
+<li><a href="#方法与分派">方法与分派</a></li>
+<li><a href="#继承与-mixin">继承与 Mixin</a></li>
+<li><a href="#调试与验证">调试与验证</a></li>
+</ul>
+<p>完整设计说明（包括树类模板格式和 Mixin 的 <code>{REQUIRES}</code> 规则）在 <a href="https://github.com/qindapao/qq_bash/blob/main/DEVELOP.md#the-xo-object-system"><code>DEVELOP.md</code></a> 中。</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="类定义"><a class="header" href="#类定义">类定义</a></h1>
+<p>类有两种形态。定义类时选择一种；不能在运行时在扁平类和树类之间切换。</p>
+<h2 id="扁平类"><a class="header" href="#扁平类">扁平类</a></h2>
+<p>扁平类是一个名为 <code>&lt;Cls&gt;Obj</code> 的普通关联数组：</p>
+<pre><code class="language-bash">declare -gA EnemyObj=(
+    [{CLS}$X]=Enemy
+    [{SUP}$X]=Entity
+    [{MIX}$X]=''
+    [x]=0
+    [y]=0
+    [hp]=1
+)
+</code></pre>
+<p>字段是普通键。元数据键仍使用 <code>$X</code> 包装：</p>
+<pre><code class="language-text">{CLS}$X     类名
+{SUP}$X     父类
+{MIX}$X     类级 Mixin 列表
+{OBJMIX}$X  对象级 Mixin 列表（声明它才能允许对象 Mixin）
+{FLT}$X     扁平/树标记
+</code></pre>
+<p>扁平类没有 <code>x</code> 树节点。它们的对象是普通关联数组。</p>
+<h2 id="树类"><a class="header" href="#树类">树类</a></h2>
+<p>树类通过名为 <code>&lt;Cls&gt;StaticTemplate</code> 的模板声明，并在 <code>xo_init</code> 时构建为 <code>x</code> 树：</p>
+<pre><code class="language-bash">readonly DivisionStaticTemplate='
+    DivisionObj -&gt;
+        {CLS} =&gt; Division
+        {SUP} =&gt; BaseX
+        {MIX} =&gt;
+        {FLT} =&gt; 0
+        {name} =&gt; unnamed
+        {teams} =&gt;
+'
+</code></pre>
+<p>树类实例使用包装后的字段键，例如 <code>{name}$X</code>。<code>{FLT} =&gt; 0</code> 标记用于区分树形态。树类用于嵌套数据；扁平类是小而固定记录的常规选择。</p>
+<h2 id="注册每个类"><a class="header" href="#注册每个类">注册每个类</a></h2>
+<p>每个类都必须注册自身：</p>
+<pre><code class="language-bash">XO_CLASS_FLAT_OBJ_VARS[EnemyObj]=1
+XO_CLASS_TREE_TMPL_VARS[DivisionStaticTemplate]=1
+XO_CLASS_METHODS[Enemy]='born move'
+XO_CLASS_METHODS[Division]='born'
+</code></pre>
+<p>注册表是类验证所使用的列表。如果一个方法作为函数存在，但未出现在 <code>XO_CLASS_METHODS</code> 中，那么启用验证时（<code>xo_init 1</code> 或调试路径）会报错。普通的 <code>xo_init</code> 不执行该反向检查。类列表应只包含该类定义的方法；继承和 Mixin 注入的方法由 <code>xo_init</code> 添加。</p>
+<h2 id="验证"><a class="header" href="#验证">验证</a></h2>
+<p><code>xo_init</code> 接受一个可选的调试标志。测试套件也会通过 <code>xo_init 1</code> 或调试 CLI 路径运行注册验证。重复名称、未注册的方法、声明为模板的扁平类或声明为数组的树类都会被拒绝。使用对象级 Mixin 的类必须声明 <code>{OBJMIX}</code> 字段；否则添加对象 Mixin 时会被拒绝。</p>
+<h2 id="mixin-不是类"><a class="header" href="#mixin-不是类">Mixin 不是类</a></h2>
+<p>Mixin 只提供方法。它的声明保持为模板（<code>M_XxxStaticTemplate</code>），且从不构建为对象。使用它的类在 <code>{MIX}</code> 中列出它，并在需要时声明其私有字段。参见 <a href="#继承与-mixin">继承与 Mixin</a>。</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="对象与生命周期"><a class="header" href="#对象与生命周期">对象与生命周期</a></h1>
+<h2 id="创建"><a class="header" href="#创建">创建</a></h2>
+<pre><code class="language-bash"># Run xo_init once after all class registrations.
+xo_init
+
+xo_obj_born Enemy             # class fields copied in, then Enemy_born runs
+xo_obj_born_named OBJ_boss Boss  # stable handle
+</code></pre>
+<p><code>xo_obj_born</code> 将类对象的字段复制到新对象中，在 <code>XO_OBJ_POOL</code> 中注册它，并调用 <code>&lt;Cls&gt;_born</code>。默认的 <code>born</code> 钩子不执行任何操作。</p>
+<p>句柄通过 <code>REPLY</code> 返回。它是一个普通变量名，而不是指针。</p>
+<h2 id="销毁"><a class="header" href="#销毁">销毁</a></h2>
+<pre><code class="language-bash">xo_obj_bury "$obj"
+</code></pre>
+<p><code>xo_obj_bury</code> 在释放对象前调用 <code>&lt;Cls&gt;_retire</code>，并将其从对象池中移除。退役意味着对象离开世界；它拥有的子对象应在这里退役。缺少 <code>&lt;Cls&gt;_retire</code> 是一个错误。</p>
+<p>退役还会移除对象级 Mixin 路由，因此被复用的句柄不会继承前一个对象的能力。</p>
+<h2 id="复用与回收"><a class="header" href="#复用与回收">复用与回收</a></h2>
+<pre><code class="language-bash">xo_obj_hire Enemy             # reuse a fired body, or born if none is available
+xo_obj_fire "$obj"            # retire, then keep the body in the resource market
+</code></pre>
+<p><code>hire</code> 从资源市场弹出一个实体，市场为空时回退到 <code>born</code>。<code>fire</code> 退役对象，并在对象池还有空间时保留该实体以供复用；当该类的资源上限已满时，则销毁该实体。<code>XO_RES_LIMIT[class]</code> 控制该上限（默认 512）。这是针对高频、简单对象的存储优化。</p>
+<p>不要复用（fire）拥有其他对象的对象。它的 retire 函数无法判断自己是在 <code>bury</code> 还是 <code>fire</code> 中运行；复用它会让子对象名称指向已销毁的对象。游戏只对简单的弹丸类使用 <code>hire</code>/<code>fire</code>。</p>
+<h2 id="具名对象与类型检查"><a class="header" href="#具名对象与类型检查">具名对象与类型检查</a></h2>
+<pre><code class="language-bash">xo_obj_born_named OBJ_boss Boss
+xo_class_of OBJ_boss            # REPLY=class name
+xo_is_a OBJ_boss BossBase       # inherits from BossBase?
+</code></pre>
+<p>具名名称适用于单个稳定对象。对象表在 <code>XO_OBJ_POOL</code> 中保持可见；不存在隐藏的内存管理器。</p>
+<h2 id="对象池是数据"><a class="header" href="#对象池是数据">对象池是数据</a></h2>
+<pre><code class="language-bash">declare -p XO_OBJ_POOL
+xo_fire_stats                   # resource-market summary
+xo_fire_clear                   # clear market for tests/reset
+</code></pre>
+<p>对象池和资源市场是普通关联数组。这使调试保持简单，代价是调用方必须显式管理生命周期。</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="方法与分派"><a class="header" href="#方法与分派">方法与分派</a></h1>
+<p>方法是普通 Bash 函数。第一个参数始终是对象名；对象本身就是具有该名称的 Bash 关联数组。</p>
+<pre><code class="language-bash">Enemy_move () {
+    local -n self=$1
+    self[y]=$(( ${self[y]} + 1 ))
+}
+</code></pre>
+<h2 id="直接调用"><a class="header" href="#直接调用">直接调用</a></h2>
+<p>对于已知类，这是最快、最清晰的形式：</p>
+<pre><code class="language-bash">Enemy_move "$obj"
+</code></pre>
+<p>在你知道类时，可在紧密循环中使用它。没有隐藏的包装层。</p>
+<h2 id="xo_call"><a class="header" href="#xo_call"><code>xo_call</code></a></h2>
+<pre><code class="language-bash">xo_call "$obj" move
+</code></pre>
+<p><code>xo_call</code> 从对象的类中选择方法。当类可能在运行时不同时使用它：</p>
+<pre><code class="language-bash">xo_call "$obj" move
+xo_call "$obj" born
+</code></pre>
+<p>方法名注册在 <code>XO_CLASS_METHODS[&lt;class&gt;]</code> 中。类列表只包含该类定义的方法；继承和 Mixin 方法在初始化时解析。</p>
+<h2 id="xo_dcall"><a class="header" href="#xo_dcall"><code>xo_dcall</code></a></h2>
+<p><code>xo_dcall</code> 直接调用最终实现，并跳过 <code>&lt;Class&gt;_&lt;method&gt;</code> 包装函数。当你知道目标并希望避免额外的函数调用时使用它。</p>
+<h2 id="xo_obj_call-与-xo_obj_call_all"><a class="header" href="#xo_obj_call-与-xo_obj_call_all"><code>xo_obj_call</code> 与 <code>xo_obj_call_all</code></a></h2>
+<p>对象级 Mixin 与类方法分开调用：</p>
+<pre><code class="language-bash">xo_obj_call "$obj" buff_tick      # first holder that provides the method
+xo_obj_call_all "$obj" buff_tick  # every holder runs
+</code></pre>
+<p><code>xo_obj_call</code> 调用第一个提供该方法的活跃 Mixin。如果没有对象 Mixin 提供它，则回退到对象的类方法。<code>xo_obj_call_all</code> 调用每个活跃的 Mixin，例如当每个 Mixin 都必须更新自身状态时；它不会回退到类方法。</p>
+<h2 id="方法命名与验证"><a class="header" href="#方法命名与验证">方法命名与验证</a></h2>
+<ul>
+<li>方法是一个名为 <code>&lt;Class&gt;_&lt;method&gt;</code> 或 <code>&lt;Mixin&gt;_&lt;method&gt;</code> 的函数。</li>
+<li><code>&lt;Class&gt;_born</code> 和 <code>&lt;Class&gt;_retire</code> 在创建和退役时运行。</li>
+<li>注册验证会将 <code>XO_CLASS_METHODS</code> 和 <code>XO_MIXIN_METHODS</code> 中的声明名称与实际函数进行核对。</li>
+<li>类方法优先于 Mixin 方法；Mixin 方法优先于继承方法。</li>
+<li>不要将父类方法复制到子类的注册表中。</li>
+</ul>
+<h2 id="读取方法"><a class="header" href="#读取方法">读取方法</a></h2>
+<pre><code class="language-bash">xo_class_methods_print Enemy
+xo_debug_classes 2
+</code></pre>
+<p><code>xo_class_methods_print</code> 是紧凑的按类视图。<code>xo_debug_classes</code> 同时显示生效的字段和方法；参见 <a href="#调试与验证">调试与验证</a>。</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="继承与-mixin"><a class="header" href="#继承与-mixin">继承与 Mixin</a></h1>
+<h2 id="单继承"><a class="header" href="#单继承">单继承</a></h2>
+<p>一个类只有一个父类。<code>{SUP}</code> 指定父类；<code>{FLT}</code> 决定形态。类会继承父类的字段和方法，自身定义优先。</p>
+<p>基类是：</p>
+<pre><code class="language-text">Base        扁平根
+BaseX       树根
+</code></pre>
+<p>类通过 <code>{FLT}</code> 选择形态。扁平类继承 <code>FLT=1</code>；树类使用 <code>FLT=0</code> 和 <code>x</code> 树机制。</p>
+<h2 id="类级-mixin"><a class="header" href="#类级-mixin">类级 Mixin</a></h2>
+<p>类在 <code>{MIX}</code> 中列出只添加方法、不添加字段的 Mixin：</p>
+<pre><code class="language-bash">declare -gA EnemyObj=(
+    [{CLS}$X]=Enemy
+    [{SUP}$X]=Entity
+    [{MIX}$X]='M_Shield M_Blink'
+    ...
+)
+</code></pre>
+<p>Mixin 声明是模板 <code>M_ShieldStaticTemplate</code>；它不会构建为对象。Mixin 方法成为该类方法列表的一部分。查找顺序是：</p>
+<pre><code class="language-text">类方法
+Mixin 方法
+继承方法
+</code></pre>
+<p>支持对象级 Mixin 的类必须在其模板或扁平类数组中声明 <code>{OBJMIX}</code> 字段（例如 <code>{OBJMIX} =&gt;</code>）。否则 <code>xo_obj_mixin_add</code> 会拒绝调用。</p>
+<p>Mixin 可以在其第一个位置声明 <code>{REQUIRES}</code>，以记录预期的形态和字段：</p>
+<pre><code class="language-text">{REQUIRES} =&gt; FLT=1 bi_cd inv_cd
+{REQUIRES} =&gt; FLT=0
+</code></pre>
+<p>只有 <code>FLT</code> 形态会被强制执行。<code>{REQUIRES}</code> 中要求的字段名仅供参考；初始化不会验证它们。</p>
+<h2 id="对象级-mixin"><a class="header" href="#对象级-mixin">对象级 Mixin</a></h2>
+<p>单个对象可以在运行时获得和失去能力：</p>
+<pre><code class="language-bash">xo_obj_mixin_add    OBJ_boss M_BuffInvuln M_BuffMissile
+xo_obj_mixin_delete OBJ_boss M_BuffInvuln
+xo_obj_mixin_list   OBJ_boss
+xo_obj_call         OBJ_boss buff_tick
+xo_obj_call_all     OBJ_boss buff_tick
+</code></pre>
+<p><code>add</code> 和 <code>delete</code> 按顺序应用其参数，并在一次调用中拒绝重复名称。添加一个已经存在的能力不会做任何事，也不会再次运行其初始化。</p>
+<h2 id="初始化与清理函数"><a class="header" href="#初始化与清理函数">初始化与清理函数</a></h2>
+<p>存储状态的能力应同时实现这两个函数：</p>
+<pre><code class="language-bash"># A flat class uses plain field names. Tree classes use wrapped names.
+M_Shield__init () {
+    local -n s=$1
+    s[shield_ttl]=300
+    s[shield_on]=1
+}
+
+M_Shield__cleanup () {
+    local -n s=$1
+    s[shield_ttl]=0
+    s[shield_on]=0
+}
+</code></pre>
+<ul>
+<li><code>_init</code> 在能力注册后运行。</li>
+<li><code>_cleanup</code> 在能力被移除、回收或销毁前运行。</li>
+<li>这些函数使用私有的前导下划线，因此不能作为方法调用，多个能力也可以使用同一个函数名。</li>
+</ul>
+<p>当能力拥有计时器、世界效果或在该能力缺席时仍会被其他代码读取的状态时，必须执行清理。等待之后的 <code>_init</code> 太迟了。没有存储状态的能力可以两个函数都不实现，或只实现一个公共方法。</p>
+<h2 id="调用顺序"><a class="header" href="#调用顺序">调用顺序</a></h2>
+<pre><code class="language-text">add      -&gt; _init
+delete   -&gt; _cleanup
+fire     -&gt; _cleanup，然后将实体送入复用池
+bury     -&gt; _cleanup，然后销毁对象变量
+</code></pre>
+<p>销毁即使对象自身的字段消失也会运行清理，因为能力可能修改过另一个对象或全局状态。例如，Boss 的减速增益会存储一个目标句柄，并调用飞机的减速添加/移除辅助函数；Boss 的清理只移除该来源。</p>
+<h2 id="mixin-从不注入字段"><a class="header" href="#mixin-从不注入字段">Mixin 从不注入字段</a></h2>
+<p>Mixin 只提供方法。使用它的类必须声明其方法访问的字段。只存在于 Mixin 中的字段是未声明字段的 bug。</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="调试与验证"><a class="header" href="#调试与验证">调试与验证</a></h1>
+<h2 id="类调试视图"><a class="header" href="#类调试视图">类调试视图</a></h2>
+<pre><code class="language-bash">xo_debug_classes       # indent 4
+xo_debug_classes 2     # indent 2
+</code></pre>
+<p><code>xo_debug_classes</code> 构建一个临时局部树，并用 <code>x_dump</code> 打印它。它不会修改类对象、继承树、方法表或缓存；调试树在打印后被丢弃。</p>
+<p>输出包含以下部分：</p>
+<pre><code class="language-text">{Base}
+  {@META}       SUP / FLT / CLS / OBJMIX / MIX
+  {@ATTRIBUTES} 生效的用户字段
+  {@FUNCTIONS}  生效的方法
+  {@MIXINS}     类级 Mixin
+{__MIXINS}
+  {M_Foo}
+    {@FUNCTIONS}
+      foo =&gt; own
+</code></pre>
+<p><code>{@ATTRIBUTES}</code> 也会列出继承字段，但不记录它们由哪个祖先定义。嵌套对象和数组会被保留。名为 <code>META</code>、<code>ATTRIBUTES</code>、<code>FUNCTIONS</code> 或 <code>MIXINS</code> 的类字段不会与这些调试部分冲突，因为框架使用包装后的 <code>{@...}</code> 名称。</p>
+<p>这是调试工具，不是用于紧密循环的结构。完整的游戏转储很大且耗时明显；不要在游戏循环中调用它。</p>
+<h2 id="其他视图"><a class="header" href="#其他视图">其他视图</a></h2>
+<pre><code class="language-bash">xo_dump_inher_chain Enemy     # raw inheritance dump
+xo_class_methods_print Enemy # compact method list
+</code></pre>
+<h2 id="类注册检查"><a class="header" href="#类注册检查">类注册检查</a></h2>
+<p>测试套件会执行注册检查。调试初始化会拒绝：</p>
+<pre><code class="language-text">方法函数未出现在其注册表中
+重复的方法名
+声明为模板的扁平类
+声明为数组的树类
+子类列出了它未定义的方法
+</code></pre>
+<p>在更改类声明或 Mixin 注册后，请运行对象系统测试。当前环境还会通过服务测试和游戏启动路径得到检验。</p>
+<h2 id="当字段缺失时"><a class="header" href="#当字段缺失时">当字段缺失时</a></h2>
+<p>按顺序检查以下各项：</p>
+<ol>
+<li>字段是否在类模板或扁平类数组中声明？</li>
+<li>类是否注册在正确的 <code>XO_CLASS_*</code> 表中？</li>
+<li>对于树类，方法是否使用包装后的 <code>{field}$X</code> 键；对于扁平类，是否使用普通 <code>field</code>？</li>
+<li>类注册后是否运行过 <code>xo_init</code>？</li>
+<li>注册验证是否报告了重复或缺失的方法？</li>
+</ol>
+<p>完整规则见 <a href="https://github.com/qindapao/qq_bash/blob/main/DEVELOP.md#the-xo-object-system"><code>DEVELOP.md</code></a>。</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="api-索引-1"><a class="header" href="#api-索引-1">API 索引</a></h1>
+<p>本页对公开的 <code>xo</code> 函数进行分组。确切的参数和返回码规则在 <a href="https://github.com/qindapao/qq_bash/blob/main/src/bashlib/xo.sh"><code>src/bashlib/xo.sh</code></a> 和 <code>DEVELOP.md</code> 中。</p>
+<h2 id="初始化与检查"><a class="header" href="#初始化与检查">初始化与检查</a></h2>
+<pre><code class="language-text">xo_init                  解析/验证类注册
+xo_class_of              对象的类名
+xo_is_a                  继承/类型检查
+xo_class_methods_print   紧凑的方法列表
+xo_debug_classes         临时生效的类/字段/Mixin 树
+xo_dump_inher_chain      原始继承转储
+</code></pre>
+<h2 id="对象与存储"><a class="header" href="#对象与存储">对象与存储</a></h2>
+<pre><code class="language-text">xo_obj_born              从类创建对象
+xo_obj_born_named        创建具名对象
+xo_obj_bury              退役并移除对象
+xo_obj_hire              复用已回收实体，或 born
+xo_obj_hire_n            一次复用 N 个实体
+xo_obj_fire              退役并保留实体
+xo_fire_stats            资源市场摘要
+xo_fire_clear            清空资源市场
+</code></pre>
+<h2 id="调用方法与字段"><a class="header" href="#调用方法与字段">调用方法与字段</a></h2>
+<pre><code class="language-text">xo_call                  调用类方法
+xo_dcall                 直接调用最终实现
+xo_obj_call              调用第一个对象 Mixin 方法，或调用类方法
+xo_obj_call_all          调用每个匹配的对象 Mixin 实现
+xo_set / xo_qset         设置树类字段（包装键）
+xo_get                   获取树类字段（包装键）
+</code></pre>
+<p><code>xo_set</code>、<code>xo_qset</code> 和 <code>xo_get</code> 用于树类；扁平类直接使用普通 <code>field</code> 键。</p>
+<h2 id="mixin"><a class="header" href="#mixin">Mixin</a></h2>
+<pre><code class="language-text">xo_obj_mixin_add         添加对象级 Mixin
+xo_obj_mixin_delete      移除对象级 Mixin
+xo_obj_mixin_list        列出对象级 Mixin
+</code></pre>
+<h2 id="创建复用与清理"><a class="header" href="#创建复用与清理">创建、复用与清理</a></h2>
+<pre><code class="language-text">born      复制类字段、分配、运行 &lt;Cls&gt;_born
+bury      运行 &lt;Cls&gt;_retire，从对象池移除
+hire      从资源市场弹出或 born
+fire      退役，然后保留实体以供复用
+</code></pre>
+<p>拥有子对象的组合对象必须使用 <code>bury</code>，而不是 <code>fire</code>。对象级 Mixin 可以实现 <code>_init</code> 和 <code>_cleanup</code> 钩子；参见 <a href="#继承与-mixin">继承与 Mixin</a>。</p>
+<p>类和注册规则见 <a href="#类定义">类定义</a>。</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="字符串数组变量和浮点辅助函数"><a class="header" href="#字符串数组变量和浮点辅助函数">字符串、数组、变量和浮点辅助函数</a></h1>
+<p>这些模块是小型的辅助函数，而不是完整框架。在紧密循环中使用某个函数前，请先阅读其注释；有些辅助函数简单且安全，有些则假定调用方已经检查过输入。</p>
+<h2 id="字符串strsh"><a class="header" href="#字符串strsh">字符串（<code>str.sh</code>）</a></h2>
+<p>常见任务包括 UTF-8 感知的长度计算与切片、转义、反转义、字段切分和显示宽度计算。</p>
+<pre><code class="language-bash">. ./src/bashlib/str.sh
+
+str_escape_key "$key"; out=$REPLY
+str_escape_keep_nl "$value"; out=$REPLY
+str_unescape "$escaped"; raw=$REPLY
+</code></pre>
+<p>转义辅助函数接受一个参数并将结果写入 <code>REPLY</code>；它们不接受输出参数。</p>
+<p><code>str_bytes</code> 和 ASCII 排序有意使用函数局部的 <code>LC_ALL=C</code>。一般字符串操作依赖 UTF-8 的 <code>LC_CTYPE</code>；参见 <a href="#locale-要求">Locale 要求</a>。</p>
+<h2 id="数组arraysh"><a class="header" href="#数组arraysh">数组（<code>array.sh</code>）</a></h2>
+<p>数组模块提供插入、删除、搜索、拼接和转换辅助函数。<code>array_index</code> 执行线性查找，并将索引写入 <code>REPLY</code>，未找到时写入 <code>-1</code>；它适用于小型数组。<code>array_delete_first_e</code> 删除第一个匹配的元素，且仅适用于索引数组。</p>
+<h2 id="变量varsh"><a class="header" href="#变量varsh">变量（<code>var.sh</code>）</a></h2>
+<p><code>var_bitmap_unpack</code> 将整数中的位解包到具名变量。<code>var_is_associative_array</code> 报告变量是否为关联数组。这些是底层辅助函数；普通别名请使用 <code>local -n</code>。</p>
+<h2 id="浮点floatsh"><a class="header" href="#浮点floatsh">浮点（<code>float.sh</code>）</a></h2>
+<p><code>float_compare A B</code> 使用 <code>awk</code> 比较两个数值字符串。它返回：</p>
+<pre><code class="language-text">0   A 大于 B
+1   A 等于 B
+2   A 小于 B
+</code></pre>
+<p>返回码不是通常的“0 表示相等”约定。这是一个小型辅助函数，而不是高精度数学库；用于金融或科学计算前，请检查精度要求。</p>
+<h2 id="导入"><a class="header" href="#导入">导入</a></h2>
+<p>这些文件会防止被加载两次。每个 shell 只 source 一次；不要只 source 模块的一半并忽略错误。<code>grammar.sh</code> 会检查基本 Bash 特性，并可能以受控方式调整 locale 设置。</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="数据二进制和快照"><a class="header" href="#数据二进制和快照">数据、二进制和快照</a></h1>
+<h2 id="数据类datash"><a class="header" href="#数据类datash">数据类（<code>data.sh</code>）</a></h2>
+<p><code>data.sh</code> 提供不是 <code>xo</code> 对象的轻量级容器。句柄是一个全局 Bash 变量，具有以下四种类型之一：</p>
+<pre><code class="language-text">ARR     索引数组
+ASSOC   关联数组
+DTREE   根为对象的 x 树
+ATREE   根为数组的 x 树
+</code></pre>
+<p>创建句柄并从 <code>REPLY</code> 读取它：</p>
+<pre><code class="language-bash">xo_data_born_arr; handle=$REPLY
+xo_data_born_assoc
+xo_data_born_dtree
+xo_data_born_atree
+
+xo_data_is_live "$handle"
+xo_data_type "$handle"; printf '%s\n' "$REPLY"
+xo_data_bury "$handle"
+</code></pre>
+<p>一个句柄只有一个拥有者。不要将数据类句柄放入另一个数据类容器中，也不要直接 unset 句柄；拥有者必须调用 <code>xo_data_bury</code>。<code>xo_data_clear</code> 清除所有存活的数据类，适用于测试或关闭流程。</p>
+<h2 id="二进制binarysh"><a class="header" href="#二进制binarysh">二进制（<code>binary.sh</code>）</a></h2>
+<p><code>binary_save FILE</code> 读取一个小型常规文件，并将 <code>\xHH</code> 编码的 ASCII 字符串放入 <code>REPLY</code>。<code>binary_recover SEQUENCE DESTINATION</code> 将其写回。</p>
+<pre><code class="language-bash">binary_save ./icon.bin; binary_recover "$REPLY" ./copy.bin
+</code></pre>
+<p>这适用于你不想使用外部编码器时的小型数据；它不是处理大文件时 base64 的替代品。<code>binary_recover</code> 只保证解码 <code>binary_save</code> 的输出，而不保证能解码任意转义序列。</p>
+<h2 id="快照xoesh"><a class="header" href="#快照xoesh">快照（<code>xoe.sh</code>）</a></h2>
+<p><code>xoe.sh</code> 是可选的，它添加 <code>xo_save</code> / <code>xo_load</code>。在保存或加载之前，先 source 类文件并运行 <code>xo_init</code>：</p>
+<pre><code class="language-bash">. ./src/bashlib/xoe.sh
+xo_save ./snapshot
+xo_load ./snapshot
+</code></pre>
+<p>默认目录是 <code>./xo_save</code>。类可以实现 <code>save_state</code> 和 <code>load_state</code>；也可以向这两个函数传入具名用户钩子。快照存储运行时数据，而不是类代码或函数。如果快照包含数据类，请在 <code>xo_load</code> 之前 source <code>data.sh</code>。</p>
+<p><code>xo_load</code> 在恢复前清除当前运行时，且不是原子操作，也不具备回滚安全性。请在全新的 shell 中或 <code>xo_init</code> 之后使用它，不要将其用作热重载。<code>xo_save_declare</code> 和 <code>xo_load_declare</code> 是用于额外文件的钩子辅助函数。</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="locale-要求"><a class="header" href="#locale-要求">Locale 要求</a></h1>
+<p>Bash 字符串操作对 locale 敏感。该库使用两项不同的要求：</p>
+<pre><code class="language-text">LC_CTYPE=UTF-8    ${#s} 和 ${s:i:1} 按字符而不是字节操作
+LC_COLLATE=C      [[ a &lt; b ]] 使用确定性的 ASCII 字节序
+LC_ALL            覆盖所有其他 LC_* 类别
+</code></pre>
+<p><code>grammar_set_locale</code> 检查 Bash 是否真正识别 UTF-8 字符。当 <code>LC_ALL</code> 为空时，它可以设置 <code>LC_COLLATE=C</code> 并选择一个可用的 UTF-8 <code>LC_CTYPE</code>。当 <code>LC_ALL</code> 已设置时，它会发出警告并保持调用方的环境不变，而不是静默更改它。</p>
+<p><code>grammar.sh</code> 在加载时调用该函数。任何加载 <code>grammar.sh</code> 的模块（包括 <code>str.sh</code>、<code>x.sh</code> 和 <code>xo.sh</code>）因此会在加载时自动运行此检查；你不需要自行调用。如果 <code>LC_ALL</code> 被设置为非空值，首次加载模块时会打印警告。</p>
+<p>显式需要字节语义的函数使用函数局部的 <code>LC_ALL=C</code>，例如 <code>str_bytes</code> 和 ASCII 数组排序。</p>
+<h2 id="参考环境"><a class="header" href="#参考环境">参考环境</a></h2>
+<p>这些是示例，不是库强制要求的值：</p>
+<pre><code class="language-bash">unset LC_ALL
+export LC_CTYPE=C.UTF-8
+export LC_COLLATE=C
+export TERM=xterm-256color
+export PATH=/usr/bin:/bin:$PATH
+export TMPDIR=/tmp
+</code></pre>
+<p>使用 <code>locale -a</code> 验证 <code>C.UTF-8</code> 是否存在；否则使用已安装的 UTF-8 locale，例如 <code>en_US.UTF-8</code>。</p>
+<p>纯 ASCII 应用可以忽略字符串的 UTF-8 要求，但依赖 locale 的排序仍需慎重选择。在 Windows/MSYS2 上，不要在键或值中放入原始 CR 或 NUL；参见 CR 测试和仓库中的 <code>DEVELOP.md</code>。</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="测试"><a class="header" href="#测试">测试</a></h1>
+<p>从仓库根目录运行测试套件：</p>
+<pre><code class="language-bash">./test.sh
+</code></pre>
+<p>默认情况下，测试套件会打印实时输出，且不创建报告文件。使用 <code>-r</code> 保存一个自动命名的 <code>test_report_&lt;timestamp&gt;.txt</code>：</p>
+<pre><code class="language-bash">./test.sh -r
+</code></pre>
+<p>常用选项：</p>
+<pre><code class="language-text">-b, --bash PATH    使用指定的 Bash 解释器运行测试
+-v, --exclude DIR  排除 test/ 下的某个目录
+-r, --report       保存报告
+-h, --help         显示帮助
+</code></pre>
+<p>Bash 5.3+ 的性能测试在较旧的 Bash 上会自动跳过。JSON 测试需要匹配的 <code>gobolt</code>；它们覆盖 gjson、sjson 和 pretty 输出，包括带引号的键。</p>
+<h2 id="测试套件覆盖的内容"><a class="header" href="#测试套件覆盖的内容">测试套件覆盖的内容</a></h2>
+<pre><code class="language-text">库单元测试
+x 树及删除边界情况
+xo 类、对象、Mixin、方法分派
+strafe_bash 游戏规则和渲染辅助函数
+Bash 能力测试
+</code></pre>
+<p>失败的测试会打印其失败函数名。你不需要为测试套件设置任何环境变量。要调查单个脚本，请从其所在目录运行：</p>
+<pre><code class="language-bash">cd test/bashlib
+bash test_x.sh
+</code></pre>
+<h3 id="bash-44-兼容性"><a class="header" href="#bash-44-兼容性">Bash 4.4 兼容性</a></h3>
+<p>测试套件和游戏支持 Bash 4.4.23 作为兼容性下限，但当前性能目标是 Bash 5+。仅涉及性能的探测可能会跳过较旧的 shell。游戏会检测到缺少 <code>EPOCHREALTIME</code>，并在 4.4 上使用较慢的回退方案。</p>
+<p>当前测试基线和特定环境的注意事项见 <a href="https://github.com/qindapao/qq_bash/blob/main/HANDOFF.md"><code>HANDOFF.md</code></a>。</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="开发"><a class="header" href="#开发">开发</a></h1>
+<p>用户指南有意解释行为，而不是每一处实现取舍。更深入的材料位于仓库中：</p>
+<ul>
+<li><a href="https://github.com/qindapao/qq_bash/blob/main/DEVELOP.md"><code>DEVELOP.md</code></a>——架构、对象/树契约、渲染、性能以及终端相关说明</li>
+<li><a href="https://github.com/qindapao/qq_bash/blob/main/CONSTITUTION.md"><code>CONSTITUTION.md</code></a>——项目规则与约定</li>
+<li><a href="https://github.com/qindapao/qq_bash/blob/main/TODO.txt"><code>TODO.txt</code></a>——进行中的工作和推迟的清理</li>
+<li><a href="https://github.com/qindapao/qq_bash/blob/main/HANDOFF.md"><code>HANDOFF.md</code></a>——环境与会话交接说明</li>
+</ul>
+<h2 id="构建与测试"><a class="header" href="#构建与测试">构建与测试</a></h2>
+<p>仓库提供的是 Bash 脚本。运行测试：</p>
+<pre><code class="language-bash">./test.sh
+</code></pre>
+<p>生成报告：</p>
+<pre><code class="language-bash">./test.sh -r
+</code></pre>
+<p>该库要求 Bash 4.4.23 或更高版本；Bash 5+ 是性能目标。可选的 <code>gobolt</code> 命令仅在 JSON 互操作及其测试中需要。</p>
+<h2 id="文档构建"><a class="header" href="#文档构建">文档构建</a></h2>
+<p>本站点使用 mdBook 构建为两本地位平级的书：英文位于 <code>en/</code>，中文位于 <code>zh/</code>：</p>
+<p>构建输出为 <code>docs/en/</code> 和 <code>docs/zh/</code>，两者都被 Git 忽略。图片只保存在
+<code>docs/images/</code> 一处，由两种语言共享。</p>
+<p>直接构建并打开一种语言：</p>
+<pre><code class="language-bash">mdbook build docs/config/en --open
+mdbook build docs/config/zh --open
+</code></pre>
+<p>两种语言都构建后，用浏览器打开 <code>docs/index.html</code>，默认进入英文文档。每个页面顶部都有
+<code>English | 简体中文</code> 切换。</p>
+<p><code>mdbook serve</code> 只服务一本书，并且不会包含这种目录结构下的共享
+<code>docs/images/</code>；请使用上面的构建并打开命令。</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+        <script>
+        window.addEventListener('load', function() {
+            window.setTimeout(window.print, 100);
+        });
+        </script>
+
+
+    </div>
+    </body>
+</html>

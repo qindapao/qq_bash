@@ -1,0 +1,433 @@
+<!DOCTYPE HTML>
+<html lang="zh-CN" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>命令类型与示例 - qq_bash</title>
+
+
+        <!-- Custom HTML head -->
+        <style>
+            .qq-lang-switch {
+                display: flex;
+                align-items: center;
+                gap: .35rem;
+                height: var(--menu-bar-height);
+                padding: 0 .5rem;
+                font-size: 1.1rem;
+                white-space: nowrap;
+            }
+            .qq-lang-switch a {
+                color: var(--fg, #333);
+                opacity: .65;
+                text-decoration: none;
+            }
+            .qq-lang-switch a.active,
+            .qq-lang-switch a:hover {
+                opacity: 1;
+            }
+            .qq-lang-switch a.active {
+                font-weight: 600;
+            }
+            @media print {
+                .qq-lang-switch {
+                    display: none;
+                }
+            }
+        </style>
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                var links = document.querySelectorAll('.qq-lang-switch a');
+                if (!links.length) {
+                    return;
+                }
+        
+                var path = window.location.pathname;
+                var match = path.match(/(^|\/)(en|zh)\//);
+                if (!match) {
+                    return;
+                }
+        
+                var current = match[2];
+                var other = current === 'en' ? 'zh' : 'en';
+                var suffix = window.location.search + window.location.hash;
+                var target = path.replace(match[0], match[1] + other + '/');
+        
+                for (var i = 0; i < links.length; i++) {
+                    var link = links[i];
+                    var lang = link.getAttribute('data-lang');
+                    if (lang === current) {
+                        link.classList.add('active');
+                        link.setAttribute('aria-current', 'page');
+                        link.href = path + suffix;
+                    } else if (lang === other) {
+                        link.href = target + suffix;
+                    }
+                }
+            });
+        </script>
+
+        <meta name="description" content="纯 Bash 工具包与 Lattice tmux 工作台">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="../favicon-8114d1fc.png">
+        <link rel="stylesheet" href="../css/variables-8adf115d.css">
+        <link rel="stylesheet" href="../css/general-e96d0476.css">
+        <link rel="stylesheet" href="../css/chrome-d279d366.css">
+        <link rel="stylesheet" href="../css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="../highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="../tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "../searchindex-103d8e5d.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../toc-e6b8e3b5.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">qq_bash</h1>
+
+                    <div class="right-buttons">
+                        <div class="qq-lang-switch" aria-label="Language">
+                            <a data-lang="en" class="" href="#">English</a>
+                            <span aria-hidden="true">|</span>
+                            <a data-lang="zh" class="active" href="#">简体中文</a>
+                        </div>
+                        <a href="../print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="命令类型与内置示例"><a class="header" href="#命令类型与内置示例">命令类型与内置示例</a></h1>
+<p>一条 Lattice 命令是一条 shell 命令加上几个可选部分。阅读示例前，请区分两个问题：</p>
+<ol>
+<li><strong>命令运行前需要什么？</strong><br>什么都不需要、当前文件树上下文、寄存器、表单值，或原始值。</li>
+<li><strong>它如何发送？</strong><br>立即发送、通过表单发送，或只以仅插入骨架的形式发送。</li>
+</ol>
+<p><code>config/commands.conf</code> 是内置的基础示例。<br><code>config/commands.user.example.conf</code> 是带注释的用户示例，不会自动加载。</p>
+<h2 id="快速对照"><a class="header" href="#快速对照">快速对照</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>类型</th><th>使用</th><th>发送方式</th></tr>
+</thead>
+<tbody>
+<tr><td>字面量</td><td>无占位符</td><td>立即发送</td></tr>
+<tr><td>动态上下文</td><td><code>{{WB_ROOT}}</code>、<code>{{WB_DIR}}</code>、<code>{{WB_FILE}}</code></td><td>立即发送</td></tr>
+<tr><td>寄存器 / 剪贴板</td><td><code>{{WB_A}}</code>、<code>{{WB_B}}</code>、<code>{{WB_C}}</code>、<code>{{WB_CLIP}}</code></td><td>立即发送</td></tr>
+<tr><td>参数化</td><td>具名表单值，例如 <code>{{PATTERN}}</code></td><td>先打开表单，再发送</td></tr>
+<tr><td>原始参数</td><td><code>[{NAME}]</code></td><td>仅插入</td></tr>
+<tr><td>骨架</td><td>命令名以 <code>@</code> 开头</td><td>仅插入</td></tr>
+<tr><td>组合</td><td>上述多于一种</td><td>遵循各条规则</td></tr>
+</tbody>
+</table>
+</div>
+<p>这些类型可以组合。例如，参数化命令也可以使用 <code>{{WB_DIR}}</code>，而包含 <code>[{NAME}]</code> 的命令即使名称不以 <code>@</code> 开头也是仅插入的。</p>
+<h2 id="字面量"><a class="header" href="#字面量">字面量</a></h2>
+<p>命令体已经完整。选中它并按 Enter 即可发送。</p>
+<pre><code class="language-bash">lattice_command 'pwd' 'dir' 'pane' 'pwd'
+</code></pre>
+<p>内置的字面量示例包括 <code>pwd</code>、<code>git log</code>、<code>run tests</code> 和 <code>build</code>。</p>
+<h2 id="动态上下文"><a class="header" href="#动态上下文">动态上下文</a></h2>
+<p>当命令应随文件树变化时，使用以下占位符：</p>
+<pre><code class="language-text">{{WB_ROOT}}   项目根目录
+{{WB_DIR}}    当前文件树目录
+{{WB_FILE}}   选中的文件；选中目录时为空
+</code></pre>
+<pre><code class="language-bash">lattice_command 'enter current directory' 'dir' 'pane' 'cd {{WB_DIR}}'
+</code></pre>
+<p>选中该命令后会立即发送。Lattice 会把占位符替换为用 shell 引号包裹的值。<code>WB_ROOT</code> 受支持，但内置示例未使用它。</p>
+<h2 id="寄存器与剪贴板"><a class="header" href="#寄存器与剪贴板">寄存器与剪贴板</a></h2>
+<p>寄存器保存用户明确放入的完整路径或其他值：</p>
+<pre><code class="language-text">{{WB_A}} {{WB_B}} {{WB_C}}
+</code></pre>
+<p>寄存器是运行时值。文件树中的按键 <code>@a</code>、<code>@b</code> 和 <code>@c</code> 填充 A/B/C；tmux 前缀键 <code>Ctrl-b a/b/c</code> 从任意窗格用系统剪贴板填充它们，<code>Ctrl-b v</code> 刷新剪贴板预览。确切的填充步骤和完整示例见<a href="registers.html">寄存器与剪贴板</a>。</p>
+<pre><code class="language-bash">lattice_command 'diff A B' 'dir' 'pane' 'diff -u {{WB_A}} {{WB_B}}'
+</code></pre>
+<p>这些是运行时值，不是设置，也不是表单参数。</p>
+<h2 id="参数化命令"><a class="header" href="#参数化命令">参数化命令</a></h2>
+<p>参数是用户在选择命令时键入表单的值。在说明快照之后，每个实参对应一个参数：</p>
+<pre><code class="language-bash">lattice_command 'grep current tree' 'dir' 'pane' \
+  'grep -rn --color=auto -- {{PATTERN}} {{WB_DIR}}' \
+  'Search the current tree.' \
+  'PATTERN'
+</code></pre>
+<p>选中它会打开表单，而不是立即发送。输入的值是纯文本；Lattice 会为其加引号，使 shell 元字符保持字面意义。</p>
+<h3 id="默认值"><a class="header" href="#默认值">默认值</a></h3>
+<pre><code class="language-text">NAME          无默认值（初始为空）
+NAME=value    默认值
+</code></pre>
+<p>没有默认值的参数不会被强制要求：Lattice 目前接受空值。发送前请检查表单值。</p>
+<p>例如：</p>
+<pre><code class="language-bash">lattice_command 'grep in target' 'dir' 'pane' \
+  'grep -n --color=auto -- {{PATTERN}} {{TARGET_DIR}}' \
+  'Search a target directory.' \
+  'PATTERN' 'TARGET_DIR=.'
+</code></pre>
+<p>声明 <code>TARGET_DIR=.</code> 会用 <code>.</code> 预填表单。默认值是第一个 <code>=</code> 之后的所有内容。每个参数对应一个实参；不要在单个字符串中组合多个声明。</p>
+<p>参数名区分大小写，并遵循 <code>[A-Za-z_][A-Za-z0-9_]*</code>。保留的上下文名称不能用作参数：</p>
+<pre><code class="language-text">WB_ROOT WB_DIR WB_FILE WB_CLIP WB_A WB_B WB_C
+</code></pre>
+<p>完整的 <code>$'...'</code> 值会被视为已经加引号，并强制以仅预览方式插入。</p>
+<h2 id="原始参数"><a class="header" href="#原始参数">原始参数</a></h2>
+<p>原始占位符使用方括号：</p>
+<pre><code class="language-text">[{NAME}]
+</code></pre>
+<p>该值会被原样插入，不进行 shell 引号处理。这适用于通配符和花括号展开：</p>
+<pre><code class="language-bash">lattice_command 'list txt' 'dir' 'pane' \
+  'printf "%s\n" [{PATTERN}]' \
+  '' \
+  'PATTERN=*.txt'
+</code></pre>
+<p>原始值不会被校验。任何包含原始占位符的命令都是<strong>仅插入</strong>的：它会粘贴以供检查，绝不会自动运行。</p>
+<h2 id="仅插入骨架"><a class="header" href="#仅插入骨架">仅插入骨架</a></h2>
+<p>名称以 <code>@</code> 开头的命令是骨架：</p>
+<pre><code class="language-bash">lattice_command '@ssh' 'dir' 'pane' 'ssh '
+</code></pre>
+<p>它会在不按 Enter 的情况下粘贴，且不写入历史。请在执行器中补全它并自行按 Enter。<code>commands.conf</code> 内置了管道片段 <code>@pipe</code>、<code>@grep</code>、<code>@awk</code>、<code>@sort</code>、<code>@uniq</code>、<code>@xargs</code> 和 <code>@jq</code>。可选的用户示例添加了 <code>@ssh</code>；在复制它之前不会加载。管道工作流程见<a href="pipelines.html">管道骨架</a>。</p>
+<h2 id="组合示例"><a class="header" href="#组合示例">组合示例</a></h2>
+<p>这些是使用多种机制的普通命令：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>示例</th><th>使用</th></tr>
+</thead>
+<tbody>
+<tr><td><code>grep current tree</code></td><td>参数 + 动态上下文</td></tr>
+<tr><td><code>grep recursive regex</code></td><td>三个参数 + 动态上下文</td></tr>
+<tr><td><code>grep literal needle</code></td><td>参数 + 动态上下文</td></tr>
+<tr><td><code>printf validation matrix</code></td><td>参数、原始值、动态上下文、寄存器与剪贴板</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>printf validation matrix</code> 是覆盖面较广的冒烟测试。由于包含原始占位符，它既是参数化的，也是仅插入的。</p>
+<h2 id="说明快照范围与目标"><a class="header" href="#说明快照范围与目标">说明快照、范围与目标</a></h2>
+<p>可选的第五个 <code>lattice_command</code> 实参是<strong>说明快照</strong>。它是仅用于显示的帮助文本：通过 <code>p</code> 或右键单击显示，包含在搜索中，绝不会被执行。它不是一个命令类型；任何命令都可以拥有说明快照。</p>
+<p><code>scope</code>（<code>dir</code>、<code>file</code>、<code>any</code>）是供人阅读的标签；它不改变实际运行的内容。<code>target</code> 说明哪个窗格接收命令。在此版本中请使用 <code>pane</code>，它表示执行器。这两个字段都不改变命令类型。</p>
+<h2 id="命令如何发送"><a class="header" href="#命令如何发送">命令如何发送</a></h2>
+<pre><code class="language-text">字面量 / 动态 / 寄存器 / 参数化
+    -&gt; Enter 发送；参数化会先打开表单
+
+原始参数 / @ 骨架
+    -&gt; 仅插入；用户在执行器中按 Enter
+
+说明快照
+    -&gt; 仅用于显示/搜索；不影响发送
+</code></pre>
+<h2 id="参考所有内置示例"><a class="header" href="#参考所有内置示例">参考：所有内置示例</a></h2>
+<p>以下是 <code>commands.conf</code> 和 <code>commands.user.example.conf</code> 中示例的完整列表，按主要类型分组。<code>commands.user.example.conf</code> 中的条目只有在你把该文件复制到 <code>commands.user.conf</code> 或自行添加定义后才会出现。</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>类型</th><th>示例</th></tr>
+</thead>
+<tbody>
+<tr><td>字面量</td><td><code>git diff cached</code>, <code>git log</code>, <code>git show HEAD</code>, <code>pwd</code>, <code>run tests</code>, <code>build</code>, <code>grep complex errors</code>, <code>printf escaped</code>, <code>grep dotted numbers</code>, <code>literal metachars</code>, <code>find log files</code>, <code>awk first column</code>, <code>shell expansions</code>, <code>snapshot metachars</code>, <code>count log lines</code></td></tr>
+<tr><td>动态</td><td><code>enter current directory</code>, <code>git status (current)</code>, <code>git check all repos</code>, <code>git diff</code>, <code>list directory</code>, <code>view file</code>, <code>edit file</code>, <code>disk usage</code>, <code>find files</code></td></tr>
+<tr><td>寄存器 / 剪贴板</td><td><code>diff A B</code>, <code>git diff A B</code>, <code>git diff A...B</code>, <code>diff3 A B C</code>, <code>print CLIP A B C</code></td></tr>
+<tr><td>参数化</td><td><code>grep in target</code>, <code>printf two params</code></td></tr>
+<tr><td>原始</td><td><code>list txt</code>, <code>brace range</code></td></tr>
+<tr><td>骨架</td><td><code>@ssh</code>, <code>@pipe</code>, <code>@grep</code>, <code>@awk</code>, <code>@sort</code>, <code>@uniq</code>, <code>@xargs</code>, <code>@jq</code></td></tr>
+<tr><td>组合</td><td><code>grep current tree</code>, <code>grep recursive regex</code>, <code>grep literal needle</code>, <code>printf validation matrix</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>完整的参数与占位符规则见<a href="parameters.html">参数与占位符</a>。<code>lattice_command</code> 的语法见<a href="commands.html">定义命令</a>。</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../lattice/commands.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="../lattice/pipelines.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../lattice/commands.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="../lattice/pipelines.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../elasticlunr-ef4e11c1.min.js"></script>
+        <script src="../mark-09e88c2c.min.js"></script>
+        <script src="../searcher-09f2665d.js"></script>
+
+        <script src="../clipboard-1626706a.min.js"></script>
+        <script src="../highlight-abc7f01d.js"></script>
+        <script src="../book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>
