@@ -94,10 +94,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-97a225d5.js";
+            window.path_to_searchindex_js = "../searchindex-898e5c7d.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-4206ef9d.js"></script>
+        <script src="../toc-1df83e6a.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -239,45 +239,645 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="string-array-var-and-float-helpers"><a class="header" href="#string-array-var-and-float-helpers">String, array, var, and float helpers</a></h1>
-<p>These modules are small helpers, not a full framework. Read a function’s comment
-before using it in a tight loop; some helpers are simple and safe, while some
-assume the caller has already checked the input.</p>
+<p>These modules are small helpers, not a full framework. The general calling
+contracts are in <a href="README.html">Bash library</a>: value helpers write <code>REPLY</code>, array
+helpers read and mutate variables named by the caller, and exit status is
+separate from the value. Call these helpers directly instead of capturing them
+with <code>$(...)</code>; command substitution runs them in a subshell and loses <code>REPLY</code>
+and variable changes.</p>
+<p>Each example has two blocks: a runnable <code>bash</code> block and a <code>console</code> transcript
+of the same commands with the actual output. Transcript lines starting with <code>$</code>
+are commands; a <code>&gt;</code> line continues the previous command. Helpers that return
+through <code>REPLY</code> or an array print nothing themselves, so each example follows
+the call with <code>printf</code> or <code>declare -p</code> to show the result. The module load line
+redirects the grammar table to <code>/dev/null</code>; without that redirect, loading prints
+the table.</p>
+<p>Examples assume the repository root as the current directory. Results appear in
+the transcripts rather than in code comments. <code>printf '%q'</code> is used in
+transcripts where whitespace or control characters matter. The transcripts were
+captured under Bash 5.3.9 with a UTF-8 locale; <code>%q</code> quoting and the installed
+UTF-8 locale name can differ on other systems.</p>
+<p>String helpers need a UTF-8 <code>LC_CTYPE</code> for character-based length and slicing;
+see <a href="locale.html">Locale requirements</a>. <code>str_bytes</code> and ASCII array sorting
+deliberately use a function-local <code>LC_ALL=C</code> and do not change the caller’s
+locale.</p>
 <h2 id="strings-strsh"><a class="header" href="#strings-strsh">Strings (<code>str.sh</code>)</a></h2>
-<p>Common jobs include UTF-8-aware length and slicing, escaping, unescaping,
-field cutting, and display-width calculation.</p>
-<pre><code class="language-bash">. ./src/bashlib/str.sh
-
-str_escape_key "$key"; out=$REPLY
-str_escape_keep_nl "$value"; out=$REPLY
-str_unescape "$escaped"; raw=$REPLY
+<h3 id="str_repeat-string-count"><a class="header" href="#str_repeat-string-count"><code>str_repeat STRING COUNT</code></a></h3>
+<p>Repeats <code>STRING</code> <code>COUNT</code> times. <code>STRING</code> is any string; <code>COUNT</code> is a non-negative
+integer. Writes the result to <code>REPLY</code>; returns 0.</p>
+<pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
+str_repeat 'ab' 3
+printf '%s\n' "$REPLY"
 </code></pre>
-<p>The escape helpers take one argument and write the result to <code>REPLY</code>; they do
-not take an output argument.</p>
-<p><code>str_bytes</code> and ASCII sorting deliberately use a function-local <code>LC_ALL=C</code>.
-General string operations depend on a UTF-8 <code>LC_CTYPE</code>; see
-<a href="locale.html">Locale requirements</a>.</p>
+<pre><code class="language-console">$ . ./src/bashlib/str.sh &gt;/dev/null
+$ str_repeat 'ab' 3
+$ printf '%s\n' "$REPLY"
+ababab
+</code></pre>
+<h3 id="str_common_prefix-a-b"><a class="header" href="#str_common_prefix-a-b"><code>str_common_prefix A B</code></a></h3>
+<p>Writes the longest common prefix of <code>A</code> and <code>B</code> to <code>REPLY</code>; returns 0. The
+comparison is character-based under a UTF-8 locale. No common prefix gives an
+empty <code>REPLY</code>.</p>
+<pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
+str_common_prefix 'abcdef' 'abcxyz'
+printf '%s\n' "$REPLY"
+str_common_prefix 'abc' 'xyz'
+printf '[%s]\n' "$REPLY"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/str.sh &gt;/dev/null
+$ str_common_prefix 'abcdef' 'abcxyz'
+$ printf '%s\n' "$REPLY"
+abc
+$ str_common_prefix 'abc' 'xyz'
+$ printf '[%s]\n' "$REPLY"
+[]
+</code></pre>
+<h3 id="str_common_suffix-a-b"><a class="header" href="#str_common_suffix-a-b"><code>str_common_suffix A B</code></a></h3>
+<p>Writes the longest common suffix of <code>A</code> and <code>B</code> to <code>REPLY</code>; returns 0. No common
+suffix gives an empty <code>REPLY</code>.</p>
+<pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
+str_common_suffix 'abcdef' 'xyzdef'
+printf '%s\n' "$REPLY"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/str.sh &gt;/dev/null
+$ str_common_suffix 'abcdef' 'xyzdef'
+$ printf '%s\n' "$REPLY"
+def
+</code></pre>
+<h3 id="str_count-haystack-needle"><a class="header" href="#str_count-haystack-needle"><code>str_count HAYSTACK NEEDLE</code></a></h3>
+<p>Counts non-overlapping, literal occurrences of <code>NEEDLE</code> in <code>HAYSTACK</code>. Writes
+the count to <code>REPLY</code>; returns 0. If either argument is empty, writes <code>-1</code> to
+<code>REPLY</code>, prints a message to stderr, and returns 1. <code>NEEDLE</code> is text, not an
+extended regular expression.</p>
+<pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
+str_count '我是中文hahah中文文' '中文'
+printf 'count=%s\n' "$REPLY"
+str_count 'aaaa' 'aa'
+printf 'count=%s\n' "$REPLY"
+str_count 'abc' '' 2&gt;/dev/null
+printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/str.sh &gt;/dev/null
+$ str_count '我是中文hahah中文文' '中文'
+$ printf 'count=%s\n' "$REPLY"
+count=2
+$ str_count 'aaaa' 'aa'
+$ printf 'count=%s\n' "$REPLY"
+count=2
+$ str_count 'abc' '' 2&gt;/dev/null
+$ printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+rc=1 REPLY=-1
+</code></pre>
+<h3 id="str_is_decimal_positive_int-value-and-str_is_decimal_int-value"><a class="header" href="#str_is_decimal_positive_int-value-and-str_is_decimal_int-value"><code>str_is_decimal_positive_int VALUE</code> and <code>str_is_decimal_int VALUE</code></a></h3>
+<p>These predicates do not set <code>REPLY</code>. They return 0 when <code>VALUE</code> is valid and 1
+otherwise. Only the printed status is shown as the result.</p>
+<ul>
+<li><code>str_is_decimal_positive_int</code> accepts <code>0</code> or an ASCII decimal number without
+a leading zero. It rejects signs, whitespace, empty input, and non-ASCII
+digits.</li>
+<li><code>str_is_decimal_int</code> accepts <code>0</code> or an optionally negative ASCII decimal
+number without a leading zero. It rejects <code>-0</code>, a leading <code>+</code>, whitespace,
+empty input, and non-ASCII digits.</li>
+</ul>
+<pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
+str_is_decimal_positive_int 0; printf '0:%s\n' "$?"
+str_is_decimal_positive_int 10; printf '10:%s\n' "$?"
+str_is_decimal_positive_int 01; printf '01:%s\n' "$?"
+str_is_decimal_positive_int -1; printf -- '-1:%s\n' "$?"
+str_is_decimal_int '-10'; printf 'int -10: %s\n' "$?"
+str_is_decimal_int '-0'; printf 'int -0: %s\n' "$?"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/str.sh &gt;/dev/null
+$ str_is_decimal_positive_int 0; printf '0:%s\n' "$?"
+0:0
+$ str_is_decimal_positive_int 10; printf '10:%s\n' "$?"
+10:0
+$ str_is_decimal_positive_int 01; printf '01:%s\n' "$?"
+01:1
+$ str_is_decimal_positive_int -1; printf -- '-1:%s\n' "$?"
+-1:1
+$ str_is_decimal_int '-10'; printf 'int -10: %s\n' "$?"
+int -10: 0
+$ str_is_decimal_int '-0'; printf 'int -0: %s\n' "$?"
+int -0: 1
+</code></pre>
+<h3 id="str_split-out_array-string-separator"><a class="header" href="#str_split-out_array-string-separator"><code>str_split OUT_ARRAY STRING SEPARATOR</code></a></h3>
+<p>Fills the indexed array named by <code>OUT_ARRAY</code> with the split fields; the array is
+cleared first. Writes no <code>REPLY</code> and returns 0. <code>OUT_ARRAY</code> is a variable name,
+not an array value, and must not be <code>ret_arr</code> (a local name used by this
+helper). The example below replaces a stale array, so the before/after contents
+are visible.</p>
+<p>A non-empty <code>SEPARATOR</code> is matched literally. Leading and interior empty fields
+are kept; the trailing empty field produced by a final separator is omitted
+(Bash <code>read -a</code> semantics). An empty <code>SEPARATOR</code> splits into Unicode code points
+under a UTF-8 locale, not bytes and not grapheme clusters; in a C/POSIX locale
+it splits bytes. Combining marks and ZWJ sequences can therefore become
+multiple elements, and some 4-byte emoji split differently on some Bash builds.</p>
+<pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
+fields=(stale)
+declare -p fields
+str_split fields 'a,b,,c,' ','
+declare -p fields
+chars=(old)
+declare -p chars
+str_split chars '中文' ''
+declare -p chars
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/str.sh &gt;/dev/null
+$ fields=(stale)
+$ declare -p fields
+declare -a fields=([0]="stale")
+$ str_split fields 'a,b,,c,' ','
+$ declare -p fields
+declare -a fields=([0]="a" [1]="b" [2]="" [3]="c")
+$ chars=(old)
+$ declare -p chars
+declare -a chars=([0]="old")
+$ str_split chars '中文' ''
+$ declare -p chars
+declare -a chars=([0]="中" [1]="文")
+</code></pre>
+<h3 id="str_cut-string-separator-count"><a class="header" href="#str_cut-string-separator-count"><code>str_cut STRING SEPARATOR COUNT</code></a></h3>
+<p>Extracts one field from <code>STRING</code> using a non-empty, literal <code>SEPARATOR</code>. <code>COUNT</code>
+is 0-based when non-negative; <code>-1</code> is the last field, <code>-2</code> the second-last, and
+so on. A string without a separator is one field: counts 0 and -1 return the
+whole string, other counts return empty. Fields outside the available range are
+empty.</p>
+<p>Writes the field to <code>REPLY</code>. Returns 1, clears <code>REPLY</code>, and prints an error when
+<code>SEPARATOR</code> is empty. For strings up to 3000 characters it returns 0 even when
+<code>COUNT</code> is outside the range. A longer string that contains the separator
+delegates to <code>awk_cut</code>, whose out-of-range counts return 1 instead. Check for an
+empty <code>REPLY</code> when a missing field matters.</p>
+<pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
+str_cut 'a:b:c' ':' 0; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+str_cut 'a:b:c' ':' -1; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+str_cut 'a:;b:;c' ':;' 1; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+str_cut 'abc' ':' 1; printf 'rc=%s REPLY=[%s]\n' "$?" "$REPLY"
+str_cut 'a:b' '' 0 2&gt;/dev/null; printf 'bad sep rc=%s\n' "$?"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/str.sh &gt;/dev/null
+$ str_cut 'a:b:c' ':' 0; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+rc=0 REPLY=a
+$ str_cut 'a:b:c' ':' -1; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+rc=0 REPLY=c
+$ str_cut 'a:;b:;c' ':;' 1; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+rc=0 REPLY=b
+$ str_cut 'abc' ':' 1; printf 'rc=%s REPLY=[%s]\n' "$?" "$REPLY"
+rc=0 REPLY=[]
+$ str_cut 'a:b' '' 0 2&gt;/dev/null; printf 'bad sep rc=%s\n' "$?"
+bad sep rc=1
+</code></pre>
+<h3 id="str_cuts-string-sep-count-sep-count-"><a class="header" href="#str_cuts-string-sep-count-sep-count-"><code>str_cuts STRING SEP COUNT [SEP COUNT ...]</code></a></h3>
+<p>Applies <code>str_cut</code> repeatedly: the <code>REPLY</code> from one pair becomes the input to the
+next. The final result is left in <code>REPLY</code>. Returns the status of the last
+<code>str_cut</code>; a bad (empty) separator stops the sequence and returns 1.</p>
+<pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
+str_cuts 'a:b;c:d' ':' 1 ';' -1; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/str.sh &gt;/dev/null
+$ str_cuts 'a:b;c:d' ':' 1 ';' -1; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+rc=0 REPLY=c
+</code></pre>
+<h3 id="awk_cut-string-separator-count"><a class="header" href="#awk_cut-string-separator-count"><code>awk_cut STRING SEPARATOR COUNT</code></a></h3>
+<p>Same field indexing as <code>str_cut</code>, but run by <code>awk</code> with a literal separator.
+Useful for long inputs. <code>SEPARATOR</code> should be non-empty. Writes the field to
+<code>REPLY</code>; returns 0 when the field exists (even if it is empty) and 1 when
+<code>COUNT</code> is outside the available field range.</p>
+<pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
+awk_cut 'aXbXc' 'X' 1; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+awk_cut 'aXbXc' 'X' 9; printf 'rc=%s REPLY=[%s]\n' "$?" "$REPLY"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/str.sh &gt;/dev/null
+$ awk_cut 'aXbXc' 'X' 1; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+rc=0 REPLY=b
+$ awk_cut 'aXbXc' 'X' 9; printf 'rc=%s REPLY=[%s]\n' "$?" "$REPLY"
+rc=1 REPLY=[]
+</code></pre>
+<h3 id="awk_cut_regex-string-regex-count"><a class="header" href="#awk_cut_regex-string-regex-count"><code>awk_cut_regex STRING REGEX COUNT</code></a></h3>
+<p>Like <code>awk_cut</code>, but <code>REGEX</code> is an <code>awk</code> extended regular expression (split on
+each match), not a literal. Metacharacters are active. Writes the selected field
+to <code>REPLY</code>; returns 0 when it exists and 1 when <code>COUNT</code> is out of range.</p>
+<pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
+awk_cut_regex 'a1b22c' '[0-9]+' 1; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+awk_cut_regex 'a1b22c' '[0-9]+' 9; printf 'rc=%s REPLY=[%s]\n' "$?" "$REPLY"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/str.sh &gt;/dev/null
+$ awk_cut_regex 'a1b22c' '[0-9]+' 1; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+rc=0 REPLY=b
+$ awk_cut_regex 'a1b22c' '[0-9]+' 9; printf 'rc=%s REPLY=[%s]\n' "$?" "$REPLY"
+rc=1 REPLY=[]
+</code></pre>
+<h3 id="str_index_of-haystack-needle-count"><a class="header" href="#str_index_of-haystack-needle-count"><code>str_index_of HAYSTACK NEEDLE [COUNT]</code></a></h3>
+<p>Finds the <code>COUNT</code>-th (integer, default 1) occurrence of the non-empty literal
+<code>NEEDLE</code>. Writes the 0-based character index of its start to <code>REPLY</code>, or <code>-1</code>
+when it is not found, and returns 0 when found. For short inputs it returns 1
+when not found; if <code>HAYSTACK</code> or <code>NEEDLE</code> is longer than 3000 characters it
+delegates to <code>awk_str_index_of</code>, which returns 0 even when not found. Detect a
+miss from <code>REPLY == -1</code>. Empty <code>NEEDLE</code> is not supported and gives different
+results on the two paths. The third transcript command shows the long-input
+case.</p>
+<pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
+str_index_of 'xgeg中文2233svsg23中文2233' '中文' 2; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+str_index_of 'abc' 'zz'; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+str_index_of "$(printf 'a%.0s' {1..4000})bc" 'zz'; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/str.sh &gt;/dev/null
+$ str_index_of 'xgeg中文2233svsg23中文2233' '中文' 2; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+rc=0 REPLY=16
+$ str_index_of 'abc' 'zz'; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+rc=1 REPLY=-1
+$ str_index_of "$(printf 'a%.0s' {1..4000})bc" 'zz'; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+rc=0 REPLY=-1
+</code></pre>
+<h3 id="awk_str_index_of-haystack-needle-count"><a class="header" href="#awk_str_index_of-haystack-needle-count"><code>awk_str_index_of HAYSTACK NEEDLE [COUNT]</code></a></h3>
+<p><code>awk</code> implementation of the same search. Writes the 0-based character index of
+the <code>COUNT</code>-th occurrence to <code>REPLY</code>, or <code>-1</code> if <code>NEEDLE</code> is empty or not found.
+It always returns 0 on completion; check <code>REPLY</code>, not <code>$?</code>.</p>
+<pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
+awk_str_index_of 'xgeg中文2233svsg23中文2233' '中文' 2; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+awk_str_index_of 'abc' 'zz'; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/str.sh &gt;/dev/null
+$ awk_str_index_of 'xgeg中文2233svsg23中文2233' '中文' 2; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+rc=0 REPLY=16
+$ awk_str_index_of 'abc' 'zz'; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+rc=0 REPLY=-1
+</code></pre>
+<h3 id="str_bytes-string"><a class="header" href="#str_bytes-string"><code>str_bytes STRING</code></a></h3>
+<p>Writes the number of bytes in <code>STRING</code> to <code>REPLY</code>; returns 0. It uses a
+function-local <code>LC_ALL=C</code>, so UTF-8 characters count as their byte lengths
+regardless of the caller’s locale. This does not change the caller’s locale.</p>
+<pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
+str_bytes 'ee中中😊😊'; printf 'bytes=%s\n' "$REPLY"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/str.sh &gt;/dev/null
+$ str_bytes 'ee中中😊😊'; printf 'bytes=%s\n' "$REPLY"
+bytes=16
+</code></pre>
+<h3 id="str_escape_keep_nl-string"><a class="header" href="#str_escape_keep_nl-string"><code>str_escape_keep_nl STRING</code></a></h3>
+<p>Escapes <code>STRING</code> for display or storage. Backslashes become <code>\\</code>; <code>\b</code>, <code>\f</code>,
+<code>\r</code>, and <code>\t</code> use those two-character escapes; C0, DEL, and C1 controls become
+<code>\uXXXX</code>. Real newlines, printable UTF-8, <code>"</code>, and <code>}</code> are left as they are.
+This is a JSON-style value escape, not a complete JSON string encoder: it does
+not add outer quotes or escape <code>"</code>. Writes the result to <code>REPLY</code>; returns 0.
+It takes one argument and has no output-variable parameter.</p>
+<pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
+str_escape_keep_nl $'a\tb\nc\x01'
+printf '%q\n' "$REPLY"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/str.sh &gt;/dev/null
+$ str_escape_keep_nl $'a\tb\nc\x01'
+$ printf '%q\n' "$REPLY"
+$'a\\tb\nc\\u0001'
+</code></pre>
+<h3 id="str_escape_key-string"><a class="header" href="#str_escape_key-string"><code>str_escape_key STRING</code></a></h3>
+<p>Same escaping as <code>str_escape_keep_nl</code>, plus <code>}</code> becomes <code>\}</code> so braces remain
+unambiguous when the text is used as a dictionary key. Writes the result to
+<code>REPLY</code>; returns 0. It takes one argument and has no output-variable parameter.</p>
+<pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
+str_escape_key 'a}b'
+printf '%s\n' "$REPLY"
+str_escape_key 'a\}b'
+printf '%s\n' "$REPLY"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/str.sh &gt;/dev/null
+$ str_escape_key 'a}b'
+$ printf '%s\n' "$REPLY"
+a\}b
+$ str_escape_key 'a\}b'
+$ printf '%s\n' "$REPLY"
+a\\\}b
+</code></pre>
+<h3 id="str_unescape-string"><a class="header" href="#str_unescape-string"><code>str_unescape STRING</code></a></h3>
+<p>Decodes the escapes produced by the two escape helpers: <code>\\</code>, <code>\}</code>, <code>\n</code>, <code>\b</code>,
+<code>\f</code>, <code>\r</code>, <code>\t</code>, and <code>\uXXXX</code> (four hexadecimal digits). Unknown backslash
+sequences and incomplete <code>\u</code> sequences are kept literally. Writes the result to
+<code>REPLY</code>; returns 0. It takes one argument and has no output-variable parameter.
+On Windows Bash, characters outside the BMP (for example many emoji) may not
+round-trip; BMP text is fine.</p>
+<pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
+str_unescape 'A\\B\}C\nD\u4e2d\q'
+printf '%q\n' "$REPLY"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/str.sh &gt;/dev/null
+$ str_unescape 'A\\B\}C\nD\u4e2d\q'
+$ printf '%q\n' "$REPLY"
+$'A\\B}C\nD中\\q'
+</code></pre>
+<h3 id="str_display_width-string"><a class="header" href="#str_display_width-string"><code>str_display_width STRING</code></a></h3>
+<p>Writes the terminal cell width of <code>STRING</code> to <code>REPLY</code>; returns 0. Printable ASCII
+characters count 1; CJK/fullwidth characters and the supported emoji ranges
+count 2; raw C0/DEL/C1 controls and newlines count 0. The input is normally a
+value that already went through <code>str_escape_keep_nl</code>, so an escaped control such
+as <code>\u0001</code> is six printable ASCII characters and counts 6. For a multiline
+value, take the last line first (for example <code>${s##*$'\n'}</code>) before measuring.
+It writes only <code>REPLY</code> and has no output-variable parameter.</p>
+<pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
+str_display_width 'abc'; printf 'abc -&gt; %s\n' "$REPLY"
+str_display_width '中文'; printf '中文 -&gt; %s\n' "$REPLY"
+str_display_width '😊'; printf '😊 -&gt; %s\n' "$REPLY"
+str_display_width 'a中b'; printf 'a中b -&gt; %s\n' "$REPLY"
+str_display_width '\u0001'; printf '\\u0001 -&gt; %s\n' "$REPLY"
+str_display_width $'a\x01b'; printf 'raw control -&gt; %s\n' "$REPLY"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/str.sh &gt;/dev/null
+$ str_display_width 'abc'; printf 'abc -&gt; %s\n' "$REPLY"
+abc -&gt; 3
+$ str_display_width '中文'; printf '中文 -&gt; %s\n' "$REPLY"
+中文 -&gt; 4
+$ str_display_width '😊'; printf '😊 -&gt; %s\n' "$REPLY"
+😊 -&gt; 2
+$ str_display_width 'a中b'; printf 'a中b -&gt; %s\n' "$REPLY"
+a中b -&gt; 4
+$ str_display_width '\u0001'; printf '\\u0001 -&gt; %s\n' "$REPLY"
+\u0001 -&gt; 6
+$ str_display_width $'a\x01b'; printf 'raw control -&gt; %s\n' "$REPLY"
+raw control -&gt; 2
+</code></pre>
+<h3 id="str_grep_first_line-multiline-regex-group"><a class="header" href="#str_grep_first_line-multiline-regex-group"><code>str_grep_first_line MULTILINE REGEX [GROUP]</code></a></h3>
+<p>Scans the lines of <code>MULTILINE</code> and stops at the first line matching the extended
+regular expression <code>REGEX</code>. Writes capture group <code>GROUP</code> (default 0) from that
+match to <code>REPLY</code>. Group 0 is the matched substring, not the whole line. Returns
+0 on a match and 1 when no line matches.</p>
+<pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
+text=$'foo 1\nbar 22\nfoo 3'
+str_grep_first_line "$text" '^foo ([0-9]+)$' 1; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+str_grep_first_line "$text" 'bar [0-9]+' 0; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+str_grep_first_line "$text" 'zzz'; printf 'rc=%s REPLY=[%s]\n' "$?" "$REPLY"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/str.sh &gt;/dev/null
+$ text=$'foo 1\nbar 22\nfoo 3'
+$ str_grep_first_line "$text" '^foo ([0-9]+)$' 1; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+rc=0 REPLY=1
+$ str_grep_first_line "$text" 'bar [0-9]+' 0; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+rc=0 REPLY=bar 22
+$ str_grep_first_line "$text" 'zzz'; printf 'rc=%s REPLY=[%s]\n' "$?" "$REPLY"
+rc=1 REPLY=[]
+</code></pre>
 <h2 id="arrays-arraysh"><a class="header" href="#arrays-arraysh">Arrays (<code>array.sh</code>)</a></h2>
-<p>The array module provides insertion, removal, search, join, and conversion
-helpers. <code>array_index</code> performs a linear lookup and writes the index to <code>REPLY</code>,
-or <code>-1</code> when not found; it is intended for small arrays. <code>array_delete_first_e</code>
-removes the first matching element and is for indexed arrays only.</p>
-<h2 id="variables-varsh"><a class="header" href="#variables-varsh">Variables (<code>var.sh</code>)</a></h2>
-<p><code>var_bitmap_unpack</code> unpacks bits from an integer into named variables.
-<code>var_is_associative_array</code> reports whether a variable is an associative array.
-These are low-level helpers; use <code>local -n</code> for ordinary aliases.</p>
-<h2 id="floating-point-floatsh"><a class="header" href="#floating-point-floatsh">Floating point (<code>float.sh</code>)</a></h2>
-<p><code>float_compare A B</code> compares two numeric strings using <code>awk</code>. It returns:</p>
-<pre><code class="language-text">0   A is greater than B
-1   A equals B
-2   A is less than B
+<p>Array helpers that accept an array name operate on the caller’s variable; pass
+the name, not <code>"${array[@]}"</code>. Indexed arrays are used unless the entry says
+otherwise. Deletion helpers unset elements without reindexing, so holes remain.
+None of these helpers print their result; the examples print before and after
+contents (or the <code>REPLY</code> value) explicitly. The in-place helpers do not set
+<code>REPLY</code>.</p>
+<h3 id="array_sort-array_name"><a class="header" href="#array_sort-array_name"><code>array_sort ARRAY_NAME</code></a></h3>
+<p>Sorts the indexed array in place in ascending C-locale byte order; returns 0 and
+sets no <code>REPLY</code>. This is string order, not numeric order: <code>'10'</code> sorts before
+<code>'2'</code>. Bash comparisons are used for small arrays and an external sort with the
+same order may be used for large arrays. Use a numeric sort externally if you
+need numeric order.</p>
+<pre><code class="language-bash">. ./src/bashlib/array.sh &gt;/dev/null
+items=('10' '9' '2' '1')
+printf 'before: %s\n' "${items[*]}"
+array_sort items
+printf 'after: %s\n' "${items[*]}"
 </code></pre>
-<p>The return codes are not the usual “0 means equal” convention. This is a small
-helper, not a high-precision math library; check precision requirements before
-using it for financial or scientific calculations.</p>
+<pre><code class="language-console">$ . ./src/bashlib/array.sh &gt;/dev/null
+$ items=('10' '9' '2' '1')
+$ printf 'before: %s\n' "${items[*]}"
+before: 10 9 2 1
+$ array_sort items
+$ printf 'after: %s\n' "${items[*]}"
+after: 1 10 2 9
+</code></pre>
+<h3 id="array_sorted_insert-array_name-value-rule"><a class="header" href="#array_sorted_insert-array_name-value-rule"><code>array_sorted_insert ARRAY_NAME VALUE [RULE]</code></a></h3>
+<p>Inserts <code>VALUE</code> into an already sorted indexed array, preserving the sort order.
+Mutates the array and sets no <code>REPLY</code>. Returns 0, or 1 after printing
+<code>Unsupported rule: ...</code> for an unknown rule. Supported rules:</p>
+<pre><code class="language-text">&gt;      ascending, C-locale string order (default)
+&lt;      descending, C-locale string order
+-gt    ascending numeric order
+-lt    descending numeric order
+</code></pre>
+<p>The array must already be sorted by the same rule. String rules use the C
+locale; numeric rules use Bash integer arithmetic and do not handle floating
+point values.</p>
+<pre><code class="language-bash">. ./src/bashlib/array.sh &gt;/dev/null
+items=(1 2 4 5)
+printf 'before: %s\n' "${items[*]}"
+array_sorted_insert items 3 '-gt'
+printf 'after: %s\n' "${items[*]}"
+array_sorted_insert items 3 'bad' 2&gt;/dev/null; printf 'bad rule rc=%s\n' "$?"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/array.sh &gt;/dev/null
+$ items=(1 2 4 5)
+$ printf 'before: %s\n' "${items[*]}"
+before: 1 2 4 5
+$ array_sorted_insert items 3 '-gt'
+$ printf 'after: %s\n' "${items[*]}"
+after: 1 2 3 4 5
+$ array_sorted_insert items 3 'bad' 2&gt;/dev/null; printf 'bad rule rc=%s\n' "$?"
+bad rule rc=1
+</code></pre>
+<h3 id="array_delete_first_e-array_name-value"><a class="header" href="#array_delete_first_e-array_name-value"><code>array_delete_first_e ARRAY_NAME VALUE</code></a></h3>
+<p>Removes the first element whose value equals <code>VALUE</code> from an indexed array and
+returns 0. Remaining elements keep their original indices, so the array can have
+holes. Returns 1 when no element matches in a non-empty array; an empty array
+returns 0. Do not use this on an associative array: its key order is undefined,
+so “first” is not meaningful. Sets no <code>REPLY</code>.</p>
+<pre><code class="language-bash">. ./src/bashlib/array.sh &gt;/dev/null
+items=(1 2 'a 3' 4 5 'a 3' 6)
+printf 'before: %s\n' "${items[*]}"
+array_delete_first_e items 'a 3'; printf 'rc=%s\n' "$?"
+printf 'after: %s\n' "${items[*]}"
+printf 'indices: %s\n' "${!items[*]}"
+array_delete_first_e items 'missing'; printf 'miss rc=%s\n' "$?"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/array.sh &gt;/dev/null
+$ items=(1 2 'a 3' 4 5 'a 3' 6)
+$ printf 'before: %s\n' "${items[*]}"
+before: 1 2 a 3 4 5 a 3 6
+$ array_delete_first_e items 'a 3'; printf 'rc=%s\n' "$?"
+rc=0
+$ printf 'after: %s\n' "${items[*]}"
+after: 1 2 4 5 a 3 6
+$ printf 'indices: %s\n' "${!items[*]}"
+indices: 0 1 3 4 5 6
+$ array_delete_first_e items 'missing'; printf 'miss rc=%s\n' "$?"
+miss rc=1
+</code></pre>
+<h3 id="array_delete_e-array_name-value"><a class="header" href="#array_delete_e-array_name-value"><code>array_delete_e ARRAY_NAME VALUE</code></a></h3>
+<p>Removes every element whose value equals <code>VALUE</code> from an indexed or associative
+array. Holes remain in indexed arrays; keys are not renumbered. Sets no <code>REPLY</code>.</p>
+<p>The return status is not a reliable “found” flag. It is the loop’s final status:
+it is 0 only when the last iterated element matched (or the array was empty), so
+it can be 1 even though earlier matches were removed. Check the resulting array
+rather than <code>$?</code>.</p>
+<pre><code class="language-bash">. ./src/bashlib/array.sh &gt;/dev/null
+items=(1 2 'a 3' 4 5 'a 3' 6)
+printf 'before: %s\n' "${items[*]}"
+array_delete_e items 'a 3'; printf 'rc=%s\n' "$?"
+printf 'after: %s\n' "${items[*]}"
+printf 'indices: %s\n' "${!items[*]}"
+items=(); array_delete_e items x; printf 'empty rc=%s\n' "$?"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/array.sh &gt;/dev/null
+$ items=(1 2 'a 3' 4 5 'a 3' 6)
+$ printf 'before: %s\n' "${items[*]}"
+before: 1 2 a 3 4 5 a 3 6
+$ array_delete_e items 'a 3'; printf 'rc=%s\n' "$?"
+rc=1
+$ printf 'after: %s\n' "${items[*]}"
+after: 1 2 4 5 6
+$ printf 'indices: %s\n' "${!items[*]}"
+indices: 0 1 3 4 6
+$ items=(); array_delete_e items x; printf 'empty rc=%s\n' "$?"
+empty rc=0
+</code></pre>
+<h3 id="array_index-value-item-"><a class="header" href="#array_index-value-item-"><code>array_index VALUE ITEM ...</code></a></h3>
+<p>Searches the value list for the first item exactly equal to <code>VALUE</code>. Writes its
+0-based position to <code>REPLY</code>, or <code>-1</code> when not found; returns 0 in both cases.
+<code>VALUE</code> is the search value and the remaining arguments are the candidates, so
+pass an array with <code>"${items[@]}"</code>; this helper does not take an array name.
+Duplicate matches return the first position.</p>
+<pre><code class="language-bash">. ./src/bashlib/array.sh &gt;/dev/null
+items=(red green blue)
+array_index green "${items[@]}"; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+array_index black "${items[@]}"; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/array.sh &gt;/dev/null
+$ items=(red green blue)
+$ array_index green "${items[@]}"; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+rc=0 REPLY=1
+$ array_index black "${items[@]}"; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+rc=0 REPLY=-1
+</code></pre>
+<h3 id="array_join-array_name-separator"><a class="header" href="#array_join-array_name-separator"><code>array_join ARRAY_NAME SEPARATOR</code></a></h3>
+<p>Writes all array values joined by the literal <code>SEPARATOR</code> to <code>REPLY</code>; returns 0.
+An empty array gives an empty <code>REPLY</code>. <code>SEPARATOR</code> may contain <code>%</code>, backslashes,
+or multiple characters; those are handled as data. Echoing an associative
+array’s values follows Bash’s unspecified key iteration order, so do not rely on
+the order for associative arrays.</p>
+<pre><code class="language-bash">. ./src/bashlib/array.sh &gt;/dev/null
+items=('a 2 c  ' '1 2 3 ' degeg '中文')
+printf 'input: '; printf '[%s]' "${items[@]}"; printf '\n'
+array_join items '|'
+printf 'joined: [%s]\n' "$REPLY"
+items=(x y)
+array_join items '%s'
+printf 'joined: [%s]\n' "$REPLY"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/array.sh &gt;/dev/null
+$ items=('a 2 c  ' '1 2 3 ' degeg '中文')
+$ printf 'input: '; printf '[%s]' "${items[@]}"; printf '\n'
+input: [a 2 c  ][1 2 3 ][degeg][中文]
+$ array_join items '|'
+$ printf 'joined: [%s]\n' "$REPLY"
+joined: [a 2 c  |1 2 3 |degeg|中文]
+$ items=(x y)
+$ array_join items '%s'
+$ printf 'joined: [%s]\n' "$REPLY"
+joined: [x%sy]
+</code></pre>
+<h3 id="array_to_kv_q_str-array_name"><a class="header" href="#array_to_kv_q_str-array_name"><code>array_to_kv_q_str ARRAY_NAME</code></a></h3>
+<p>Writes a space-separated series of <code>[key]=value</code> fragments to <code>REPLY</code>; returns 0.
+Each key and value is shell-quoted with Bash’s <code>@Q</code>; the helper does not include
+the target array name. An empty array gives an empty <code>REPLY</code>. Indexed keys are
+normally in numeric order; the order for associative arrays is unspecified. The
+exact shell quoting can vary between Bash versions.</p>
+<pre><code class="language-bash">. ./src/bashlib/array.sh &gt;/dev/null
+items=([2]='hello world' [0]='x')
+printf 'input indices: %s\n' "${!items[*]}"
+array_to_kv_q_str items
+printf 'REPLY: %s\n' "$REPLY"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/array.sh &gt;/dev/null
+$ items=([2]='hello world' [0]='x')
+$ printf 'input indices: %s\n' "${!items[*]}"
+input indices: 0 2
+$ array_to_kv_q_str items
+$ printf 'REPLY: %s\n' "$REPLY"
+REPLY: ['0']='x' ['2']='hello world'
+</code></pre>
+<h2 id="variables-varsh"><a class="header" href="#variables-varsh">Variables (<code>var.sh</code>)</a></h2>
+<p>These are low-level helpers; use <code>local -n</code> for ordinary aliases.</p>
+<h3 id="var_bitmap_unpack-bitmap-varbit-varbit-"><a class="header" href="#var_bitmap_unpack-bitmap-varbit-varbit-"><code>var_bitmap_unpack BITMAP VAR:BIT [VAR:BIT ...]</code></a></h3>
+<p>For each <code>VAR:BIT</code> argument, assigns <code>VAR</code> the value of bit <code>BIT</code> of <code>BITMAP</code>
+(<code>0</code> or <code>1</code>). <code>BITMAP</code> is an integer usable by Bash arithmetic; <code>BIT</code> is a
+non-negative bit position. Writes the named variables, not <code>REPLY</code>, and returns
+0. Variables are created or assigned in the caller’s scope under Bash’s dynamic
+scoping, so declare them local in the caller when you want them local.</p>
+<pre><code class="language-bash">. ./src/bashlib/var.sh &gt;/dev/null
+bitmap=$((2#1011010))
+unset a b c d
+printf 'before: a=%s b=%s c=%s d=%s\n' "${a-}" "${b-}" "${c-}" "${d-}"
+var_bitmap_unpack "$bitmap" a:0 b:1 c:4 d:7
+printf 'after: a=%s b=%s c=%s d=%s\n' "$a" "$b" "$c" "$d"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/var.sh &gt;/dev/null
+$ bitmap=$((2#1011010))
+$ unset a b c d
+$ printf 'before: a=%s b=%s c=%s d=%s\n' "${a-}" "${b-}" "${c-}" "${d-}"
+before: a= b= c= d=
+$ var_bitmap_unpack "$bitmap" a:0 b:1 c:4 d:7
+$ printf 'after: a=%s b=%s c=%s d=%s\n' "$a" "$b" "$c" "$d"
+after: a=0 b=1 c=1 d=0
+</code></pre>
+<h3 id="var_is_associative_array-var_name"><a class="header" href="#var_is_associative_array-var_name"><code>var_is_associative_array VAR_NAME</code></a></h3>
+<p>Returns 0 when the named variable is an associative array and 1 for an indexed
+array, scalar, or unset variable. It takes the variable name, not its value, and
+sets no <code>REPLY</code>.</p>
+<pre><code class="language-bash">. ./src/bashlib/var.sh &gt;/dev/null
+declare -A map=([k]=v)
+var_is_associative_array map; printf 'assoc rc=%s\n' "$?"
+items=(a b)
+var_is_associative_array items; printf 'indexed rc=%s\n' "$?"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/var.sh &gt;/dev/null
+$ declare -A map=([k]=v)
+$ var_is_associative_array map; printf 'assoc rc=%s\n' "$?"
+assoc rc=0
+$ items=(a b)
+$ var_is_associative_array items; printf 'indexed rc=%s\n' "$?"
+indexed rc=1
+</code></pre>
+<h2 id="floating-point-floatsh"><a class="header" href="#floating-point-floatsh">Floating point (<code>float.sh</code>)</a></h2>
+<h3 id="float_compare-a-b"><a class="header" href="#float_compare-a-b"><code>float_compare A B</code></a></h3>
+<p>Compares numeric strings <code>A</code> and <code>B</code> with <code>awk</code>, using a function-local
+<code>LC_ALL=C</code> so the decimal point is locale-independent. It sets no <code>REPLY</code>; the
+result is only the return status. The status means “A is greater”, “equal”, or
+“A is less”; it does not use the usual 0-means-success/equality convention, so
+save it before branching. The inputs are not validated; values that are not both
+numeric strings follow <code>awk</code>’s string comparison rules, not numeric conversion.
+This is a small helper, not a high-precision math library; check precision
+requirements before using it for financial or scientific calculations.</p>
+<pre><code class="language-bash">. ./src/bashlib/float.sh &gt;/dev/null
+for pair in '2.5 1.5' '1.5 1.5' '1.5 2.5'; do
+    set -- $pair
+    float_compare "$1" "$2"
+    status=$?
+    if (( status == 0 )); then
+        printf '%s vs %s: A &gt; B (rc=%s)\n' "$1" "$2" "$status"
+    elif (( status == 1 )); then
+        printf '%s vs %s: A = B (rc=%s)\n' "$1" "$2" "$status"
+    else
+        printf '%s vs %s: A &lt; B (rc=%s)\n' "$1" "$2" "$status"
+    fi
+done
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/float.sh &gt;/dev/null
+$ for pair in '2.5 1.5' '1.5 1.5' '1.5 2.5'; do
+&gt;     set -- $pair
+&gt;     float_compare "$1" "$2"
+&gt;     status=$?
+&gt;     if (( status == 0 )); then
+&gt;         printf '%s vs %s: A &gt; B (rc=%s)\n' "$1" "$2" "$status"
+&gt;     elif (( status == 1 )); then
+&gt;         printf '%s vs %s: A = B (rc=%s)\n' "$1" "$2" "$status"
+&gt;     else
+&gt;         printf '%s vs %s: A &lt; B (rc=%s)\n' "$1" "$2" "$status"
+&gt;     fi
+&gt; done
+2.5 vs 1.5: A &gt; B (rc=0)
+1.5 vs 1.5: A = B (rc=1)
+1.5 vs 2.5: A &lt; B (rc=2)
+</code></pre>
 <h2 id="importing"><a class="header" href="#importing">Importing</a></h2>
 <p>The files guard against being loaded twice. Source them once per shell; do not
 source half a module and ignore an error. <code>grammar.sh</code> checks basic Bash
-features and may adjust locale settings in a controlled way.</p>
+features and may adjust locale settings in a controlled way; see
+<a href="locale.html">Locale requirements</a>.</p>
 
                     </main>
 

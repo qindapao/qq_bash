@@ -94,10 +94,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-97a225d5.js";
+            window.path_to_searchindex_js = "../searchindex-898e5c7d.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-4206ef9d.js"></script>
+        <script src="../toc-1df83e6a.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -256,7 +256,8 @@ not change its selection. Numeric keys do nothing in tree mode.</p>
 <p>Press <code>H</code> to show history. The default file is:</p>
 <pre><code class="language-text">~/.lattice/history.tsv
 </code></pre>
-<p>Change it with <code>LATTICE_STATE_DIR</code> or <code>LATTICE_HISTORY_FILE</code>. Each entry stores
+<p>Move it with <code>LATTICE_STATE_DIR</code>; change the cap with <code>LATTICE_HISTORY_LIMIT</code> in
+<code>env.conf</code>. Each entry stores
 the expanded command as one line, with tabs and newlines normalized to spaces.
 It stores something like:</p>
 <pre><code class="language-bash">grep -n -- '/path/to/file.txt'

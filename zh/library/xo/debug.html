@@ -94,10 +94,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-103d8e5d.js";
+            window.path_to_searchindex_js = "../../searchindex-eaf5473c.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-e6b8e3b5.js"></script>
+        <script src="../../toc-54cf5af2.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -239,47 +239,216 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="调试与验证"><a class="header" href="#调试与验证">调试与验证</a></h1>
-<h2 id="类调试视图"><a class="header" href="#类调试视图">类调试视图</a></h2>
-<pre><code class="language-bash">xo_debug_classes       # indent 4
-xo_debug_classes 2     # indent 2
+<p><code>xo</code> 将类和对象保存在普通 Bash 变量中。诊断函数会打印这些数据的有用视图，而无需调试器。系统行为仍由注册和生命周期约定定义；使用这些工具查看运行时实际构建了什么。</p>
+<h2 id="严格初始化"><a class="header" href="#严格初始化">严格初始化</a></h2>
+<p>在开发期间调用 <code>xo_init 1</code>。它会把注册表与实际类变量和公共函数进行比较：</p>
+<pre><code class="language-text">class variable suffixes        *Obj, *StaticTemplate
+class method functions        &lt;Class&gt;_&lt;method&gt;, excluding &lt;Class&gt;__&lt;private&gt;
+mixin method functions        &lt;Mixin&gt;_&lt;method&gt;, excluding &lt;Mixin&gt;__&lt;private&gt;
 </code></pre>
-<p><code>xo_debug_classes</code> 构建一个临时局部树，并用 <code>x_dump</code> 打印它。它不会修改类对象、继承树、方法表或缓存；调试树在打印后被丢弃。</p>
-<p>输出包含以下部分：</p>
-<pre><code class="language-text">{Base}
-  {@META}       SUP / FLT / CLS / OBJMIX / MIX
-  {@ATTRIBUTES} 生效的用户字段
-  {@FUNCTIONS}  生效的方法
-  {@MIXINS}     类级 Mixin
-{__MIXINS}
-  {M_Foo}
-    {@FUNCTIONS}
-      foo =&gt; own
+<p>该检查是精确的，且与顺序无关。它能捕获缺失的注册、多余的类或 Mixin、未列出的方法函数、已列出但没有函数的方法、重复名称，以及扁平类与树模板不匹配。快速形式（不带参数的 <code>xo_init</code>）仍会检查继承环、缺失的父类、混合形态、模板冲突和 <code>FLT</code> 不匹配；它跳过对所有函数和变量的反向扫描。</p>
+<p>该检查只运行一次：成功初始化之后，再调用 <code>xo_init 1</code> 是无操作。下面是一个完整的失败运行：</p>
+<pre><code class="language-bash">. ./src/bashlib/xo.sh &gt;/dev/null
+
+declare -gA BrokenObj=(
+    ["{CLS}$X"]=Broken
+    ["{SUP}$X"]=Base
+)
+
+Broken_born () { :; }
+Broken_retire () { :; }
+Broken_unregistered () { :; }
+
+XO_CLASS_FLAT_OBJ_VARS[BrokenObj]=1
+XO_CLASS_METHODS[Broken]='born retire'
+
+xo_init 1 2&gt;&amp;1
+printf 'status=%s\n' "$?"
 </code></pre>
-<p><code>{@ATTRIBUTES}</code> 也会列出继承字段，但不记录它们由哪个祖先定义。嵌套对象和数组会被保留。名为 <code>META</code>、<code>ATTRIBUTES</code>、<code>FUNCTIONS</code> 或 <code>MIXINS</code> 的类字段不会与这些调试部分冲突，因为框架使用包装后的 <code>{@...}</code> 名称。</p>
-<p>这是调试工具，不是用于紧密循环的结构。完整的游戏转储很大且耗时明显；不要在游戏循环中调用它。</p>
-<h2 id="其他视图"><a class="header" href="#其他视图">其他视图</a></h2>
-<pre><code class="language-bash">xo_dump_inher_chain Enemy     # raw inheritance dump
-xo_class_methods_print Enemy # compact method list
+<pre><code class="language-text">[ERR] XO_CLASS_METHODS key:Broken value:born retire, xo_class_methods key:Broken value:born retire unregistered
+Call stack:
+  1: _xo_assoc_equal() at ./src/bashlib/xo.sh:1244
+  2: _xo_check_statement_match() at ./src/bashlib/xo.sh:1264
+  3: xo_init() at ./src/bashlib/xo.sh:1278
+status=1
 </code></pre>
-<h2 id="类注册检查"><a class="header" href="#类注册检查">类注册检查</a></h2>
-<p>测试套件会执行注册检查。调试初始化会拒绝：</p>
-<pre><code class="language-text">方法函数未出现在其注册表中
-重复的方法名
-声明为模板的扁平类
-声明为数组的树类
-子类列出了它未定义的方法
+<p>错误指出了比较的两侧：<code>Broken</code> 的已注册方法是 <code>born retire</code>，而扫描发现的是 <code>born retire unregistered</code>。失败的初始化会报告失败并打印诊断；不要继续使用该 shell 的类系统。</p>
+<p>严格初始化不会验证 <code>FLT</code> 标记之后的 <code>{REQUIRES}</code> 依赖字段名。这些名称只是文档。它也不检查 Mixin 钩子的返回值是否有意义。</p>
+<h2 id="类视图"><a class="header" href="#类视图">类视图</a></h2>
+<p>下面的类用于其余示例。设置代码块不打印任何内容；它定义一个扁平类、一个树类和一个类级 Mixin，然后初始化它们。</p>
+<pre><code class="language-bash">. ./src/bashlib/xo.sh &gt;/dev/null
+
+readonly M_TalkStaticTemplate='
+    M_TalkObj -&gt;
+        {CLS} =&gt; M_Talk
+        {SUP} =&gt; Base
+        {FLT} =&gt; 1
+        {REQUIRES} =&gt; FLT=1
+'
+
+M_Talk_tick () { REPLY=tick; }
+
+readonly NodeStaticTemplate='
+    NodeObj -&gt;
+        {CLS} =&gt; Node
+        {SUP} =&gt; BaseX
+        {FLT} =&gt; 0
+        {name} =&gt; unnamed
+        {hp} =&gt; 0
+        {stats}
+            {wins} =&gt; 0
+'
+
+Node_born () {
+    local -n s=$1
+    s["{name}$X"]=${2:-unnamed}
+}
+
+declare -gA AnimalObj=(
+    ["{CLS}$X"]=Animal
+    ["{SUP}$X"]=Base
+    ["{MIX}$X"]='M_Talk'
+    ["{OBJMIX}$X"]=''
+    [name]=cat
+    [hp]=10
+)
+
+Animal_born () {
+    local -n s=$1
+    s[name]=${2:-cat}
+    s[hp]=10
+}
+Animal_speak () { REPLY=meow; }
+
+XO_CLASS_FLAT_OBJ_VARS[AnimalObj]=1
+XO_CLASS_TREE_TMPL_VARS[NodeStaticTemplate]=1
+XO_CLASS_METHODS[Animal]='born speak'
+XO_CLASS_METHODS[Node]='born'
+XO_MIXIN_METHODS[M_Talk]='tick'
+
+xo_init 1
 </code></pre>
-<p>在更改类声明或 Mixin 注册后，请运行对象系统测试。当前环境还会通过服务测试和游戏启动路径得到检验。</p>
-<h2 id="当字段缺失时"><a class="header" href="#当字段缺失时">当字段缺失时</a></h2>
-<p>按顺序检查以下各项：</p>
+<h3 id="xo_class_methods_print"><a class="header" href="#xo_class_methods_print"><code>xo_class_methods_print</code></a></h3>
+<p><code>xo_class_methods_print CLASS</code> 为每个生效方法打印一行，并标明来源。在设置之后运行它：</p>
+<pre><code class="language-bash">xo_class_methods_print Animal
+</code></pre>
+<pre><code class="language-text">born                     (own)
+speak                    (own)
+tick                     (from mixin M_Talk)
+print                    (inherited from Base)
+retire                   (inherited from Base)
+save_state               (inherited from Base)
+load_state               (inherited from Base)
+</code></pre>
+<p>对于类自身的函数，标签为 <code>own</code>；对于类级 Mixin 注入，标签为 <code>from mixin M_...</code>；对于通过父类链到达的最终实现，标签为 <code>inherited from &lt;Class&gt;</code>。</p>
+<h3 id="xo_dump_inher_chain"><a class="header" href="#xo_dump_inher_chain"><code>xo_dump_inher_chain</code></a></h3>
+<p><code>xo_dump_inher_chain</code> 打印规范的继承树。当调试视图过大时，它很有用。该终端记录是原始转储：</p>
+<pre><code class="language-bash">xo_dump_inher_chain
+</code></pre>
+<pre><code class="language-text">XO_CLASS_INHER_TREE(1) -&gt;
+    {Base}
+        {Animal} =&gt; null\u001c
+        {BaseX}
+            {Node} =&gt; null\u001c
+    max_index =&gt; 6
+</code></pre>
+<p><code>\u001c</code> 标记是转义后的 <code>$X</code> 分隔符，它结束 x 树的 <code>X_VALUE_NULL</code> 叶子。该树本身是普通的 <code>x</code> 数据。</p>
+<h3 id="xo_debug_classes"><a class="header" href="#xo_debug_classes"><code>xo_debug_classes</code></a></h3>
+<p><code>xo_debug_classes [INDENT]</code> 构建一棵包含元数据、生效属性、生效方法和类级 Mixin 的临时树，然后打印它。以下是前 22 行，涵盖 <code>Animal</code> 部分：</p>
+<pre><code class="language-bash">xo_debug_classes 2 | head -n 22
+</code></pre>
+<pre><code class="language-text">_xd_tree(1) -&gt;
+  {Base}
+    {Animal}
+      {@META}
+        {SUP} =&gt; Base
+        {FLT} =&gt; 1
+        {CLS} =&gt; Animal
+        {OBJMIX} =&gt;
+        {MIX} =&gt; M_Talk
+      {@ATTRIBUTES}
+        {hp} =&gt; 10
+        {name} =&gt; cat
+      {@FUNCTIONS}
+        {born} =&gt; own
+        {speak} =&gt; own
+        {tick} =&gt; M_Talk
+        {print} =&gt; Base
+        {retire} =&gt; Base
+        {save_state} =&gt; Base
+        {load_state} =&gt; Base
+      {@MIXINS}
+        {M_Talk} =&gt; 1
+</code></pre>
+<p>完整的转储会继续包含 <code>BaseX</code>、<code>Node</code>、根元数据，以及已注册 Mixin 及其公共方法的 <code>{__MIXINS}</code> 清单。调试树是一次性的；它不会更改 <code>XO_CLASS_INHER_TREE</code>、类对象或方法表。它对于游戏循环来说开销过大。</p>
+<p>解释：</p>
+<ul>
+<li><code>{@META}</code> 复制类的元数据键，包括类级 <code>{MIX}</code> 和 <code>{OBJMIX}</code> 值。</li>
+<li><code>{@ATTRIBUTES}</code> 列出生效的用户字段。继承字段也会出现在这里；转储不会记录它们由哪个祖先定义。</li>
+<li><code>{@FUNCTIONS}</code> 将每个生效方法映射到 <code>own</code>、某个祖先类或某个 Mixin。方法来源是最终实现，而不是直接父类。</li>
+<li><code>{@MIXINS}</code> 列出类级 <code>{MIX}</code> 条目。</li>
+<li>对象级 Mixin 不属于类调试树。它们属于单个对象；请使用 <code>xo_obj_mixin_list</code> 检查它们。</li>
+<li><code>{@...}</code> 键保留给调试部分，因此名为 <code>META</code>、<code>ATTRIBUTES</code>、<code>FUNCTIONS</code> 或 <code>MIXINS</code> 的用户字段不会与它们冲突。</li>
+</ul>
+<h2 id="对象视图"><a class="header" href="#对象视图">对象视图</a></h2>
+<p>对象状态与类视图分开。该代码块创建一个 <code>Animal</code>，显示其空的对象 Mixin 列表和存活的池条目，创建一个 <code>Node</code> 并转储其树，然后回收 <code>Animal</code> 以展示变量与对象池的区别以及市场计数。</p>
+<pre><code class="language-bash">(
+    xo_obj_born_named OBJ_animal Animal
+    xo_obj_mixin_list OBJ_animal
+    printf 'object_mixins=[%s]\n' "$REPLY"
+    printf 'live=%s class=%s\n' \
+        "$([[ -n ${XO_OBJ_POOL[OBJ_animal]+_} ]] &amp;&amp; echo yes || echo no)" \
+        "${XO_OBJ_POOL[OBJ_animal]}"
+
+    xo_obj_born_named OBJ_node Node Oak
+    printf '%s\n' '--- x_dump OBJ_node ---'
+    x_dump OBJ_node '' 2 10
+
+    xo_fire_stats Animal
+    xo_obj_fire OBJ_animal
+    printf 'after fire: pool=%s var=%s\n' \
+        "$([[ -n ${XO_OBJ_POOL[OBJ_animal]+_} ]] &amp;&amp; echo live || echo gone)" \
+        "$(declare -p OBJ_animal &gt;/dev/null 2&gt;&amp;1 &amp;&amp; echo present || echo gone)"
+    xo_fire_stats Animal
+)
+</code></pre>
+<pre><code class="language-text">object_mixins=[]
+live=yes class=Animal
+--- x_dump OBJ_node ---
+OBJ_node(1) -&gt;
+  {CLS} =&gt; Node
+  {FLT} =&gt; 0
+  {MIX} =&gt;
+  {SUP} =&gt; BaseX
+  {hp} =&gt; 0
+  {name} =&gt; Oak
+  {stats}
+    {wins} =&gt; 0
+  max_index =&gt; 10
+Animal           0 / 512
+after fire: pool=gone var=present
+Animal           1 / 512
+</code></pre>
+<p><code>xo_obj_mixin_list</code> 只报告对象级 Mixin；类级 <code>M_Talk</code> 在类视图中，不在这里。由于 <code>Node</code> 是树类，<code>x_dump</code> 会打印树的包装字段。回收之后，<code>OBJ_animal</code> 作为变量仍然存在，但对象池不再认为它存活，市场计数为一。使用 <code>xo_obj_hire</code> 将实体取回，或使用 <code>xo_fire_clear</code> 将其丢弃。</p>
+<p>其他有用的检查：</p>
+<ul>
+<li><code>declare -p "$obj"</code> 打印对象的关联数组及其内部树元数据。对于扁平对象，这是普通数组；对于树对象，它包含 <code>max_index</code> 等 <code>x</code> 记录信息。</li>
+<li><code>XO_OBJ_POOL[$obj]</code> 给出存活对象的类，并确认对象存活。</li>
+<li><code>xo_fire_stats Class</code> 显示市场计数和上限。</li>
+<li><code>xo_obj_mixin_list "$obj"</code> 显示该对象上的运行时能力。</li>
+<li><code>xo_class_methods_print Class</code> 和 <code>xo_debug_classes</code> 显示类一侧的信息。</li>
+</ul>
+<h2 id="常见失败"><a class="header" href="#常见失败">常见失败</a></h2>
+<p>当字段或方法的行为异常时，按顺序检查以下各项：</p>
 <ol>
-<li>字段是否在类模板或扁平类数组中声明？</li>
-<li>类是否注册在正确的 <code>XO_CLASS_*</code> 表中？</li>
-<li>对于树类，方法是否使用包装后的 <code>{field}$X</code> 键；对于扁平类，是否使用普通 <code>field</code>？</li>
-<li>类注册后是否运行过 <code>xo_init</code>？</li>
-<li>注册验证是否报告了重复或缺失的方法？</li>
+<li>字段是否在类定义中声明？扁平类使用普通键；树类使用 <code>{field}$X</code> 键。</li>
+<li>类是否注册在正确的表中，每个自身公共方法是否列在 <code>XO_CLASS_METHODS</code> 中？</li>
+<li><code>xo_init</code> 是否在所有声明之后运行？第二次 <code>xo_init</code> 不会纳入之后添加的类。</li>
+<li>树类在添加对象 Mixin 之前是否具有生效的 <code>{OBJMIX}</code> 字段？扁平类使用 <code>["{OBJMIX}$X"]=''</code>；树类需要带尾随空格的模板行。</li>
+<li>句柄在 <code>XO_OBJ_POOL</code> 中是否仍然存活？已回收的句柄保留其变量，但不是存活对象。</li>
+<li><code>xo_init 1</code> 是否报告注册或形态错误？请修复声明，而不是在调用点添加变通方法。</li>
 </ol>
-<p>完整规则见 <a href="https://github.com/qindapao/qq_bash/blob/main/DEVELOP.md#the-xo-object-system"><code>DEVELOP.md</code></a>。</p>
+<p>对象系统的回归测试位于 <code>test/bashlib/test_xo_*.sh</code>；注册约定由 <code>test_xo_register_contract.sh</code> 覆盖，类调试树由 <code>test_xo_debug_classes.sh</code> 覆盖。更改类或 Mixin 注册后请运行它们。</p>
 
                     </main>
 

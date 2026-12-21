@@ -94,10 +94,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-103d8e5d.js";
+            window.path_to_searchindex_js = "../searchindex-eaf5473c.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-e6b8e3b5.js"></script>
+        <script src="../toc-54cf5af2.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -255,7 +255,7 @@ brew install tmux             # macOS
 command -v gvim
 </code></pre>
 <p><code>LATTICE_EDITOR</code> 可以是绝对路径或命令名。如果是命令名，必须能通过 Lattice 运行时所使用的 <code>PATH</code> 找到。已存在的 tmux 服务器会保留其全局环境，直到你更新它或重启会话。</p>
-<p><code>LATTICE_OPEN_CMD</code> 是仅供文件树使用的启动器（Enter/双击）。执行器的 <code>Ctrl-b e</code> 和单击辅助脚本直接使用 <code>LATTICE_EDITOR</code>，并忽略 <code>LATTICE_OPEN_CMD</code>。命令面板的 <code>edit file</code> 和 <code>view file</code> 命令使用 <code>EDITOR</code> 和 <code>PAGER</code>。仅在文件树打开器需要非默认参数时设置 <code>LATTICE_OPEN_CMD</code>：</p>
+<p><code>LATTICE_OPEN_CMD</code> 是仅供文件树使用的启动器（Enter/双击）。执行器的 <code>Ctrl-b e</code> 和单击辅助脚本直接使用 <code>LATTICE_EDITOR</code>，并忽略 <code>LATTICE_OPEN_CMD</code>。命令面板的 <code>edit file</code> 和 <code>view file</code> 命令使用 <code>EDITOR</code> 和 <code>PAGER</code>；如需使用它们，请在自定义执行器 rc 中设置。仅在文件树打开器需要非默认参数时设置 <code>LATTICE_OPEN_CMD</code>：</p>
 <pre><code class="language-bash">LATTICE_OPEN_CMD='gvim --remote-silent'
 </code></pre>
 <h2 id="命令不显示"><a class="header" href="#命令不显示">命令不显示</a></h2>

@@ -94,10 +94,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-97a225d5.js";
+            window.path_to_searchindex_js = "../../searchindex-898e5c7d.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-4206ef9d.js"></script>
+        <script src="../../toc-1df83e6a.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -239,23 +239,98 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="deletion"><a class="header" href="#deletion">Deletion</a></h1>
-<p><code>x_delete</code> removes a node and every node below it.</p>
-<pre><code class="language-bash">x_delete t "{a}$X{b}$X"
-x_delete t "{items}$X[1]$X"
-x_delete t ""                 # reset the whole tree, preserving the root kind
+<pre><code class="language-text">x_delete TREE PATH [OUT_ARRAY]
 </code></pre>
+<ul>
+<li><strong>Args:</strong> tree name; path to remove (<code>""</code> resets the tree); optional
+caller-declared indexed array name.</li>
+<li><strong>Reads/writes:</strong> <code>TREE</code>.</li>
+<li><strong>Writes:</strong> removes the target and all descendants. If <code>OUT_ARRAY</code> is
+non-empty it is cleared first and, when a node is actually removed, receives
+two elements: the removed node ID and its physical path. A missing path leaves
+the array empty. An empty <code>PATH</code> resets the tree and returns <code>("1" "")</code>.</li>
+<li><strong>Returns:</strong> <code>X_RET_ENUM_OK</code> for a delete or an idempotent
+missing/out-of-range delete; <code>X_RET_ENUM_KEY_IS_INVALID</code> for an invalid token;
+<code>X_RET_ENUM_KEY_IS_NULL</code> for an empty/invalid separator.</li>
+<li><strong>Side effects:</strong> the parent remains as an empty container if its last child
+is removed. IDs and <code>max_index</code> never decrease, and deleted IDs are not reused.</li>
+</ul>
+<pre><code class="language-bash">declare -A t=()
+x_init t "$X_TYPE_OBJ"
+x_inserts t "" "{a}$X{deep}$X" "1" "{b}$X" "2"
+declare -a removed=()
+printf '%s\n' '--- before ---'
+x_dump t
+x_delete t "{a}$X" removed
+printf 'removed id=%s key=%s\n' "${removed[0]}" "${removed[1]//$X/|}"
+printf '%s\n' '--- after ---'
+x_dump t
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">--- before ---
+t(1) -&gt;
+    {a}(2)
+        {deep}(3) =&gt; 1
+    {b}(4) =&gt; 2
+    max_index =&gt; 5
+removed id=2 key={a}|
+--- after ---
+t(1) -&gt;
+    {b}(4) =&gt; 2
+    max_index =&gt; 5
+</code></pre>
+<p>Changed: the <code>{a}</code> subtree was removed; the output pair identifies the removed
+node.</p>
 <h2 id="what-is-removed"><a class="header" href="#what-is-removed">What is removed</a></h2>
-<p><code>x_delete</code> removes the target node and all of its descendants. It rewrites the
-parent’s child list and removes any child lookup entries. If no children remain,
-the parent stays as an empty object or array; it is not deleted.</p>
+<p><code>x_delete</code> removes the target node and every node below it. It rewrites the
+parent’s child list and removes the child lookup entry for that node. If no
+children remain, the parent stays as an empty object or array; it is not
+deleted. Existing sibling IDs and logical array indexes are not renumbered.</p>
+<p>Removing an array element by its logical index is followed by normal indexing:
+if <code>{items}[0]</code> is deleted, the old <code>{items}[1]</code> becomes the new <code>{items}[0]</code>.
+Its physical ID does not change.</p>
 <h2 id="missing-and-out-of-range-paths"><a class="header" href="#missing-and-out-of-range-paths">Missing and out-of-range paths</a></h2>
-<p>All of these are idempotent and must not modify the tree:</p>
+<p>All of these are successful no-ops that do not modify the tree:</p>
 <pre><code class="language-text">ordinary missing key
 positive array index beyond the array
 negative array index whose magnitude exceeds the array length
 </code></pre>
-<p>The only non-success results are malformed key syntax or invalid token
-syntax. A missing path is not an error; this makes cleanup code simpler.</p>
+<p>The only non-success results are <code>X_RET_ENUM_KEY_IS_NULL</code> for malformed key
+separator syntax and <code>X_RET_ENUM_KEY_IS_INVALID</code> for an invalid token. A missing
+path is not an error; cleanup code can call <code>x_delete</code> without checking
+existence first. Even on a missing path, a supplied output array is cleared, so
+do not use it as a log of previous deletions.</p>
+<h2 id="resetting-the-root"><a class="header" href="#resetting-the-root">Resetting the root</a></h2>
+<p>An empty path is a legal reset:</p>
+<pre><code class="language-bash">declare -A r=()
+x_init r "$X_TYPE_ARR"
+x_insert r "[0]$X" "x"
+printf '%s\n' '--- before ---'
+x_dump r
+x_delete r ""
+printf '%s\n' '--- after ---'
+x_dump r
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">--- before ---
+r(1) -&gt;
+    0(2) = x
+    max_index =&gt; 3
+--- after ---
+r(1) -&gt;
+    []\u001c
+    max_index =&gt; 2
+</code></pre>
+<p>Changed: the root array was kept, its children were removed, and <code>max_index</code> was
+reset for an empty tree; the root ID stayed <code>X_ROOT_ID</code>.</p>
+<h2 id="removed-node-list"><a class="header" href="#removed-node-list">Removed-node list</a></h2>
+<p>The optional output array receives the removed node’s physical path, not an
+index path. This is useful for tracking IDs, but the path is internal data and
+can change after an ID rebuild. The main example above prints
+<code>removed id=2 key={a}|</code>. For an array element the physical path contains its
+<code>&lt;id&gt;</code> token (for example, <code>{items}|&lt;5&gt;|</code>) rather than a logical <code>[1]</code> index.</p>
+<p>The pop/shift helpers in <a href="write.html#arrays">Reading and writing</a> call <code>x_delete</code>
+after reading the element.</p>
 
                     </main>
 

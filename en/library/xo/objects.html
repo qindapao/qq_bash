@@ -94,10 +94,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-97a225d5.js";
+            window.path_to_searchindex_js = "../../searchindex-898e5c7d.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-4206ef9d.js"></script>
+        <script src="../../toc-1df83e6a.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -239,51 +239,315 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="objects-and-lifecycle"><a class="header" href="#objects-and-lifecycle">Objects and lifecycle</a></h1>
-<h2 id="born"><a class="header" href="#born">Born</a></h2>
-<pre><code class="language-bash"># Run xo_init once after all class registrations.
-xo_init
-
-xo_obj_born Enemy             # class fields copied in, then Enemy_born runs
-xo_obj_born_named OBJ_boss Boss  # stable handle
+<p>An object is a global associative array plus an entry in the pool that says
+which class it belongs to. The object’s variable name is its <strong>handle</strong>. Handles
+are data: <code>OBJ_11</code> is the name of an associative array, not a pointer.</p>
+<h2 id="handles-and-liveness"><a class="header" href="#handles-and-liveness">Handles and liveness</a></h2>
+<p><code>XO_OBJ_POOL[handle]</code> stores the class name while the object is live. Use the
+pool test <code>[[ -n "${XO_OBJ_POOL[$obj]+_}" ]]</code> to answer “is this handle live?”.
+The lifecycle transcript below prints that status before and after operations.</p>
+<p>The pool is ordinary data, useful for debugging, but treat it as read-only. Do
+not add, remove, or change entries by hand. The <code>OBJ_</code> prefix is reserved for
+handles. The two ways a handle becomes invalid are:</p>
+<pre><code class="language-text">after xo_obj_bury   the variable and the pool entry are both gone
+after xo_obj_fire   the variable is kept for reuse, but the pool entry is gone
 </code></pre>
-<p><code>xo_obj_born</code> copies the class object’s fields into a new object, registers it
-in <code>XO_OBJ_POOL</code>, and calls <code>&lt;Cls&gt;_born</code>. The default <code>born</code> hook is a no-op.</p>
-<p>The handle is returned in <code>REPLY</code>. It is a normal variable name, not a pointer.</p>
+<p>A fired object is no longer in the world, even though its variable still exists
+when a body is waiting in the market. Remove a handle from your own lists before
+firing it. After any lifecycle operation, check <code>XO_OBJ_POOL</code> rather than
+assuming the variable’s presence means the object is alive.</p>
+<p>Anonymous handles are <code>OBJ_</code> followed by a number. The system reserves
+<code>OBJ_1</code> through <code>OBJ_10</code>; user objects normally start at <code>OBJ_11</code>. Named handles
+must match <code>OBJ_</code> followed by an ASCII letter and then letters, digits, or
+underscores:</p>
+<pre><code class="language-text">OBJ_a       valid
+OBJ_a_1     valid
+OBJ_1       invalid (the first character after OBJ_ must be a letter)
+OBJ__x      invalid
+OBJ_a-b     invalid
+</code></pre>
+<p>A named handle also must not already exist as a shell variable or as an object
+in the pool.</p>
+<h2 id="birth"><a class="header" href="#birth">Birth</a></h2>
+<pre><code class="language-bash">xo_obj_born CLASS [arguments...]
+xo_obj_born_named HANDLE CLASS [arguments...]
+</code></pre>
+<p><code>xo_obj_born</code> allocates a new anonymous handle, copies the class object’s fields
+into a new associative array, registers it in <code>XO_OBJ_POOL</code>, and calls
+<code>&lt;Class&gt;_born</code> with the handle and the extra arguments. <code>xo_obj_born_named</code> does
+the same with a caller-chosen handle. Both return the handle in <code>REPLY</code> on
+success. On failure they remove the new variable and pool entry, leave <code>REPLY</code>
+empty, and return failure.</p>
+<p>The default <code>Base_born</code> is a no-op. A class’s <code>born</code> hook is the place for
+constructor logic and for adding initial object-level mixins. The object is
+already in the pool when <code>born</code> runs, so the object-mixin API can be used there.
+An <code>born</code> hook that returns failure aborts births; a later <code>xo_obj_bury</code> is not
+called automatically.</p>
+<p>Name validation and collision checks happen before allocation for named
+handles. After a successful <code>xo_obj_bury</code>, the variable is gone and the name can
+be used again.</p>
 <h2 id="bury"><a class="header" href="#bury">Bury</a></h2>
-<pre><code class="language-bash">xo_obj_bury "$obj"
+<pre><code class="language-bash">xo_obj_bury HANDLE
 </code></pre>
-<p><code>xo_obj_bury</code> calls <code>&lt;Cls&gt;_retire</code> before freeing the object and removes it from
-the pool. Retire means the object leaves the world; owned child objects should
-be retired there. A missing <code>&lt;Cls&gt;_retire</code> is an error.</p>
-<p>Retiring also removes object-level mixin routing, so a reused handle cannot
-inherit the previous object’s abilities.</p>
-<h2 id="hire-and-fire"><a class="header" href="#hire-and-fire">Hire and fire</a></h2>
-<pre><code class="language-bash">xo_obj_hire Enemy             # reuse a fired body, or born if none is available
-xo_obj_fire "$obj"            # retire, then keep the body in the resource market
+<p><code>xo_obj_bury</code> requires a live handle. It performs this shutdown sequence:</p>
+<pre><code class="language-text">retire hook        &lt;Class&gt;_retire HANDLE
+mixin cleanup      each held object-level mixin gets _cleanup
+destroy            unset the object variable and remove the pool entry
 </code></pre>
-<p><code>hire</code> pops a body from the resource market and falls back to <code>born</code> when the
-market is empty. <code>fire</code> retires the object and retains the body for reuse while
-the pool has room; when the class’s resource limit is full, the body is
-destroyed instead. <code>XO_RES_LIMIT[class]</code> controls that limit (default 512). This
-is a storage optimization for hot, simple objects.</p>
-<p>Do not reuse (fire) an object that owns other objects. Its retire function cannot
-tell whether it is running inside <code>bury</code> or <code>fire</code>; reusing it would leave child
-names pointing at dead objects. The game uses <code>hire</code>/<code>fire</code> only for simple
-projectile classes.</p>
-<h2 id="named-objects-and-type-checks"><a class="header" href="#named-objects-and-type-checks">Named objects and type checks</a></h2>
-<pre><code class="language-bash">xo_obj_born_named OBJ_boss Boss
-xo_class_of OBJ_boss            # REPLY=class name
-xo_is_a OBJ_boss BossBase       # inherits from BossBase?
+<p><code>Base_retire</code> is inherited by every class, so a class does not have to define
+its own no-op retire method. Override <code>retire</code> when the object owns something
+that must leave the world with it. A failing retire returns failure and leaves
+the object in the pool. Mixin cleanup runs after retire; the details and the
+reason for retiring children are in
+<a href="mixins.html#object-level-mixins">Inheritance and mixins</a>.</p>
+<p>Burying runs mixin cleanup even though the object’s own fields disappear,
+because a mixin may have changed another object or global state. A class whose
+objects own other objects must use <code>xo_obj_bury</code>; child destruction is whatever
+the class’s retire hook performs. Do not bury an object that is not in the pool.
+That includes every fired object, whether its variable is still present or not.</p>
+<h2 id="hire-and-fire-are-storage-reuse"><a class="header" href="#hire-and-fire-are-storage-reuse">Hire and fire are storage reuse</a></h2>
+<p>Born and bury are the life cycle. Hire and fire are a storage optimization:</p>
+<pre><code class="language-text">born   allocate a new body, enter the world
+bury   leave the world, destroy the body
+hire   reuse a waiting body, enter the world again
+fire   leave the world, keep the body for reuse
 </code></pre>
-<p>Named names are useful for a single stable object. The object table remains
-visible in <code>XO_OBJ_POOL</code>; there is no hidden memory manager.</p>
-<h2 id="the-pool-is-data"><a class="header" href="#the-pool-is-data">The pool is data</a></h2>
-<pre><code class="language-bash">declare -p XO_OBJ_POOL
-xo_fire_stats                   # resource-market summary
-xo_fire_clear                   # clear market for tests/reset
+<p>The semantic hooks stay the same:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Operation</th><th>Runs</th><th>Storage after success</th><th>In <code>XO_OBJ_POOL</code>?</th></tr>
+</thead>
+<tbody>
+<tr><td><code>xo_obj_born</code></td><td><code>&lt;Class&gt;_born</code></td><td>new array</td><td>yes</td></tr>
+<tr><td><code>xo_obj_bury</code></td><td><code>&lt;Class&gt;_retire</code>, mixin cleanup</td><td>variable unset</td><td>no</td></tr>
+<tr><td><code>xo_obj_hire</code></td><td><code>&lt;Class&gt;_born</code></td><td>waiting body, or a new array</td><td>yes</td></tr>
+<tr><td><code>xo_obj_fire</code></td><td><code>&lt;Class&gt;_retire</code>, mixin cleanup, field reset</td><td>market, or unset at the limit</td><td>no</td></tr>
+</tbody>
+</table>
+</div>
+<p>This is why reuse is safe for a simple object: <code>hire</code> still runs the constructor,
+and <code>fire</code> still runs the retire hook. Only the array allocation is skipped when
+a waiting body is available; the next hire still runs <code>born</code>.</p>
+<h3 id="fire"><a class="header" href="#fire">Fire</a></h3>
+<pre><code class="language-bash">xo_obj_fire HANDLE
 </code></pre>
-<p>The pool and market are ordinary associative arrays. This keeps debugging
-straightforward, at the cost of the caller managing lifetime explicitly.</p>
+<p>Before the body enters the market, <code>xo_obj_fire</code> restores the class’s volatile
+fields to their class defaults. Declare those fields in <code>XO_RESET_FIELDS</code>, with
+bare field names and no wrappers:</p>
+<pre><code class="language-bash">XO_RESET_FIELDS[Shot]='x prev_x'
+</code></pre>
+<p>That declaration prints nothing. Only listed fields are reset. Other fields keep their current values until
+<code>born</code> changes them on the next hire. If the class has no non-empty reset list,
+<code>xo_obj_fire</code> rebuilds the whole object from the class defaults, which is safe
+but slower and drops fields that are not part of the class. A listed field that
+does not exist in the class makes the fire fail; retire and mixin cleanup have
+already run at that point, and the object remains in the pool. For a tree class
+the reset list still uses bare field names; the framework converts each to its
+wrapped key.</p>
+<p>A successful fire returns success, including when the capacity limit is full
+and the body is destroyed. The handle is not in the pool afterward in either
+case. Do not use the fire status to decide whether storage was kept; use
+<code>xo_fire_stats</code> only for debugging the market.</p>
+<p><code>fire</code> is intended for simple objects that do not own other objects. The retire
+hook cannot tell whether it runs inside <code>bury</code> or <code>fire</code>, so firing a composite
+object would retire its children while keeping the parent. A re-hired parent
+would then own handles to dead children. A composite object must use <code>bury</code>.</p>
+<p>Fire is also designed for anonymous pool handles. A named handle is not rejected,
+but its variable remains while the body is in the market. A new
+<code>xo_obj_born_named</code> with the same name fails because the variable still exists.
+To free the name, hire the body back and bury it, or remove it with
+<code>xo_fire_clear</code>. Treat firing named handles as a caller error.</p>
+<h3 id="hire"><a class="header" href="#hire">Hire</a></h3>
+<pre><code class="language-bash">xo_obj_hire CLASS [arguments...]
+xo_obj_hire_n COUNT CLASS [arguments...]
+</code></pre>
+<p><code>xo_obj_hire</code> pops the most recently fired body for the class, re-registers it in
+<code>XO_OBJ_POOL</code>, and runs <code>&lt;Class&gt;_born</code> again with the new arguments. It returns
+the handle in <code>REPLY</code>. The market is last-in, first-out per class. If the market
+is empty, <code>xo_obj_hire</code> falls back to <code>xo_obj_born</code>.</p>
+<p><code>xo_obj_hire_n</code> hires <code>COUNT</code> bodies at once. <code>REPLY</code> is a space-separated list.
+If one hire fails, it stops and leaves the handles already returned in <code>REPLY</code>;
+those objects stay live and are not rolled back.</p>
+<p>The capacity for each class is <code>XO_RES_LIMIT[class]</code>. If unset, the default is
+<code>XO_RES_LIMIT_DEFAULT</code>, which is 512. The limit counts waiting bodies, not live
+objects. When the market is full, a further fire destroys that body instead of
+storing it.</p>
+<h3 id="market-inspection-and-reset"><a class="header" href="#market-inspection-and-reset">Market inspection and reset</a></h3>
+<pre><code class="language-bash">xo_fire_stats [CLASS]
+xo_fire_clear
+</code></pre>
+<p><code>xo_fire_stats</code> prints waiting bodies and capacity to standard output. It does
+not use <code>REPLY</code>. With a class argument it always prints that class, including
+when the count is zero. With no argument it prints classes that currently have a
+market count.</p>
+<p><code>xo_fire_clear</code> unsets every waiting object variable and empties the market and
+its counters. It does not run retire or cleanup again: those bodies were already
+retired when they were fired. It does not touch the live pool or
+<code>XO_RES_LIMIT</code>.</p>
+<h2 id="runnable-lifecycle-example"><a class="header" href="#runnable-lifecycle-example">Runnable lifecycle example</a></h2>
+<p>Run this in a fresh shell from the repository root. The setup block prints
+nothing; it defines <code>Shot</code>, registers it, and initializes the classes. The later
+blocks run in subshells so each starts from the same setup.</p>
+<pre><code class="language-bash">. ./src/bashlib/xo.sh &gt;/dev/null
+
+declare -ga RETIRE_LOG=()
+
+declare -gA ShotObj=(
+    ["{CLS}$X"]=Shot
+    ["{SUP}$X"]=Base
+    ["{MIX}$X"]=''
+    ["{OBJMIX}$X"]=''
+    [x]=0
+    [prev_x]=0
+)
+
+Shot_born () {
+    local -n self=$1
+    self[x]=${2:-0}
+    self[prev_x]=0
+}
+Shot_retire () { RETIRE_LOG+=("$1"); }
+
+XO_RESET_FIELDS[Shot]='x prev_x'
+XO_RES_LIMIT[Shot]=2
+XO_CLASS_FLAT_OBJ_VARS[ShotObj]=1
+XO_CLASS_METHODS[Shot]='born retire'
+
+xo_init 1
+
+shot_state () {
+    local h=$1
+    if ! declare -p "$h" &gt;/dev/null 2&gt;&amp;1; then
+        printf '%s: variable absent\n' "$h"
+        return 0
+    fi
+    local -n r=$h
+    printf '%s: x=%s prev_x=%s\n' "$h" "${r[x]}" "${r[prev_x]}"
+    unset -n r
+}
+</code></pre>
+<pre><code class="language-bash">(
+    printf '%s\n' '--- birth and bury ---'
+    xo_obj_born_named OBJ_shot Shot 10
+    printf 'REPLY=%s pool=%s\n' "$REPLY" "${XO_OBJ_POOL[OBJ_shot]}"
+    shot_state OBJ_shot
+    xo_obj_bury OBJ_shot
+    printf 'after bury: pool=%s var=%s retire_log=%s\n' \
+        "$([[ -n ${XO_OBJ_POOL[OBJ_shot]+_} ]] &amp;&amp; echo live || echo gone)" \
+        "$(declare -p OBJ_shot &gt;/dev/null 2&gt;&amp;1 &amp;&amp; echo present || echo gone)" \
+        "${RETIRE_LOG[*]:-empty}"
+
+    printf '%s\n' '--- fire and hire ---'
+    xo_obj_hire Shot 10
+    h=$REPLY
+    printf 'hire(empty)=%s\n' "$h"
+    shot_state "$h"
+    declare -n s=$h
+    s[x]=99
+    s[prev_x]=77
+    unset -n s
+    shot_state "$h"
+    xo_obj_fire "$h"
+    printf 'after fire: pool=%s var=%s\n' \
+        "$([[ -n ${XO_OBJ_POOL[$h]+_} ]] &amp;&amp; echo live || echo gone)" \
+        "$(declare -p "$h" &gt;/dev/null 2&gt;&amp;1 &amp;&amp; echo present || echo gone)"
+    shot_state "$h"
+    xo_fire_stats Shot
+    xo_obj_hire Shot 5
+    printf 'rehire=%s\n' "$REPLY"
+    shot_state "$REPLY"
+    xo_fire_stats Shot
+    xo_obj_bury "$h"
+
+    printf '%s\n' '--- limit and clear ---'
+    xo_obj_hire Shot 1; a=$REPLY
+    xo_obj_hire Shot 2; b=$REPLY
+    xo_obj_hire Shot 3; c=$REPLY
+    printf 'live=%s %s %s\n' "$a" "$b" "$c"
+    xo_obj_fire "$a"; xo_obj_fire "$b"; xo_obj_fire "$c"
+    printf 'a_var=%s b_var=%s c_var=%s\n' \
+        "$(declare -p "$a" &gt;/dev/null 2&gt;&amp;1 &amp;&amp; echo present || echo gone)" \
+        "$(declare -p "$b" &gt;/dev/null 2&gt;&amp;1 &amp;&amp; echo present || echo gone)" \
+        "$(declare -p "$c" &gt;/dev/null 2&gt;&amp;1 &amp;&amp; echo present || echo gone)"
+    xo_fire_stats Shot
+    xo_obj_hire Shot 99
+    printf 'lifo=%s\n' "$REPLY"
+    xo_fire_clear
+    xo_fire_stats Shot
+    printf 'after clear a_var=%s b_var=%s\n' \
+        "$(declare -p "$a" &gt;/dev/null 2&gt;&amp;1 &amp;&amp; echo present || echo gone)" \
+        "$(declare -p "$b" &gt;/dev/null 2&gt;&amp;1 &amp;&amp; echo present || echo gone)"
+
+    printf '%s\n' '--- batch ---'
+    xo_obj_hire_n 2 Shot 7
+    printf 'batch=%s\n' "$REPLY"
+    for hh in $REPLY; do
+        shot_state "$hh"
+    done
+)
+</code></pre>
+<pre><code class="language-text">--- birth and bury ---
+REPLY=OBJ_shot pool=Shot
+OBJ_shot: x=10 prev_x=0
+after bury: pool=gone var=gone retire_log=OBJ_shot
+--- fire and hire ---
+hire(empty)=OBJ_11
+OBJ_11: x=10 prev_x=0
+OBJ_11: x=99 prev_x=77
+after fire: pool=gone var=present
+OBJ_11: x=0 prev_x=0
+Shot             1 / 2
+rehire=OBJ_11
+OBJ_11: x=5 prev_x=0
+Shot             0 / 2
+--- limit and clear ---
+live=OBJ_12 OBJ_13 OBJ_14
+a_var=present b_var=present c_var=gone
+Shot             2 / 2
+lifo=OBJ_13
+Shot             0 / 2
+after clear a_var=gone b_var=present
+--- batch ---
+batch=OBJ_15 OBJ_16
+OBJ_15: x=7 prev_x=0
+OBJ_16: x=7 prev_x=0
+</code></pre>
+<p>The retire hook ran on bury and on fire. The fired body’s volatile fields were
+reset before it waited in the market, and the next hire ran <code>born</code> again with
+the new argument. The third waiting body exceeded the limit and was destroyed.
+The LIFO hire returned the most recent body; <code>xo_fire_clear</code> removed the
+remaining waiting variable but did not touch the live hired object or the limit.
+The batch call created two new bodies with the constructor argument.</p>
+<h2 id="type-checks"><a class="header" href="#type-checks">Type checks</a></h2>
+<pre><code class="language-bash">xo_class_of HANDLE
+xo_is_a HANDLE CLASS
+</code></pre>
+<p><code>xo_class_of</code> writes the object’s class to <code>REPLY</code>. It does not validate the
+pool, so a missing/dead handle yields an empty class rather than a failure
+signal. <code>xo_is_a</code> succeeds when the live object’s class or an ancestor matches,
+and fails otherwise. It does not use <code>REPLY</code>. Mixins are not classes and are not
+tested by <code>xo_is_a</code>.</p>
+<pre><code class="language-bash">(
+    xo_obj_born_named OBJ_type Shot 4
+    xo_class_of OBJ_type
+    printf 'REPLY=%s\n' "$REPLY"
+    xo_is_a OBJ_type Shot; printf 'Shot is_a Shot: %s\n' "$?"
+    xo_is_a OBJ_type Base; printf 'Shot is_a Base: %s\n' "$?"
+    xo_is_a OBJ_type BaseX; printf 'Shot is_a BaseX: %s\n' "$?"
+    xo_obj_bury OBJ_type
+)
+</code></pre>
+<pre><code class="language-text">REPLY=Shot
+Shot is_a Shot: 0
+Shot is_a Base: 0
+Shot is_a BaseX: 1
+</code></pre>
+<h2 id="snapshots"><a class="header" href="#snapshots">Snapshots</a></h2>
+<p>The optional <code>xoe.sh</code> extension saves the pool and the resource market as part of
+a snapshot, including waiting bodies and object-mixin routing. It requires class
+definitions and <code>xo_init</code> before loading. See
+<a href="../modules.html">Data, binary, snapshots, and grammar</a> for the complete contract.</p>
 
                     </main>
 

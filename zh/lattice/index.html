@@ -94,10 +94,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-103d8e5d.js";
+            window.path_to_searchindex_js = "../searchindex-eaf5473c.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-e6b8e3b5.js"></script>
+        <script src="../toc-54cf5af2.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -253,7 +253,7 @@
 <tr><td>命令</td><td>显示在命令面板中的 shell 命令</td></tr>
 <tr><td>命令面板</td><td>命令列表；按 <code>:</code> 打开</td></tr>
 <tr><td>文件树</td><td>左侧包含文件和目录的窗格</td></tr>
-<tr><td>执行器</td><td>右侧窗格，一个普通的 Bash shell</td></tr>
+<tr><td>执行器</td><td>右侧窗格，用于运行命令的 Bash shell</td></tr>
 <tr><td>占位符</td><td><code>{{WB_DIR}}</code> 或类似内容；Lattice 会填入</td></tr>
 <tr><td>参数</td><td>发送前在表单中输入的值</td></tr>
 <tr><td>寄存器</td><td>保存的字符串，<code>WB_A</code>、<code>WB_B</code> 或 <code>WB_C</code></td></tr>
@@ -278,7 +278,8 @@ UTF-8 终端
 <p>从仓库根目录运行：</p>
 <pre><code class="language-bash">./src/lattice_bash/lattice.sh --root "$PWD"
 </code></pre>
-<p>Lattice 会创建一个 tmux 会话，左侧窗格包含文件树和命令面板，右侧窗格是普通的 Bash 执行器。执行器以 <code>bash --noprofile --rcfile src/lattice_bash/executor/rc.sh -i</code> 启动。它不会读取 <code>~/.bashrc</code> 或登录配置文件。请把别名、函数和编辑器环境设置放在 <code>src/lattice_bash/executor/rc.sh</code> 中，或在那里 source 你自己的文件。</p>
+<p>Lattice 会创建一个 tmux 会话，左侧窗格包含文件树和命令面板，右侧窗格是 Bash 执行器。执行器是一个使用自己的 rc 文件启动的新 Bash 进程。它不会读取 <code>~/.bashrc</code>。从交互式 shell 启动 Lattice 不会把该 shell 的别名、函数、shell 选项或未导出的变量带入执行器。</p>
+<p>要在执行器中使用自己的 shell 启动设置，请创建自定义 rc，并让 <code>LATTICE_EXECUTOR_RC</code> 指向它；见<a href="configuration.html#executor-startup">配置</a>。默认执行器 rc 有意保持最小：提示符、括号粘贴和 <code>eg</code> 辅助脚本。</p>
 <h2 id="前五分钟"><a class="header" href="#前五分钟">前五分钟</a></h2>
 <pre><code class="language-text">:        (命令面板) 打开命令面板
 /        (命令面板) 在命令面板中搜索命令
@@ -311,7 +312,7 @@ Ctrl-g   退出（Lattice 拥有会话时关闭会话）
 <li><a href="parameters.html">参数与占位符</a></li>
 <li><a href="history.html">最近命令与历史</a></li>
 <li><a href="registers.html">寄存器与剪贴板</a></li>
-<li><a href="configuration.html">配置与可移植状态</a></li>
+<li><a href="configuration.html">配置</a></li>
 <li><a href="security.html">安全与信任</a></li>
 <li><a href="tmux.html">tmux 集成</a></li>
 <li><a href="troubleshooting.html">故障排查</a></li>

@@ -94,10 +94,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-103d8e5d.js";
+            window.path_to_searchindex_js = "../searchindex-eaf5473c.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-e6b8e3b5.js"></script>
+        <script src="../toc-54cf5af2.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -252,7 +252,7 @@ p           预览完整命令
 <p>按 <code>H</code> 显示历史记录。默认文件为：</p>
 <pre><code class="language-text">~/.lattice/history.tsv
 </code></pre>
-<p>可使用 <code>LATTICE_STATE_DIR</code> 或 <code>LATTICE_HISTORY_FILE</code> 更改它。每条记录将展开后的命令保存为一行，其中的制表符和换行符会规范化为空格。保存的内容类似：</p>
+<p>可使用 <code>LATTICE_STATE_DIR</code> 迁移它；可在 <code>env.conf</code> 中使用 <code>LATTICE_HISTORY_LIMIT</code> 修改上限。每条记录将展开后的命令保存为一行，其中的制表符和换行符会规范化为空格。保存的内容类似：</p>
 <pre><code class="language-bash">grep -n -- '/path/to/file.txt'
 </code></pre>
 <p>而不是原始模板。重新运行条目会再次运行其保存的文本，包括从未执行过的预览条目。</p>

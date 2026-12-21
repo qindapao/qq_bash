@@ -94,10 +94,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-97a225d5.js";
+            window.path_to_searchindex_js = "../searchindex-898e5c7d.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-4206ef9d.js"></script>
+        <script src="../toc-1df83e6a.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -259,7 +259,7 @@ file.</p>
 <tr><td>command</td><td>a shell command shown in the palette</td></tr>
 <tr><td>palette</td><td>the command list; press <code>:</code> to open it</td></tr>
 <tr><td>tree</td><td>the left pane with files and directories</td></tr>
-<tr><td>executor</td><td>the right pane, a normal Bash shell</td></tr>
+<tr><td>executor</td><td>the right pane, a Bash shell used to run commands</td></tr>
 <tr><td>placeholder</td><td><code>{{WB_DIR}}</code> or similar; Lattice fills it in</td></tr>
 <tr><td>parameter</td><td>a value you type into a form before sending</td></tr>
 <tr><td>register</td><td>a saved string, <code>WB_A</code>, <code>WB_B</code>, or <code>WB_C</code></td></tr>
@@ -286,10 +286,14 @@ a UTF-8 terminal
 <pre><code class="language-bash">./src/lattice_bash/lattice.sh --root "$PWD"
 </code></pre>
 <p>Lattice creates a tmux session with a file tree and command palette in the left
-pane and an ordinary Bash executor in the right pane. The executor is started as
-<code>bash --noprofile --rcfile src/lattice_bash/executor/rc.sh -i</code>. It does not read <code>~/.bashrc</code> or a login
-profile. Put aliases, functions, and editor environment setup in
-<code>src/lattice_bash/executor/rc.sh</code>, or source your own file from there.</p>
+pane and a Bash executor in the right pane. The executor is a new Bash
+process started with its own rc file. It does not read <code>~/.bashrc</code>. Starting
+Lattice from an interactive shell does not carry that shell’s aliases, functions,
+shell options, or non-exported variables into the executor.</p>
+<p>To use your own shell startup in the executor, create a custom rc and point
+<code>LATTICE_EXECUTOR_RC</code> at it; see <a href="configuration.html#executor-startup">Configuration</a>.
+The default executor rc is intentionally minimal: a prompt, bracketed paste, and
+the <code>eg</code> helper.</p>
 <h2 id="first-five-minutes"><a class="header" href="#first-five-minutes">First five minutes</a></h2>
 <pre><code class="language-text">:        (palette) open the command palette
 /        (palette) search commands in the palette
@@ -333,7 +337,7 @@ finished pipeline before pressing Enter. See <a href="pipelines.html">Pipeline s
 <li><a href="parameters.html">Parameters and placeholders</a></li>
 <li><a href="history.html">Recent commands and history</a></li>
 <li><a href="registers.html">Registers and clipboard</a></li>
-<li><a href="configuration.html">Configuration and portable state</a></li>
+<li><a href="configuration.html">Configuration</a></li>
 <li><a href="security.html">Security and trust</a></li>
 <li><a href="tmux.html">tmux integration</a></li>
 <li><a href="troubleshooting.html">Troubleshooting</a></li>

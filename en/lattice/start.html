@@ -94,10 +94,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-97a225d5.js";
+            window.path_to_searchindex_js = "../searchindex-898e5c7d.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-4206ef9d.js"></script>
+        <script src="../toc-1df83e6a.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -252,8 +252,15 @@ when you want that behavior.</p>
 left and the executor shell on the right.</p>
 <p>The right pane is the executor. Lattice marks it as the executor instead of
 relying on pane order, so resizing or splitting panes does not change which pane
-receives commands. Its shell is started as <code>bash --noprofile --rcfile src/lattice_bash/executor/rc.sh -i</code>; it does not read <code>~/.bashrc</code>. Put shell
-setup in that rc file or source your own file from it.</p>
+receives commands. It is a new Bash process with its own rc file, not your
+current shell. It does not read <code>~/.bashrc</code>; starting Lattice from an interactive
+shell does not carry aliases, functions, shell options, or non-exported variables
+into the executor. Exported environment variables may be inherited, but do not
+rely on that for shell setup.</p>
+<p>To add your own startup to the executor, create a custom rc and point
+<code>LATTICE_EXECUTOR_RC</code> at it; see
+<a href="configuration.html#executor-startup">Configuration</a>. The default rc only sets the
+prompt, enables bracketed paste, and defines <code>eg</code>.</p>
 <h2 id="launch-options"><a class="header" href="#launch-options">Launch options</a></h2>
 <pre><code class="language-text">lattice.sh --root DIR       project root shown in the tree
 lattice.sh --session NAME   use a specific tmux session name

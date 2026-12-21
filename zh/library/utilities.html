@@ -94,10 +94,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-103d8e5d.js";
+            window.path_to_searchindex_js = "../searchindex-eaf5473c.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-e6b8e3b5.js"></script>
+        <script src="../toc-54cf5af2.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -239,30 +239,510 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="字符串数组变量和浮点辅助函数"><a class="header" href="#字符串数组变量和浮点辅助函数">字符串、数组、变量和浮点辅助函数</a></h1>
-<p>这些模块是小型的辅助函数，而不是完整框架。在紧密循环中使用某个函数前，请先阅读其注释；有些辅助函数简单且安全，有些则假定调用方已经检查过输入。</p>
+<p>这些模块是小型的辅助函数，而不是完整框架。通用调用约定见 <a href="README.html">Bash 库</a>：传递值的辅助函数写入 <code>REPLY</code>，数组辅助函数读取并修改调用方命名的变量，而退出状态与值相互独立。请直接调用这些辅助函数，不要用 <code>$(...)</code> 捕获它们；命令替换会在子 shell 中运行它们，从而丢失 <code>REPLY</code> 和变量修改。</p>
+<p>每个示例包含两个代码块：一个可运行的 <code>bash</code> 代码块，以及同一组命令及其实际输出的 <code>console</code> 记录。以 <code>$</code> 开头的记录行是命令；以 <code>&gt;</code> 开头的行续接上一条命令。通过 <code>REPLY</code> 或数组返回结果的辅助函数本身不打印任何内容，因此每个示例都会在调用后使用 <code>printf</code> 或 <code>declare -p</code> 来显示结果。模块加载行将语法表重定向到 <code>/dev/null</code>；如果没有这个重定向，加载时会打印该表。</p>
+<p>示例假定当前目录为仓库根目录。结果出现在记录中，而不是代码注释里。在空白或控制字符有影响时，记录中使用 <code>printf '%q'</code>。这些记录是在 Bash 5.3.9 和 UTF-8 locale 下捕获的；在其他系统上，<code>%q</code> 的引用方式和已安装的 UTF-8 locale 名称可能不同。</p>
+<p>字符串辅助函数需要 UTF-8 的 <code>LC_CTYPE</code> 才能按字符计算长度和切片；参见 <a href="locale.html">Locale 要求</a>。<code>str_bytes</code> 和 ASCII 数组排序有意使用函数局部的 <code>LC_ALL=C</code>，且不改变调用方的 locale。</p>
 <h2 id="字符串strsh"><a class="header" href="#字符串strsh">字符串（<code>str.sh</code>）</a></h2>
-<p>常见任务包括 UTF-8 感知的长度计算与切片、转义、反转义、字段切分和显示宽度计算。</p>
-<pre><code class="language-bash">. ./src/bashlib/str.sh
-
-str_escape_key "$key"; out=$REPLY
-str_escape_keep_nl "$value"; out=$REPLY
-str_unescape "$escaped"; raw=$REPLY
+<h3 id="str_repeat-string-count"><a class="header" href="#str_repeat-string-count"><code>str_repeat STRING COUNT</code></a></h3>
+<p>将 <code>STRING</code> 重复 <code>COUNT</code> 次。<code>STRING</code> 可以是任意字符串；<code>COUNT</code> 是非负整数。将结果写入 <code>REPLY</code>；返回 0。</p>
+<pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
+str_repeat 'ab' 3
+printf '%s\n' "$REPLY"
 </code></pre>
-<p>转义辅助函数接受一个参数并将结果写入 <code>REPLY</code>；它们不接受输出参数。</p>
-<p><code>str_bytes</code> 和 ASCII 排序有意使用函数局部的 <code>LC_ALL=C</code>。一般字符串操作依赖 UTF-8 的 <code>LC_CTYPE</code>；参见 <a href="locale.html">Locale 要求</a>。</p>
+<pre><code class="language-console">$ . ./src/bashlib/str.sh &gt;/dev/null
+$ str_repeat 'ab' 3
+$ printf '%s\n' "$REPLY"
+ababab
+</code></pre>
+<h3 id="str_common_prefix-a-b"><a class="header" href="#str_common_prefix-a-b"><code>str_common_prefix A B</code></a></h3>
+<p>将 <code>A</code> 和 <code>B</code> 的最长公共前缀写入 <code>REPLY</code>；返回 0。比较基于字符，受 UTF-8 locale 影响。没有公共前缀时，<code>REPLY</code> 为空。</p>
+<pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
+str_common_prefix 'abcdef' 'abcxyz'
+printf '%s\n' "$REPLY"
+str_common_prefix 'abc' 'xyz'
+printf '[%s]\n' "$REPLY"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/str.sh &gt;/dev/null
+$ str_common_prefix 'abcdef' 'abcxyz'
+$ printf '%s\n' "$REPLY"
+abc
+$ str_common_prefix 'abc' 'xyz'
+$ printf '[%s]\n' "$REPLY"
+[]
+</code></pre>
+<h3 id="str_common_suffix-a-b"><a class="header" href="#str_common_suffix-a-b"><code>str_common_suffix A B</code></a></h3>
+<p>将 <code>A</code> 和 <code>B</code> 的最长公共后缀写入 <code>REPLY</code>；返回 0。没有公共后缀时，<code>REPLY</code> 为空。</p>
+<pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
+str_common_suffix 'abcdef' 'xyzdef'
+printf '%s\n' "$REPLY"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/str.sh &gt;/dev/null
+$ str_common_suffix 'abcdef' 'xyzdef'
+$ printf '%s\n' "$REPLY"
+def
+</code></pre>
+<h3 id="str_count-haystack-needle"><a class="header" href="#str_count-haystack-needle"><code>str_count HAYSTACK NEEDLE</code></a></h3>
+<p>统计 <code>NEEDLE</code> 在 <code>HAYSTACK</code> 中不重叠的字面量出现次数。将计数写入 <code>REPLY</code>；返回 0。如果任一参数为空，则向 <code>REPLY</code> 写入 <code>-1</code>，向 stderr 打印一条消息，并返回 1。<code>NEEDLE</code> 是文本，而不是扩展正则表达式。</p>
+<pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
+str_count '我是中文hahah中文文' '中文'
+printf 'count=%s\n' "$REPLY"
+str_count 'aaaa' 'aa'
+printf 'count=%s\n' "$REPLY"
+str_count 'abc' '' 2&gt;/dev/null
+printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/str.sh &gt;/dev/null
+$ str_count '我是中文hahah中文文' '中文'
+$ printf 'count=%s\n' "$REPLY"
+count=2
+$ str_count 'aaaa' 'aa'
+$ printf 'count=%s\n' "$REPLY"
+count=2
+$ str_count 'abc' '' 2&gt;/dev/null
+$ printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+rc=1 REPLY=-1
+</code></pre>
+<h3 id="str_is_decimal_positive_int-value-和-str_is_decimal_int-value"><a class="header" href="#str_is_decimal_positive_int-value-和-str_is_decimal_int-value"><code>str_is_decimal_positive_int VALUE</code> 和 <code>str_is_decimal_int VALUE</code></a></h3>
+<p>这些谓词不设置 <code>REPLY</code>。当 <code>VALUE</code> 有效时返回 0，否则返回 1。结果只显示打印出的状态。</p>
+<ul>
+<li><code>str_is_decimal_positive_int</code> 接受 <code>0</code> 或不带前导零的 ASCII 十进制数。它拒绝符号、空白、空输入和非 ASCII 数字。</li>
+<li><code>str_is_decimal_int</code> 接受 <code>0</code> 或可带负号且不带前导零的 ASCII 十进制数。它拒绝 <code>-0</code>、前导 <code>+</code>、空白、空输入和非 ASCII 数字。</li>
+</ul>
+<pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
+str_is_decimal_positive_int 0; printf '0:%s\n' "$?"
+str_is_decimal_positive_int 10; printf '10:%s\n' "$?"
+str_is_decimal_positive_int 01; printf '01:%s\n' "$?"
+str_is_decimal_positive_int -1; printf -- '-1:%s\n' "$?"
+str_is_decimal_int '-10'; printf 'int -10: %s\n' "$?"
+str_is_decimal_int '-0'; printf 'int -0: %s\n' "$?"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/str.sh &gt;/dev/null
+$ str_is_decimal_positive_int 0; printf '0:%s\n' "$?"
+0:0
+$ str_is_decimal_positive_int 10; printf '10:%s\n' "$?"
+10:0
+$ str_is_decimal_positive_int 01; printf '01:%s\n' "$?"
+01:1
+$ str_is_decimal_positive_int -1; printf -- '-1:%s\n' "$?"
+-1:1
+$ str_is_decimal_int '-10'; printf 'int -10: %s\n' "$?"
+int -10: 0
+$ str_is_decimal_int '-0'; printf 'int -0: %s\n' "$?"
+int -0: 1
+</code></pre>
+<h3 id="str_split-out_array-string-separator"><a class="header" href="#str_split-out_array-string-separator"><code>str_split OUT_ARRAY STRING SEPARATOR</code></a></h3>
+<p>用拆分出的字段填充由 <code>OUT_ARRAY</code> 命名的索引数组；该数组会先被清空。不写入 <code>REPLY</code>，并返回 0。<code>OUT_ARRAY</code> 是变量名，而不是数组值，并且不能是 <code>ret_arr</code>（此辅助函数使用的局部名称）。下面的示例会替换一个包含旧值的数组，因此可以看到操作前后的内容。</p>
+<p>分隔符 <code>SEPARATOR</code> 非空时按字面量匹配。开头的空字段和中间的空字段会保留；结尾分隔符产生的末尾空字段会被省略（Bash <code>read -a</code> 的语义）。分隔符 <code>SEPARATOR</code> 为空时，在 UTF-8 locale 下会按 Unicode 码点拆分，而不是按字节或字素簇拆分；在 C/POSIX locale 下按字节拆分。因此组合附加符号和 ZWJ 序列可能变成多个元素，某些 4 字节 emoji 在某些 Bash 构建上也可能会以不同方式拆分。</p>
+<pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
+fields=(stale)
+declare -p fields
+str_split fields 'a,b,,c,' ','
+declare -p fields
+chars=(old)
+declare -p chars
+str_split chars '中文' ''
+declare -p chars
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/str.sh &gt;/dev/null
+$ fields=(stale)
+$ declare -p fields
+declare -a fields=([0]="stale")
+$ str_split fields 'a,b,,c,' ','
+$ declare -p fields
+declare -a fields=([0]="a" [1]="b" [2]="" [3]="c")
+$ chars=(old)
+$ declare -p chars
+declare -a chars=([0]="old")
+$ str_split chars '中文' ''
+$ declare -p chars
+declare -a chars=([0]="中" [1]="文")
+</code></pre>
+<h3 id="str_cut-string-separator-count"><a class="header" href="#str_cut-string-separator-count"><code>str_cut STRING SEPARATOR COUNT</code></a></h3>
+<p>使用非空且按字面量匹配的 <code>SEPARATOR</code> 从 <code>STRING</code> 中提取一个字段。<code>COUNT</code> 为非负时从 0 开始；<code>-1</code> 是最后一个字段，<code>-2</code> 是倒数第二个，依此类推。不含分隔符的字符串只有一个字段：计数 0 和 -1 返回整个字符串，其他计数返回空字符串。可用范围之外的字段为空。</p>
+<p>将字段写入 <code>REPLY</code>。当 <code>SEPARATOR</code> 为空时，返回 1、清空 <code>REPLY</code> 并向 stderr 打印错误。对于最多 3000 个字符的字符串，即使 <code>COUNT</code> 超出范围也返回 0。包含分隔符的更长字符串会交给 <code>awk_cut</code> 处理，其越界的计数会改为返回 1。当字段缺失很重要时，请检查 <code>REPLY</code> 是否为空。</p>
+<pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
+str_cut 'a:b:c' ':' 0; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+str_cut 'a:b:c' ':' -1; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+str_cut 'a:;b:;c' ':;' 1; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+str_cut 'abc' ':' 1; printf 'rc=%s REPLY=[%s]\n' "$?" "$REPLY"
+str_cut 'a:b' '' 0 2&gt;/dev/null; printf 'bad sep rc=%s\n' "$?"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/str.sh &gt;/dev/null
+$ str_cut 'a:b:c' ':' 0; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+rc=0 REPLY=a
+$ str_cut 'a:b:c' ':' -1; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+rc=0 REPLY=c
+$ str_cut 'a:;b:;c' ':;' 1; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+rc=0 REPLY=b
+$ str_cut 'abc' ':' 1; printf 'rc=%s REPLY=[%s]\n' "$?" "$REPLY"
+rc=0 REPLY=[]
+$ str_cut 'a:b' '' 0 2&gt;/dev/null; printf 'bad sep rc=%s\n' "$?"
+bad sep rc=1
+</code></pre>
+<h3 id="str_cuts-string-sep-count-sep-count-"><a class="header" href="#str_cuts-string-sep-count-sep-count-"><code>str_cuts STRING SEP COUNT [SEP COUNT ...]</code></a></h3>
+<p>反复应用 <code>str_cut</code>：上一对参数得到的 <code>REPLY</code> 会成为下一对参数的输入。最终结果留在 <code>REPLY</code> 中。返回最后一次 <code>str_cut</code> 的状态；遇到无效（空）分隔符会停止序列并返回 1。</p>
+<pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
+str_cuts 'a:b;c:d' ':' 1 ';' -1; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/str.sh &gt;/dev/null
+$ str_cuts 'a:b;c:d' ':' 1 ';' -1; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+rc=0 REPLY=c
+</code></pre>
+<h3 id="awk_cut-string-separator-count"><a class="header" href="#awk_cut-string-separator-count"><code>awk_cut STRING SEPARATOR COUNT</code></a></h3>
+<p>字段索引方式与 <code>str_cut</code> 相同，但由 <code>awk</code> 使用字面量分隔符执行。适合处理较长的输入。<code>SEPARATOR</code> 应当非空。将字段写入 <code>REPLY</code>；字段存在时（即使为空）返回 0，<code>COUNT</code> 超出可用字段范围时返回 1。</p>
+<pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
+awk_cut 'aXbXc' 'X' 1; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+awk_cut 'aXbXc' 'X' 9; printf 'rc=%s REPLY=[%s]\n' "$?" "$REPLY"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/str.sh &gt;/dev/null
+$ awk_cut 'aXbXc' 'X' 1; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+rc=0 REPLY=b
+$ awk_cut 'aXbXc' 'X' 9; printf 'rc=%s REPLY=[%s]\n' "$?" "$REPLY"
+rc=1 REPLY=[]
+</code></pre>
+<h3 id="awk_cut_regex-string-regex-count"><a class="header" href="#awk_cut_regex-string-regex-count"><code>awk_cut_regex STRING REGEX COUNT</code></a></h3>
+<p>与 <code>awk_cut</code> 类似，但 <code>REGEX</code> 是 <code>awk</code> 的扩展正则表达式（在每个匹配处拆分），而不是字面量。元字符会生效。将选中的字段写入 <code>REPLY</code>；字段存在时返回 0，<code>COUNT</code> 超出范围时返回 1。</p>
+<pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
+awk_cut_regex 'a1b22c' '[0-9]+' 1; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+awk_cut_regex 'a1b22c' '[0-9]+' 9; printf 'rc=%s REPLY=[%s]\n' "$?" "$REPLY"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/str.sh &gt;/dev/null
+$ awk_cut_regex 'a1b22c' '[0-9]+' 1; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+rc=0 REPLY=b
+$ awk_cut_regex 'a1b22c' '[0-9]+' 9; printf 'rc=%s REPLY=[%s]\n' "$?" "$REPLY"
+rc=1 REPLY=[]
+</code></pre>
+<h3 id="str_index_of-haystack-needle-count"><a class="header" href="#str_index_of-haystack-needle-count"><code>str_index_of HAYSTACK NEEDLE [COUNT]</code></a></h3>
+<p>查找非空字面量 <code>NEEDLE</code> 第 <code>COUNT</code> 次（整数，默认为 1）出现的位置。将其起始位置的、从 0 开始的字符索引写入 <code>REPLY</code>，未找到时写入 <code>-1</code>；找到时返回 0。对于短输入，未找到时返回 1；如果 <code>HAYSTACK</code> 或 <code>NEEDLE</code> 超过 3000 个字符，则交给 <code>awk_str_index_of</code> 处理，它在未找到时也会返回 0。请通过 <code>REPLY == -1</code> 判断未命中。不支持空 <code>NEEDLE</code>，它在两条路径上会得到不同结果。第三条控制台记录的命令演示了长输入的情况。</p>
+<pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
+str_index_of 'xgeg中文2233svsg23中文2233' '中文' 2; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+str_index_of 'abc' 'zz'; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+str_index_of "$(printf 'a%.0s' {1..4000})bc" 'zz'; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/str.sh &gt;/dev/null
+$ str_index_of 'xgeg中文2233svsg23中文2233' '中文' 2; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+rc=0 REPLY=16
+$ str_index_of 'abc' 'zz'; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+rc=1 REPLY=-1
+$ str_index_of "$(printf 'a%.0s' {1..4000})bc" 'zz'; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+rc=0 REPLY=-1
+</code></pre>
+<h3 id="awk_str_index_of-haystack-needle-count"><a class="header" href="#awk_str_index_of-haystack-needle-count"><code>awk_str_index_of HAYSTACK NEEDLE [COUNT]</code></a></h3>
+<p><code>awk</code> 实现的同类搜索。将第 <code>COUNT</code> 次出现位置的、从 0 开始的字符索引写入 <code>REPLY</code>；如果 <code>NEEDLE</code> 为空或未找到，则写入 <code>-1</code>。它完成时总是返回 0；请检查 <code>REPLY</code>，而不是 <code>$?</code>。</p>
+<pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
+awk_str_index_of 'xgeg中文2233svsg23中文2233' '中文' 2; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+awk_str_index_of 'abc' 'zz'; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/str.sh &gt;/dev/null
+$ awk_str_index_of 'xgeg中文2233svsg23中文2233' '中文' 2; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+rc=0 REPLY=16
+$ awk_str_index_of 'abc' 'zz'; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+rc=0 REPLY=-1
+</code></pre>
+<h3 id="str_bytes-string"><a class="header" href="#str_bytes-string"><code>str_bytes STRING</code></a></h3>
+<p>将 <code>STRING</code> 的字节数写入 <code>REPLY</code>；返回 0。它使用函数局部的 <code>LC_ALL=C</code>，因此无论调用方的 locale 如何，UTF-8 字符都按其字节长度计数。这不会改变调用方的 locale。</p>
+<pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
+str_bytes 'ee中中😊😊'; printf 'bytes=%s\n' "$REPLY"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/str.sh &gt;/dev/null
+$ str_bytes 'ee中中😊😊'; printf 'bytes=%s\n' "$REPLY"
+bytes=16
+</code></pre>
+<h3 id="str_escape_keep_nl-string"><a class="header" href="#str_escape_keep_nl-string"><code>str_escape_keep_nl STRING</code></a></h3>
+<p>为显示或存储而转义 <code>STRING</code>。反斜杠变为 <code>\\</code>；<code>\b</code>、<code>\f</code>、<code>\r</code> 和 <code>\t</code> 使用这些双字符转义；C0、DEL 和 C1 控制字符变为 <code>\uXXXX</code>。真实的换行符、可打印的 UTF-8 字符、<code>"</code> 和 <code>}</code> 保持原样。这是 JSON 风格的值转义，而不是完整的 JSON 字符串编码器：它不会添加外层引号，也不会转义 <code>"</code>。将结果写入 <code>REPLY</code>；返回 0。它接受一个参数，没有输出变量参数。</p>
+<pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
+str_escape_keep_nl $'a\tb\nc\x01'
+printf '%q\n' "$REPLY"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/str.sh &gt;/dev/null
+$ str_escape_keep_nl $'a\tb\nc\x01'
+$ printf '%q\n' "$REPLY"
+$'a\\tb\nc\\u0001'
+</code></pre>
+<h3 id="str_escape_key-string"><a class="header" href="#str_escape_key-string"><code>str_escape_key STRING</code></a></h3>
+<p>转义规则与 <code>str_escape_keep_nl</code> 相同，另外 <code>}</code> 会变为 <code>\}</code>，这样当文本用作字典键时，花括号不会产生歧义。将结果写入 <code>REPLY</code>；返回 0。它接受一个参数，没有输出变量参数。</p>
+<pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
+str_escape_key 'a}b'
+printf '%s\n' "$REPLY"
+str_escape_key 'a\}b'
+printf '%s\n' "$REPLY"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/str.sh &gt;/dev/null
+$ str_escape_key 'a}b'
+$ printf '%s\n' "$REPLY"
+a\}b
+$ str_escape_key 'a\}b'
+$ printf '%s\n' "$REPLY"
+a\\\}b
+</code></pre>
+<h3 id="str_unescape-string"><a class="header" href="#str_unescape-string"><code>str_unescape STRING</code></a></h3>
+<p>解码两个转义辅助函数产生的转义序列：<code>\\</code>、<code>\}</code>、<code>\n</code>、<code>\b</code>、<code>\f</code>、<code>\r</code>、<code>\t</code> 和 <code>\uXXXX</code>（四位十六进制数字）。未知的反斜杠序列和不完整的 <code>\u</code> 序列会按字面保留。将结果写入 <code>REPLY</code>；返回 0。它接受一个参数，没有输出变量参数。在 Windows Bash 上，BMP 之外的字符（例如许多 emoji）可能无法往返转换；BMP 内的文本则没有问题。</p>
+<pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
+str_unescape 'A\\B\}C\nD\u4e2d\q'
+printf '%q\n' "$REPLY"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/str.sh &gt;/dev/null
+$ str_unescape 'A\\B\}C\nD\u4e2d\q'
+$ printf '%q\n' "$REPLY"
+$'A\\B}C\nD中\\q'
+</code></pre>
+<h3 id="str_display_width-string"><a class="header" href="#str_display_width-string"><code>str_display_width STRING</code></a></h3>
+<p>将 <code>STRING</code> 的终端单元格宽度写入 <code>REPLY</code>；返回 0。可打印 ASCII 字符计为 1；CJK/全角字符以及受支持的 emoji 范围计为 2；原始 C0/DEL/C1 控制字符和换行符计为 0。输入通常是已经过 <code>str_escape_keep_nl</code> 处理的值，因此像 <code>\u0001</code> 这样的已转义控制字符是六个可打印 ASCII 字符，计为 6。对于多行值，请先取最后一行（例如 <code>${s##*$'\n'}</code>），再进行测量。它只写入 <code>REPLY</code>，没有输出变量参数。</p>
+<pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
+str_display_width 'abc'; printf 'abc -&gt; %s\n' "$REPLY"
+str_display_width '中文'; printf '中文 -&gt; %s\n' "$REPLY"
+str_display_width '😊'; printf '😊 -&gt; %s\n' "$REPLY"
+str_display_width 'a中b'; printf 'a中b -&gt; %s\n' "$REPLY"
+str_display_width '\u0001'; printf '\\u0001 -&gt; %s\n' "$REPLY"
+str_display_width $'a\x01b'; printf 'raw control -&gt; %s\n' "$REPLY"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/str.sh &gt;/dev/null
+$ str_display_width 'abc'; printf 'abc -&gt; %s\n' "$REPLY"
+abc -&gt; 3
+$ str_display_width '中文'; printf '中文 -&gt; %s\n' "$REPLY"
+中文 -&gt; 4
+$ str_display_width '😊'; printf '😊 -&gt; %s\n' "$REPLY"
+😊 -&gt; 2
+$ str_display_width 'a中b'; printf 'a中b -&gt; %s\n' "$REPLY"
+a中b -&gt; 4
+$ str_display_width '\u0001'; printf '\\u0001 -&gt; %s\n' "$REPLY"
+\u0001 -&gt; 6
+$ str_display_width $'a\x01b'; printf 'raw control -&gt; %s\n' "$REPLY"
+raw control -&gt; 2
+</code></pre>
+<h3 id="str_grep_first_line-multiline-regex-group"><a class="header" href="#str_grep_first_line-multiline-regex-group"><code>str_grep_first_line MULTILINE REGEX [GROUP]</code></a></h3>
+<p>逐行扫描 <code>MULTILINE</code>，并在遇到第一条匹配扩展正则表达式 <code>REGEX</code> 的行时停止。将那次匹配中的捕获组 <code>GROUP</code>（默认为 0）写入 <code>REPLY</code>。组 0 是匹配到的子串，而不是整行。匹配时返回 0，没有任何行匹配时返回 1。</p>
+<pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
+text=$'foo 1\nbar 22\nfoo 3'
+str_grep_first_line "$text" '^foo ([0-9]+)$' 1; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+str_grep_first_line "$text" 'bar [0-9]+' 0; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+str_grep_first_line "$text" 'zzz'; printf 'rc=%s REPLY=[%s]\n' "$?" "$REPLY"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/str.sh &gt;/dev/null
+$ text=$'foo 1\nbar 22\nfoo 3'
+$ str_grep_first_line "$text" '^foo ([0-9]+)$' 1; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+rc=0 REPLY=1
+$ str_grep_first_line "$text" 'bar [0-9]+' 0; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+rc=0 REPLY=bar 22
+$ str_grep_first_line "$text" 'zzz'; printf 'rc=%s REPLY=[%s]\n' "$?" "$REPLY"
+rc=1 REPLY=[]
+</code></pre>
 <h2 id="数组arraysh"><a class="header" href="#数组arraysh">数组（<code>array.sh</code>）</a></h2>
-<p>数组模块提供插入、删除、搜索、拼接和转换辅助函数。<code>array_index</code> 执行线性查找，并将索引写入 <code>REPLY</code>，未找到时写入 <code>-1</code>；它适用于小型数组。<code>array_delete_first_e</code> 删除第一个匹配的元素，且仅适用于索引数组。</p>
-<h2 id="变量varsh"><a class="header" href="#变量varsh">变量（<code>var.sh</code>）</a></h2>
-<p><code>var_bitmap_unpack</code> 将整数中的位解包到具名变量。<code>var_is_associative_array</code> 报告变量是否为关联数组。这些是底层辅助函数；普通别名请使用 <code>local -n</code>。</p>
-<h2 id="浮点floatsh"><a class="header" href="#浮点floatsh">浮点（<code>float.sh</code>）</a></h2>
-<p><code>float_compare A B</code> 使用 <code>awk</code> 比较两个数值字符串。它返回：</p>
-<pre><code class="language-text">0   A 大于 B
-1   A 等于 B
-2   A 小于 B
+<p>接受数组名的数组辅助函数会直接操作调用方的变量；请传入名称，而不是 <code>"${array[@]}"</code>。除非对应条目另有说明，否则使用的是索引数组。删除辅助函数会 unset 元素而不重新编号，因此会留下空洞。这些辅助函数都不会打印结果；示例会显式打印操作前后的内容（或 <code>REPLY</code> 的值）。原地操作的辅助函数不会设置 <code>REPLY</code>。</p>
+<h3 id="array_sort-array_name"><a class="header" href="#array_sort-array_name"><code>array_sort ARRAY_NAME</code></a></h3>
+<p>按 C locale 的字节序升序原地排序索引数组；返回 0，不设置 <code>REPLY</code>。这是字符串顺序，而不是数值顺序：<code>'10'</code> 会排在 <code>'2'</code> 前面。小型数组使用 Bash 比较，大型数组则可能使用保持相同顺序的外部排序。如果需要数值顺序，请在外部使用数值排序。</p>
+<pre><code class="language-bash">. ./src/bashlib/array.sh &gt;/dev/null
+items=('10' '9' '2' '1')
+printf 'before: %s\n' "${items[*]}"
+array_sort items
+printf 'after: %s\n' "${items[*]}"
 </code></pre>
-<p>返回码不是通常的“0 表示相等”约定。这是一个小型辅助函数，而不是高精度数学库；用于金融或科学计算前，请检查精度要求。</p>
+<pre><code class="language-console">$ . ./src/bashlib/array.sh &gt;/dev/null
+$ items=('10' '9' '2' '1')
+$ printf 'before: %s\n' "${items[*]}"
+before: 10 9 2 1
+$ array_sort items
+$ printf 'after: %s\n' "${items[*]}"
+after: 1 10 2 9
+</code></pre>
+<h3 id="array_sorted_insert-array_name-value-rule"><a class="header" href="#array_sorted_insert-array_name-value-rule"><code>array_sorted_insert ARRAY_NAME VALUE [RULE]</code></a></h3>
+<p>将 <code>VALUE</code> 插入已经排序的索引数组，并保持排序顺序。它会修改数组，不设置 <code>REPLY</code>。返回 0；遇到未知规则时打印 <code>Unsupported rule: ...</code> 并返回 1。支持的规则：</p>
+<pre><code class="language-text">&gt;      ascending, C-locale string order (default)
+&lt;      descending, C-locale string order
+-gt    ascending numeric order
+-lt    descending numeric order
+</code></pre>
+<p>数组必须已经按同一规则排好序。字符串规则使用 C locale；数值规则使用 Bash 整数算术，不处理浮点值。</p>
+<pre><code class="language-bash">. ./src/bashlib/array.sh &gt;/dev/null
+items=(1 2 4 5)
+printf 'before: %s\n' "${items[*]}"
+array_sorted_insert items 3 '-gt'
+printf 'after: %s\n' "${items[*]}"
+array_sorted_insert items 3 'bad' 2&gt;/dev/null; printf 'bad rule rc=%s\n' "$?"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/array.sh &gt;/dev/null
+$ items=(1 2 4 5)
+$ printf 'before: %s\n' "${items[*]}"
+before: 1 2 4 5
+$ array_sorted_insert items 3 '-gt'
+$ printf 'after: %s\n' "${items[*]}"
+after: 1 2 3 4 5
+$ array_sorted_insert items 3 'bad' 2&gt;/dev/null; printf 'bad rule rc=%s\n' "$?"
+bad rule rc=1
+</code></pre>
+<h3 id="array_delete_first_e-array_name-value"><a class="header" href="#array_delete_first_e-array_name-value"><code>array_delete_first_e ARRAY_NAME VALUE</code></a></h3>
+<p>从索引数组中移除第一个值等于 <code>VALUE</code> 的元素并返回 0。其余元素保留原索引，因此数组中可能出现空洞。非空数组中没有元素匹配时返回 1；空数组返回 0。不要对关联数组使用它：其键的顺序未定义，因此“第一个”没有意义。不设置 <code>REPLY</code>。</p>
+<pre><code class="language-bash">. ./src/bashlib/array.sh &gt;/dev/null
+items=(1 2 'a 3' 4 5 'a 3' 6)
+printf 'before: %s\n' "${items[*]}"
+array_delete_first_e items 'a 3'; printf 'rc=%s\n' "$?"
+printf 'after: %s\n' "${items[*]}"
+printf 'indices: %s\n' "${!items[*]}"
+array_delete_first_e items 'missing'; printf 'miss rc=%s\n' "$?"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/array.sh &gt;/dev/null
+$ items=(1 2 'a 3' 4 5 'a 3' 6)
+$ printf 'before: %s\n' "${items[*]}"
+before: 1 2 a 3 4 5 a 3 6
+$ array_delete_first_e items 'a 3'; printf 'rc=%s\n' "$?"
+rc=0
+$ printf 'after: %s\n' "${items[*]}"
+after: 1 2 4 5 a 3 6
+$ printf 'indices: %s\n' "${!items[*]}"
+indices: 0 1 3 4 5 6
+$ array_delete_first_e items 'missing'; printf 'miss rc=%s\n' "$?"
+miss rc=1
+</code></pre>
+<h3 id="array_delete_e-array_name-value"><a class="header" href="#array_delete_e-array_name-value"><code>array_delete_e ARRAY_NAME VALUE</code></a></h3>
+<p>从索引数组或关联数组中移除所有值等于 <code>VALUE</code> 的元素。索引数组中的空洞会保留；键不会重新编号。不设置 <code>REPLY</code>。</p>
+<p>返回状态不是可靠的“找到”标志。它是循环的最终状态：只有最后迭代的元素匹配（或数组为空）时才为 0，因此即使之前的匹配项已被移除，它也可能为 1。请检查结果数组，而不是 <code>$?</code>。</p>
+<pre><code class="language-bash">. ./src/bashlib/array.sh &gt;/dev/null
+items=(1 2 'a 3' 4 5 'a 3' 6)
+printf 'before: %s\n' "${items[*]}"
+array_delete_e items 'a 3'; printf 'rc=%s\n' "$?"
+printf 'after: %s\n' "${items[*]}"
+printf 'indices: %s\n' "${!items[*]}"
+items=(); array_delete_e items x; printf 'empty rc=%s\n' "$?"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/array.sh &gt;/dev/null
+$ items=(1 2 'a 3' 4 5 'a 3' 6)
+$ printf 'before: %s\n' "${items[*]}"
+before: 1 2 a 3 4 5 a 3 6
+$ array_delete_e items 'a 3'; printf 'rc=%s\n' "$?"
+rc=1
+$ printf 'after: %s\n' "${items[*]}"
+after: 1 2 4 5 6
+$ printf 'indices: %s\n' "${!items[*]}"
+indices: 0 1 3 4 6
+$ items=(); array_delete_e items x; printf 'empty rc=%s\n' "$?"
+empty rc=0
+</code></pre>
+<h3 id="array_index-value-item-"><a class="header" href="#array_index-value-item-"><code>array_index VALUE ITEM ...</code></a></h3>
+<p>在值列表中搜索第一个与 <code>VALUE</code> 完全相等的项。将其从 0 开始的位置写入 <code>REPLY</code>，未找到时写入 <code>-1</code>；两种情况都返回 0。<code>VALUE</code> 是要搜索的值，其余参数是候选值，因此请用 <code>"${items[@]}"</code> 传入数组；这个辅助函数不接受数组名。有重复匹配时返回第一个位置。</p>
+<pre><code class="language-bash">. ./src/bashlib/array.sh &gt;/dev/null
+items=(red green blue)
+array_index green "${items[@]}"; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+array_index black "${items[@]}"; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/array.sh &gt;/dev/null
+$ items=(red green blue)
+$ array_index green "${items[@]}"; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+rc=0 REPLY=1
+$ array_index black "${items[@]}"; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
+rc=0 REPLY=-1
+</code></pre>
+<h3 id="array_join-array_name-separator"><a class="header" href="#array_join-array_name-separator"><code>array_join ARRAY_NAME SEPARATOR</code></a></h3>
+<p>将所有数组值用字面量 <code>SEPARATOR</code> 连接后写入 <code>REPLY</code>；返回 0。空数组会得到空的 <code>REPLY</code>。<code>SEPARATOR</code> 可以包含 <code>%</code>、反斜杠或多个字符；这些都会作为数据处理。输出关联数组的值时，遵循 Bash 未指定的键迭代顺序，因此不要依赖关联数组的顺序。</p>
+<pre><code class="language-bash">. ./src/bashlib/array.sh &gt;/dev/null
+items=('a 2 c  ' '1 2 3 ' degeg '中文')
+printf 'input: '; printf '[%s]' "${items[@]}"; printf '\n'
+array_join items '|'
+printf 'joined: [%s]\n' "$REPLY"
+items=(x y)
+array_join items '%s'
+printf 'joined: [%s]\n' "$REPLY"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/array.sh &gt;/dev/null
+$ items=('a 2 c  ' '1 2 3 ' degeg '中文')
+$ printf 'input: '; printf '[%s]' "${items[@]}"; printf '\n'
+input: [a 2 c  ][1 2 3 ][degeg][中文]
+$ array_join items '|'
+$ printf 'joined: [%s]\n' "$REPLY"
+joined: [a 2 c  |1 2 3 |degeg|中文]
+$ items=(x y)
+$ array_join items '%s'
+$ printf 'joined: [%s]\n' "$REPLY"
+joined: [x%sy]
+</code></pre>
+<h3 id="array_to_kv_q_str-array_name"><a class="header" href="#array_to_kv_q_str-array_name"><code>array_to_kv_q_str ARRAY_NAME</code></a></h3>
+<p>将一系列以空格分隔的 <code>[key]=value</code> 片段写入 <code>REPLY</code>；返回 0。每个键和值都用 Bash 的 <code>@Q</code> 进行 shell 引号转义；该辅助函数不包含目标数组名。空数组会得到空的 <code>REPLY</code>。索引键通常按数值顺序排列；关联数组的顺序未指定。具体的 shell 引号写法可能因 Bash 版本而异。</p>
+<pre><code class="language-bash">. ./src/bashlib/array.sh &gt;/dev/null
+items=([2]='hello world' [0]='x')
+printf 'input indices: %s\n' "${!items[*]}"
+array_to_kv_q_str items
+printf 'REPLY: %s\n' "$REPLY"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/array.sh &gt;/dev/null
+$ items=([2]='hello world' [0]='x')
+$ printf 'input indices: %s\n' "${!items[*]}"
+input indices: 0 2
+$ array_to_kv_q_str items
+$ printf 'REPLY: %s\n' "$REPLY"
+REPLY: ['0']='x' ['2']='hello world'
+</code></pre>
+<h2 id="变量varsh"><a class="header" href="#变量varsh">变量（<code>var.sh</code>）</a></h2>
+<p>这些是底层辅助函数；普通别名请使用 <code>local -n</code>。</p>
+<h3 id="var_bitmap_unpack-bitmap-varbit-varbit-"><a class="header" href="#var_bitmap_unpack-bitmap-varbit-varbit-"><code>var_bitmap_unpack BITMAP VAR:BIT [VAR:BIT ...]</code></a></h3>
+<p>对于每个 <code>VAR:BIT</code> 参数，将 <code>BITMAP</code> 的第 <code>BIT</code> 位（<code>0</code> 或 <code>1</code>）赋值给 <code>VAR</code>。<code>BITMAP</code> 是可供 Bash 算术使用的整数；<code>BIT</code> 是非负的位位置。写入具名变量，而不是 <code>REPLY</code>，并返回 0。按照 Bash 的动态作用域规则，变量会在调用方作用域中创建或赋值，因此如果希望它们是局部变量，请在调用方声明为局部变量。</p>
+<pre><code class="language-bash">. ./src/bashlib/var.sh &gt;/dev/null
+bitmap=$((2#1011010))
+unset a b c d
+printf 'before: a=%s b=%s c=%s d=%s\n' "${a-}" "${b-}" "${c-}" "${d-}"
+var_bitmap_unpack "$bitmap" a:0 b:1 c:4 d:7
+printf 'after: a=%s b=%s c=%s d=%s\n' "$a" "$b" "$c" "$d"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/var.sh &gt;/dev/null
+$ bitmap=$((2#1011010))
+$ unset a b c d
+$ printf 'before: a=%s b=%s c=%s d=%s\n' "${a-}" "${b-}" "${c-}" "${d-}"
+before: a= b= c= d=
+$ var_bitmap_unpack "$bitmap" a:0 b:1 c:4 d:7
+$ printf 'after: a=%s b=%s c=%s d=%s\n' "$a" "$b" "$c" "$d"
+after: a=0 b=1 c=1 d=0
+</code></pre>
+<h3 id="var_is_associative_array-var_name"><a class="header" href="#var_is_associative_array-var_name"><code>var_is_associative_array VAR_NAME</code></a></h3>
+<p>当具名变量是关联数组时返回 0；对于索引数组、标量或未设置的变量返回 1。它接受变量名，而不是变量的值，并且不设置 <code>REPLY</code>。</p>
+<pre><code class="language-bash">. ./src/bashlib/var.sh &gt;/dev/null
+declare -A map=([k]=v)
+var_is_associative_array map; printf 'assoc rc=%s\n' "$?"
+items=(a b)
+var_is_associative_array items; printf 'indexed rc=%s\n' "$?"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/var.sh &gt;/dev/null
+$ declare -A map=([k]=v)
+$ var_is_associative_array map; printf 'assoc rc=%s\n' "$?"
+assoc rc=0
+$ items=(a b)
+$ var_is_associative_array items; printf 'indexed rc=%s\n' "$?"
+indexed rc=1
+</code></pre>
+<h2 id="浮点floatsh"><a class="header" href="#浮点floatsh">浮点（<code>float.sh</code>）</a></h2>
+<h3 id="float_compare-a-b"><a class="header" href="#float_compare-a-b"><code>float_compare A B</code></a></h3>
+<p>使用 <code>awk</code> 比较数值字符串 <code>A</code> 和 <code>B</code>，并采用函数局部的 <code>LC_ALL=C</code>，因此小数点不受 locale 影响。它不设置 <code>REPLY</code>；结果只通过返回状态表示。该状态表示“A 大于 B”、“A 等于 B”或“A 小于 B”；它不使用通常的“0 表示成功/相等”约定，因此请在分支前保存它。输入不会经过验证；如果两个值不都是数值字符串，会遵循 <code>awk</code> 的字符串比较规则，而不是数值转换。这是一个小型辅助函数，而不是高精度数学库；用于金融或科学计算前，请检查精度要求。</p>
+<pre><code class="language-bash">. ./src/bashlib/float.sh &gt;/dev/null
+for pair in '2.5 1.5' '1.5 1.5' '1.5 2.5'; do
+    set -- $pair
+    float_compare "$1" "$2"
+    status=$?
+    if (( status == 0 )); then
+        printf '%s vs %s: A &gt; B (rc=%s)\n' "$1" "$2" "$status"
+    elif (( status == 1 )); then
+        printf '%s vs %s: A = B (rc=%s)\n' "$1" "$2" "$status"
+    else
+        printf '%s vs %s: A &lt; B (rc=%s)\n' "$1" "$2" "$status"
+    fi
+done
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/float.sh &gt;/dev/null
+$ for pair in '2.5 1.5' '1.5 1.5' '1.5 2.5'; do
+&gt;     set -- $pair
+&gt;     float_compare "$1" "$2"
+&gt;     status=$?
+&gt;     if (( status == 0 )); then
+&gt;         printf '%s vs %s: A &gt; B (rc=%s)\n' "$1" "$2" "$status"
+&gt;     elif (( status == 1 )); then
+&gt;         printf '%s vs %s: A = B (rc=%s)\n' "$1" "$2" "$status"
+&gt;     else
+&gt;         printf '%s vs %s: A &lt; B (rc=%s)\n' "$1" "$2" "$status"
+&gt;     fi
+&gt; done
+2.5 vs 1.5: A &gt; B (rc=0)
+1.5 vs 1.5: A = B (rc=1)
+1.5 vs 2.5: A &lt; B (rc=2)
+</code></pre>
 <h2 id="导入"><a class="header" href="#导入">导入</a></h2>
-<p>这些文件会防止被加载两次。每个 shell 只 source 一次；不要只 source 模块的一半并忽略错误。<code>grammar.sh</code> 会检查基本 Bash 特性，并可能以受控方式调整 locale 设置。</p>
+<p>这些文件会防止被加载两次。每个 shell 只 source 一次；不要只 source 模块的一半并忽略错误。<code>grammar.sh</code> 会检查基本 Bash 特性，并可能以受控方式调整 locale 设置；参见 <a href="locale.html">Locale 要求</a>。</p>
 
                     </main>
 

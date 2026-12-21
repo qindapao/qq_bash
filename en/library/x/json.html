@@ -94,10 +94,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-97a225d5.js";
+            window.path_to_searchindex_js = "../../searchindex-898e5c7d.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-4206ef9d.js"></script>
+        <script src="../../toc-1df83e6a.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -239,32 +239,342 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="json-and-flat-conversion"><a class="header" href="#json-and-flat-conversion">JSON and flat conversion</a></h1>
-<h2 id="json-round-trip"><a class="header" href="#json-round-trip">JSON round-trip</a></h2>
-<p>The JSON helpers are in <code>xj.sh</code> and require the optional <code>gobolt</code> command:</p>
-<pre><code class="language-bash">. ./src/bashlib/x.sh
-. ./src/bashlib/xj.sh
-
-x_to_json t
-printf '%s\n' "$REPLY"
-
-declare -A t2=()
-x_from_json t2 '{"a":1,"items":[true,null]}'
+<p>The JSON helpers live in <code>xj.sh</code> and require the optional <code>gobolt</code> executable in
+<code>PATH</code>. The core tree (<code>x.sh</code>) and extension helpers (<code>xe.sh</code>) do not depend on
+<code>gobolt</code> or JSON. Source the layer you need:</p>
+<pre><code class="language-bash">. ./src/bashlib/x.sh &gt;/dev/null   # core
+. ./src/bashlib/xe.sh             # flat layers, graft, push/pop, rebuild
+. ./src/bashlib/xj.sh             # x_to_json / x_from_json
 </code></pre>
-<p><code>x_to_json</code> accepts an optional physical path. <code>x_from_json</code> accepts optional
-path arguments for extracting a subtree. The JSON layer maps <code>null</code>, <code>true</code>,
-<code>false</code>, numbers, strings, objects, and arrays to the <code>x</code> tree.</p>
+<p>Output: (none; the first load’s capability table is suppressed with
+<code>&gt;/dev/null</code>).</p>
+<p>The flat examples use this setup (the same fixture tree as the README). It
+produces no output.</p>
+<pre><code class="language-bash">declare -gA t=()
+fixture () {
+    t=()
+    x_init t "$X_TYPE_OBJ"
+    x_inserts t "" \
+        "{name}$X" "Lattice" \
+        "{items}$X" "$X_VALUE_NULL_ARR" \
+        "{items}$X[0]$X" "one" \
+        "{items}$X[1]$X" "two" \
+        "{meta}$X" "$X_VALUE_NULL_OBJ" \
+        "{meta}$X{owner}$X" "Ada"
+}
+</code></pre>
+<p>Output: (none; setup only).</p>
+<h2 id="json-round-trip"><a class="header" href="#json-round-trip">JSON round-trip</a></h2>
+<pre><code class="language-text">x_to_json TREE [PATH]
+</code></pre>
+<ul>
+<li><strong>Args:</strong> associative-array name; optional path (empty/omitted means the whole
+tree).</li>
+<li><strong>Reads:</strong> the tree (and optionally the selected subtree).</li>
+<li><strong>Writes:</strong> <code>REPLY</code> = JSON text. <code>REPLY</code> is cleared first.</li>
+<li><strong>Returns:</strong> <code>X_RET_ENUM_OK</code>; <code>X_RET_ENUM_KEY_OTHER_TOOL_NOT_INSTALLED</code>;
+<code>X_RET_ENUM_KEY_PARAMETER_LENGTH_EXCEEDS_LIMIT</code> (a serialized key exceeds the
+per-argument limit; large trees otherwise fall back to a slower writer);
+<code>X_RET_ENUM_TREE_NOT_HAVE_ROOT</code> when the root node has neither object nor
+array type; plus path errors from the walk.</li>
+<li><strong>Side effects:</strong> none; the tree is unchanged. JSON is pretty-printed by
+<code>gobolt</code>.</li>
+</ul>
+<p>Values map as follows: a leaf string not ending in <code>$X</code> is a JSON string;
+<code>X_VALUE_TRUE</code>/<code>X_VALUE_FALSE</code> are booleans; <code>X_VALUE_NULL</code> is <code>null</code>;
+<code>X_VALUE_NULL_OBJ</code>/<code>X_VALUE_NULL_ARR</code> are empty containers; and a leaf string
+ending in <code>$X</code> is written as a raw JSON number. That is why there are two
+different values for the number <code>42</code> and the string <code>42</code>:</p>
+<pre><code class="language-text">"42$X"   -&gt; 42
+"42"     -&gt; "42"
+</code></pre>
+<pre><code class="language-bash">declare -A j=()
+x_init j "$X_TYPE_OBJ"
+x_inserts j "" \
+    "{name}$X" "Lattice" \
+    "{count}$X" "42" \
+    "{ratio}$X" "3.5$X" \
+    "{enabled}$X" "$X_VALUE_TRUE" \
+    "{missing}$X" "$X_VALUE_NULL" \
+    "{items}$X" "$X_VALUE_NULL_ARR" \
+    "{items}$X[0]$X" "one"
+x_to_json j
+printf '%s\n' "$REPLY"
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">{
+    "count": "42",
+    "enabled": true,
+    "items": [
+        "one"
+    ],
+    "missing": null,
+    "name": "Lattice",
+    "ratio": 3.5
+}
+</code></pre>
+<p><code>gobolt</code> is checked before the empty-tree shortcut, so even an empty tree needs
+<code>gobolt</code> installed. An empty root object produces <code>{}</code> and an empty root array
+produces <code>[]</code>.</p>
+<pre><code class="language-text">x_from_json OUT_ASSOC JSON_STRING [BJSON_PATH ...]
+</code></pre>
+<ul>
+<li><strong>Args:</strong> output associative-array name; JSON text; optional <code>gobolt</code> bjson
+path components selecting a subtree.</li>
+<li><strong>Reads:</strong> JSON through <code>gobolt</code>.</li>
+<li><strong>Writes:</strong> <code>OUT_ASSOC</code>, cleared first, then the parsed tree. Numbers become
+leaves ending in <code>$X</code>, booleans/null become the corresponding markers, and
+strings/empty containers become the corresponding x values.</li>
+<li><strong>Returns:</strong> <code>X_RET_ENUM_OK</code>; <code>X_RET_ENUM_KEY_OTHER_TOOL_NOT_INSTALLED</code>;
+<code>X_RET_ENUM_KEY_BJSON_TYPE_INVALID</code> when the selected JSON value is not an
+object or array (for example a scalar root).</li>
+<li><strong>Side effects:</strong> none beyond the output tree. The current implementation
+builds the tree with <code>x_insert</code> and does not propagate each insert’s result
+constant; keys that cannot be represented as x paths are not reported as a
+parse error.</li>
+</ul>
+<p>The JSON root must be an object or an array. The optional arguments are
+<code>gobolt</code> bjson path components, for example <code>0</code> to select the first array
+element or <code>nested</code> to select an object key.</p>
+<pre><code class="language-bash">declare -A r=()
+x_from_json r '{"a":1,"b":[true,null],"s":"x"}'
+x_dump r
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">r(1) -&gt;
+    {s}(2) =&gt; x
+    {b}(3)
+        0(4) = true\u001c
+        1(5) = null\u001c
+    {a}(6) =&gt; 1\u001c
+    max_index =&gt; 7
+</code></pre>
+<pre><code class="language-bash">declare -A e=()
+x_from_json e '[{"a":1},{"b":2}]' 0
+x_dump e
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">e(1) -&gt;
+    {a}(2) =&gt; 1\u001c
+    max_index =&gt; 3
+</code></pre>
+<p><code>x_get_arg_limits</code> reports the command-line budget used by <code>x_to_json</code>:</p>
+<pre><code class="language-text">x_get_arg_limits OUT_ASSOC [ARG_COUNT]
+</code></pre>
+<p>It clears <code>OUT_ASSOC</code> and writes <code>MAX_ARG_STRLEN</code> and <code>AVAILABLE</code> (byte counts).
+It returns <code>X_RET_ENUM_OK</code> or an error from capturing the environment.</p>
+<pre><code class="language-bash">declare -A lim=()
+x_get_arg_limits lim 10
+printf 'MAX_ARG_STRLEN=%s AVAILABLE=%s\n' "${lim[MAX_ARG_STRLEN]}" "${lim[AVAILABLE]}"
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">MAX_ARG_STRLEN=31744 AVAILABLE=31724
+</code></pre>
+<p>The values vary by platform and shell; this transcript is from an MSYS2
+checkout.</p>
 <h2 id="flat-conversion"><a class="header" href="#flat-conversion">Flat conversion</a></h2>
-<p><code>x_to_flat_array</code>, <code>x_to_flat_assoc</code>, and <code>x_layer_get_flat</code> expose one fully
-flat tree layer as ordinary Bash data: every child must be a leaf or an empty
-container. Nested containers return <code>X_FLAT_IS_NOT_MATCH</code>; flatten them
-separately or walk the tree instead.</p>
-<p><code>x_graft</code> attaches a subtree at a prefix. <code>x_pop_tree</code> and <code>x_shift_tree</code> move a
-subtree out. <code>x_flat_to_tree</code> is a replacement: it deletes the target subtree
-before writing the flat data. These are builder APIs, intentionally separate
-from the simple <code>x_get_leaf</code> path.</p>
+<p>A <strong>flat layer</strong> is a node whose direct children are all leaves or empty
+containers. The flat APIs do not recursively flatten nested objects or arrays.
+Asking for a nested container’s layer returns <code>X_FLAT_IS_NOT_MATCH</code>; walk the
+tree or flatten subtrees separately.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Constant</th><th>Meaning</th></tr>
+</thead>
+<tbody>
+<tr><td><code>X_FLAT_IS_MATCH</code></td><td>node is flat and matches the requested shape</td></tr>
+<tr><td><code>X_FLAT_IS_NOT_MATCH</code></td><td>wrong shape or a child is not flat</td></tr>
+<tr><td><code>X_FLAT_ARRAY_NULL</code></td><td>reserved; not produced by the current implementation</td></tr>
+<tr><td><code>X_FLAT_ASSOC_NULL</code></td><td>reserved; not produced by the current implementation</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>x_layer_get_flat</code> returns <code>X_FLAT_IS_MATCH</code> with an empty output for a target
+that is a null leaf. For a normal leaf it returns <code>X_FLAT_IS_NOT_MATCH</code>; empty
+and non-empty containers are handled according to the requested shape. The
+output variable must already be declared as the matching array kind.</p>
+<pre><code class="language-text">x_layer_get_flat arr|obj TREE PATH OUT_VAR [NODE_ID]
+</code></pre>
+<ul>
+<li><strong>Args:</strong> expected shape (<code>arr</code> or <code>obj</code>); tree name; path; output variable
+name (indexed array for <code>arr</code>, associative array for <code>obj</code>); optional known
+node ID.</li>
+<li><strong>Reads:</strong> the target layer.</li>
+<li><strong>Writes:</strong> <code>OUT_VAR</code>, cleared first. For <code>arr</code>, values in array order; for
+<code>obj</code>, keys are the object key strings and values are the leaf values. Value
+markers are preserved. Empty containers appear as markers.</li>
+<li><strong>Returns:</strong> <code>X_FLAT_IS_MATCH</code>; <code>X_FLAT_IS_NOT_MATCH</code>; the reserved
+<code>X_FLAT_ARRAY_NULL</code>/<code>X_FLAT_ASSOC_NULL</code>; path errors
+(<code>X_RET_ENUM_KEY_IS_NOTFOUND</code>, <code>X_RET_ENUM_KEY_IS_INVALID</code>,
+<code>X_RET_ENUM_KEY_OUT_OF_INDEX</code>, <code>X_RET_ENUM_KEY_IS_NULL</code>); or
+<code>X_RET_ENUM_KEY_IS_INVALID</code> for a missing output name.</li>
+<li><strong>Side effects:</strong> <code>OUT_VAR</code> is cleared.</li>
+</ul>
+<pre><code class="language-bash">fixture
+declare -A flat=()
+if x_to_flat_assoc t "{meta}$X" flat; then
+    printf 'count=%s owner=%s\n' "${#flat[@]}" "${flat[owner]}"
+else
+    printf 'not a flat object\n'
+fi
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">count=1 owner=Ada
+</code></pre>
+<pre><code class="language-bash">fixture
+declare -a vals=()
+if x_to_flat_array t "{items}$X" vals; then
+    printf 'values=%s\n' "${vals[*]}"
+else
+    printf 'not a flat array\n'
+fi
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">values=one two
+</code></pre>
+<p>With the same tree, flattening the non-flat root fails (the reason is reported
+on stderr):</p>
+<pre><code class="language-bash">fixture
+declare -A nf=()
+if x_to_flat_assoc t "" nf 2&gt;/dev/null; then
+    printf 'flat\n'
+else
+    printf 'not flat\n'
+fi
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">not flat
+</code></pre>
+<p>The convenience wrappers have these signatures:</p>
+<pre><code class="language-text">x_to_flat_array TREE PATH OUT_ARRAY     [NODE_ID]
+x_to_flat_assoc TREE PATH OUT_ASSOC     [NODE_ID]
+</code></pre>
+<p>Both wrappers call <code>x_layer_get_flat</code>.</p>
+<p>The pop/shift flat wrappers read the last/first array element as a flat layer and
+then delete it. They act only after the flat read succeeds:</p>
+<pre><code class="language-text">x_pop_to_flat_array   TREE PARENT_PATH OUT_ARRAY
+x_pop_to_flat_assoc   TREE PARENT_PATH OUT_ASSOC
+x_shift_to_flat_array TREE PARENT_PATH OUT_ARRAY
+x_shift_to_flat_assoc TREE PARENT_PATH OUT_ASSOC
+</code></pre>
+<p>They return the flat/path/delete constants. For example:</p>
+<pre><code class="language-bash">declare -A a=()
+x_init a "$X_TYPE_ARR"
+x_inserts a "" \
+    "[0]$X" "keep" \
+    "[1]$X" "$X_VALUE_NULL_ARR" \
+    "[1]$X[0]$X" "x" \
+    "[1]$X[1]$X" "y"
+declare -a out=()
+printf '%s\n' '--- before ---'
+x_dump a
+x_pop_to_flat_array a "" out
+printf 'popped=%s\n' "${out[*]}"
+printf '%s\n' '--- after ---'
+x_dump a
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">--- before ---
+a(1) -&gt;
+    0(2) = keep
+    1(3)
+        0(4) = x
+        1(5) = y
+    max_index =&gt; 6
+popped=x y
+--- after ---
+a(1) -&gt;
+    0(2) = keep
+    max_index =&gt; 6
+</code></pre>
+<p>Changed: the last element was flattened into <code>out</code> and removed.</p>
+<p><code>x_flat_to_tree</code> writes a flat layer as a subtree. It deletes the target first,
+then inserts the flat children, so an existing target is replaced. Empty flat
+data creates an empty container. An associative flat array becomes object keys;
+an indexed flat array becomes array indexes.</p>
+<pre><code class="language-text">x_flat_to_tree TREE TARGET_PATH FLAT_ARRAY [OUT_ARRAY]
+</code></pre>
+<ul>
+<li><strong>Args:</strong> tree name; target path; name of an indexed or associative array;
+optional output array.</li>
+<li><strong>Reads:</strong> <code>FLAT_ARRAY</code> and <code>TREE</code>.</li>
+<li><strong>Writes:</strong> replaces the target subtree. If <code>OUT_ARRAY</code> is supplied it is
+cleared and receives the target prefix’s <code>node_id physical_key</code> pair.</li>
+<li><strong>Returns:</strong> <code>X_RET_ENUM_OK</code> or propagated <code>x_delete</code>/<code>x_qinserts</code> constants
+(including <code>X_RET_ENUM_KEY_IS_INVALID</code> for invalid paths).</li>
+<li><strong>Side effects:</strong> target replacement. A target path containing an array
+insertion token ending in <code>)$X</code> is a hook form: the implementation skips the
+pre-delete in that case, so the insert semantics of the token apply.</li>
+</ul>
+<pre><code class="language-bash">declare -A a=()
+x_init a "$X_TYPE_OBJ"
+x_insert a "{list}$X" "$X_VALUE_NULL_OBJ"
+x_insert a "{list}$X{old}$X" "1"
+declare -a f=("x" "y")
+printf '%s\n' '--- before ---'
+x_dump a
+x_flat_to_tree a "{list}$X" f
+printf '%s\n' '--- after ---'
+x_dump a
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">--- before ---
+a(1) -&gt;
+    {list}(2)
+        {old}(3) =&gt; 1
+    max_index =&gt; 4
+--- after ---
+a(1) -&gt;
+    {list}(4)
+        0(5) = x
+        1(6) = y
+    max_index =&gt; 7
+</code></pre>
+<p>Changed: the old object under <code>{list}</code> was replaced by an array of the flat
+values.</p>
+<p><code>x_push_flat</code> and <code>x_unshift_flat</code> add a flat layer as the new last/first element
+of an array node:</p>
+<pre><code class="language-text">x_push_flat    TREE ARRAY_PATH FLAT_ARRAY [OUT_ARRAY]
+x_unshift_flat TREE ARRAY_PATH FLAT_ARRAY [OUT_ARRAY]
+</code></pre>
+<p>The flat array becomes the value of one new array element; it is not spliced
+into the parent array’s elements. Empty associative flat data creates an empty
+object element, and empty indexed data creates an empty array element.
+<code>OUT_ARRAY</code>, when supplied, is cleared and receives the new element’s
+<code>node_id physical_key</code> pair. Path/insertion constants propagate.</p>
+<pre><code class="language-bash">declare -A c=()
+x_init c "$X_TYPE_ARR"
+declare -a flatarr=(a b)
+printf '%s\n' '--- before ---'
+x_dump c
+x_push_flat c "" flatarr
+printf '%s\n' '--- after ---'
+x_dump c
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">--- before ---
+c(1) -&gt;
+    []\u001c
+    max_index =&gt; 2
+--- after ---
+c(1) -&gt;
+    0(2)
+        0(3) = a
+        1(4) = b
+    max_index =&gt; 5
+</code></pre>
+<p>Changed: the flat array became one new array element.</p>
+<h2 id="search"><a class="header" href="#search">Search</a></h2>
+<p><code>x_search</code> is an empty placeholder. It currently does nothing and returns
+<code>X_RET_ENUM_OK</code>; do not rely on it. Implement searching with your own <code>x_walk</code>
+callback, or use <code>x_iter</code>/<code>x_get_leaf</code> for direct lookups.</p>
 <h2 id="important-rules"><a class="header" href="#important-rules">Important rules</a></h2>
 <pre><code class="language-text">The tree is associative data, not a hidden runtime.
 Fast insert APIs require trusted paths and shapes.
+JSON conversion requires gobolt in PATH and reports X_RET_ENUM_KEY_OTHER_TOOL_NOT_INSTALLED when it is missing.
+Flat-layer conversion is single-layer only; nested containers are not flattened.
+Do not rely on x_search; it is currently a no-op placeholder.
 Do not rely on raw CR/NUL in Microsoft/Git Bash tree data.
 </code></pre>
 <p>For the full node-state machine and performance tradeoffs, read

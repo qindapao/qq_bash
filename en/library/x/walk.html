@@ -94,10 +94,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-97a225d5.js";
+            window.path_to_searchindex_js = "../../searchindex-898e5c7d.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-4206ef9d.js"></script>
+        <script src="../../toc-1df83e6a.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -239,47 +239,360 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="walking-dumping-and-rebuilding"><a class="header" href="#walking-dumping-and-rebuilding">Walking, dumping, and rebuilding</a></h1>
+<p>The examples below use this setup (the same fixture tree as the README) and
+map kind constants to readable names. It produces no output.</p>
+<pre><code class="language-bash">declare -gA t=()
+fixture () {
+    t=()
+    x_init t "$X_TYPE_OBJ"
+    x_inserts t "" \
+        "{name}$X" "Lattice" \
+        "{items}$X" "$X_VALUE_NULL_ARR" \
+        "{items}$X[0]$X" "one" \
+        "{items}$X[1]$X" "two" \
+        "{meta}$X" "$X_VALUE_NULL_OBJ" \
+        "{meta}$X{owner}$X" "Ada"
+}
+kind_name () {
+    case "$1" in
+        "$X_NODE_KIND_OBJ")       printf 'object' ;;
+        "$X_NODE_KIND_ARR")       printf 'array' ;;
+        "$X_NODE_KIND_OBJ_EMPTY") printf 'empty-object' ;;
+        "$X_NODE_KIND_ARR_EMPTY") printf 'empty-array' ;;
+        "$X_NODE_KIND_LEAF")      printf 'leaf' ;;
+        "$X_NODE_KIND_LEAF_NULL") printf 'null-leaf' ;;
+        *)                        printf 'unknown' ;;
+    esac
+}
+</code></pre>
+<p>Output: (none; setup only).</p>
 <h2 id="callback-walk"><a class="header" href="#callback-walk">Callback walk</a></h2>
-<p><code>x_walk</code> traverses the tree and invokes a callback for each descendant; the start
-node itself is not called. The callback receives the node kind, index token/key,
-value, physical token/key, node ID, and parent ID.</p>
-<pre><code class="language-bash">x_walk t "" my_callback
+<pre><code class="language-text">x_walk TREE [PREFIX] [CALLBACK]
 </code></pre>
-<p><code>x_walk_dict_tree</code> is the dictionary-oriented walk used by class and tooling
-code.</p>
+<ul>
+<li><strong>Args:</strong> tree name; optional starting path (empty means root); optional
+callback function name (default <code>x_cb_print</code>).</li>
+<li><strong>Reads:</strong> every descendant of the starting node, not the starting node
+itself.</li>
+<li><strong>Writes:</strong> through the callback; no output variable.</li>
+<li><strong>Returns:</strong> <code>X_RET_ENUM_OK</code> when the walk finishes; the callback’s
+non-<code>X_RET_ENUM_OK</code> return constant when the callback stops the walk; path
+errors (<code>X_RET_ENUM_KEY_IS_NOTFOUND</code>, <code>X_RET_ENUM_KEY_IS_INVALID</code>,
+<code>X_RET_ENUM_KEY_OUT_OF_INDEX</code>, <code>X_RET_ENUM_KEY_IS_NULL</code>) for a bad prefix.</li>
+<li><strong>Side effects:</strong> callback invocations. Keep callback state in global
+variables or return a stop code; the callback sees one node at a time.</li>
+</ul>
+<p>The callback is called with eight positional arguments:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Argument</th><th>Meaning</th></tr>
+</thead>
+<tbody>
+<tr><td><code>$1</code></td><td>node kind (<code>X_NODE_KIND_*</code>)</td></tr>
+<tr><td><code>$2</code></td><td>index token: <code>{key}</code> for an object child, <code>[i]</code> for an array child</td></tr>
+<tr><td><code>$3</code></td><td>logical index full path, e.g. <code>{items}$X[0]$X</code></td></tr>
+<tr><td><code>$4</code></td><td>leaf value; empty-container marker for an empty container; empty string for a non-empty container</td></tr>
+<tr><td><code>$5</code></td><td>physical token: <code>{key}</code> or <code>&lt;id&gt;</code></td></tr>
+<tr><td><code>$6</code></td><td>physical full path, e.g. <code>{items}$X&lt;4&gt;$X</code></td></tr>
+<tr><td><code>$7</code></td><td>node ID</td></tr>
+<tr><td><code>$8</code></td><td>parent node ID</td></tr>
+</tbody>
+</table>
+</div>
+<p>The contract is:</p>
+<ol>
+<li>The starting node itself is not called; only its descendants.</li>
+<li>A parent’s callback always runs before the callback of any of its
+descendants.</li>
+<li>Each node is called exactly once.</li>
+<li>If the callback returns a constant other than <code>X_RET_ENUM_OK</code>, the walk stops
+and <code>x_walk</code> returns that value.</li>
+</ol>
+<p>The order of siblings and of sibling subtrees is deliberately not part of the
+contract. Do not depend on it for ordered work; use <code>x_iter</code> on one layer when
+you need the child order. The current implementation reports all direct
+children before descending and uses a stack for subtrees.</p>
+<pre><code class="language-bash">fixture
+show () {
+    printf 'kind=%s index=%s phy=%s value=%s id=%s parent=%s\n' \
+        "$(kind_name "$1")" "${3//$X/|}" "${6//$X/|}" "$4" "$7" "$8"
+}
+x_walk t "" show
+</code></pre>
+<p>With the tree from <a href="README.html#a-tree-in-one-example">the README example</a>:</p>
+<p>Output:</p>
+<pre><code class="language-text">kind=leaf index={name}| phy={name}| value=Lattice id=2 parent=1
+kind=array index={items}| phy={items}| value= id=3 parent=1
+kind=object index={meta}| phy={meta}| value= id=6 parent=1
+kind=leaf index={meta}|{owner}| phy={meta}|{owner}| value=Ada id=7 parent=6
+kind=leaf index={items}|[0]| phy={items}|&lt;4&gt;| value=one id=4 parent=3
+kind=leaf index={items}|[1]| phy={items}|&lt;5&gt;| value=two id=5 parent=3
+</code></pre>
+<p>The child of an array is reported with a logical <code>[0]</code> in <code>$2</code>/<code>$3</code> and a
+physical <code>&lt;4&gt;</code> in <code>$5</code>/<code>$6</code>. The direct siblings are reported before their
+descendants; do not infer that this order will stay the same in future releases.</p>
+<p><code>x_cb_print</code> is the default callback. It prints one line containing all eight
+arguments and returns <code>X_RET_ENUM_OK</code>. The empty tree below has no descendants,
+so it demonstrates the call without printing a raw kind value:</p>
+<pre><code class="language-bash">declare -A d=()
+x_init d "$X_TYPE_OBJ"
+x_walk d "" x_cb_print
+printf 'walk finished\n'
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">walk finished
+</code></pre>
+<p>Early stop uses the callback’s return constant:</p>
+<pre><code class="language-bash">fixture
+n=0
+stop () {
+    n=$((n+1))
+    printf 'visit %s node=%s\n' "$n" "$7"
+    ((n == 2)) &amp;&amp; return "$X_RET_ENUM_KEY_IS_INVALID"
+    return 0
+}
+if x_walk t "" stop; then
+    printf 'walk finished\n'
+else
+    printf 'walk stopped early\n'
+fi
+printf 'visits=%s\n' "$n"
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">visit 1 node=2
+visit 2 node=3
+walk stopped early
+visits=2
+</code></pre>
+<h3 id="dictionary-only-walk"><a class="header" href="#dictionary-only-walk">Dictionary-only walk</a></h3>
+<pre><code class="language-text">x_walk_dict_tree TREE [PREFIX] [CALLBACK]
+</code></pre>
+<p><code>x_walk_dict_tree</code> is the faster walker for a pure object-keyed tree. It skips
+node-type and index-path resolution and invokes the same eight-argument callback
+with object keys as both the index and physical token/path. It assumes there are
+no array nodes. If an object contains an array child, it stops with
+<code>X_RET_ENUM_KEY_IS_INVALID</code> (and reports invalid node data to stderr); an array
+node is not descended. It returns <code>X_RET_ENUM_OK</code> when it finishes, the
+callback’s non-<code>X_RET_ENUM_OK</code> constant if stopped, path errors for a bad prefix,
+or <code>X_RET_ENUM_KEY_IS_INVALID</code> for an array/unknown node. Use <code>x_walk</code> for trees
+that may contain arrays or for arbitrary subtrees.</p>
+<pre><code class="language-bash">declare -A d=()
+x_init d "$X_TYPE_OBJ"
+x_inserts d "" "{a}$X" "1" "{b}$X" "$X_VALUE_NULL_OBJ" "{b}$X{c}$X" "2"
+show () {
+    printf 'kind=%s index=%s phy=%s value=%s id=%s parent=%s\n' \
+        "$(kind_name "$1")" "${3//$X/|}" "${6//$X/|}" "$4" "$7" "$8"
+}
+x_walk_dict_tree d "" show
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">kind=leaf index={a}| phy={a}| value=1 id=2 parent=1
+kind=object index={b}| phy={b}| value= id=3 parent=1
+kind=leaf index={b}|{c}| phy={b}|{c}| value=2 id=4 parent=3
+</code></pre>
 <h2 id="iteration"><a class="header" href="#iteration">Iteration</a></h2>
-<p><code>x_iter</code> writes child records into an indexed array. It prints nothing:</p>
-<pre><code class="language-bash">x_iter OUT_ARRAY TREE [PREFIX] [BITMAP] [NODE_ID]
+<pre><code class="language-text">x_iter OUT_ARRAY TREE [PREFIX] [BITMAP] [NODE_ID]
 </code></pre>
-<p>Use a bitmap to choose fields. The default bitmap is <code>2#01001</code> (type and
-physical token); <code>31</code> selects all five fields:</p>
-<pre><code class="language-text">type   index   value   physical_token   node_id
-</code></pre>
-<p>The index is an integer for arrays and a key for objects. For example:</p>
-<pre><code class="language-bash">declare -a row=()
-x_iter row t "" 31
-for ((i=0; i&lt;${#row[@]}; i+=5)); do
-    printf 'type=%s index=%s value=%s phy=%s node=%s\n' \
-        "${row[i]}" "${row[i+1]}" "${row[i+2]}" "${row[i+3]}" "${row[i+4]}"
+<ul>
+<li><strong>Args:</strong> indexed output array name; tree name; optional starting
+prefix (empty = root); optional bitmap; optional known node ID.</li>
+<li><strong>Reads:</strong> only the direct children of the selected node (not descendants).</li>
+<li><strong>Writes:</strong> <code>OUT_ARRAY</code>, cleared first, then the enabled fields appended for
+each child. Nothing is printed.</li>
+<li><strong>Returns:</strong> <code>X_RET_ENUM_OK</code>; propagates path errors
+(<code>X_RET_ENUM_KEY_IS_NOTFOUND</code>, <code>X_RET_ENUM_KEY_IS_INVALID</code>,
+<code>X_RET_ENUM_KEY_OUT_OF_INDEX</code>, <code>X_RET_ENUM_KEY_IS_NULL</code>).</li>
+<li><strong>Side effects:</strong> <code>OUT_ARRAY</code> is replaced. If <code>NODE_ID</code> is supplied, <code>PREFIX</code>
+is not resolved and must correspond to that ID; this is a trusted fast path.</li>
+</ul>
+<p>Fields are appended in this fixed order, and each enabled field is one array
+element. The record length therefore depends on the bitmap:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Bit</th><th>Value</th><th>Field</th></tr>
+</thead>
+<tbody>
+<tr><td>0</td><td>1</td><td>node kind (<code>X_NODE_KIND_*</code>)</td></tr>
+<tr><td>1</td><td>2</td><td>index token: integer for arrays, <code>{key}</code> for objects</td></tr>
+<tr><td>2</td><td>4</td><td>value: raw leaf, empty-container marker, or empty string for a non-empty container</td></tr>
+<tr><td>3</td><td>8</td><td>physical token: <code>{key}</code> or <code>&lt;id&gt;</code></td></tr>
+<tr><td>4</td><td>16</td><td>node ID</td></tr>
+</tbody>
+</table>
+</div>
+<p>The default bitmap is <code>2#01001</code> (25): node kind and physical token. Bitmap <code>31</code>
+selects all five fields. Because each field is a separate array element, spaces
+and newlines in values are not re-split.</p>
+<pre><code class="language-bash">fixture
+declare -a row=()
+x_iter row t "{meta}$X" 31
+for ((i = 0; i &lt; ${#row[@]}; i += 5)); do
+    printf '%s | %s | %s | %s | %s\n' \
+        "$(kind_name "${row[i]}")" "${row[i+1]}" "${row[i+2]}" \
+        "${row[i+3]}" "${row[i+4]}"
 done
 </code></pre>
-<p>The fields are stored as separate array elements, so values containing spaces
-do not need to be split or re-parsed. <code>x_iter</code> is designed for batch and tool
-code; tight paths should use direct arrays or <code>x_walk</code>.</p>
-<h2 id="dump-and-rebuild"><a class="header" href="#dump-and-rebuild">Dump and rebuild</a></h2>
-<pre><code class="language-bash">x_dump t '' 4 2
-x_rebuild_from_dump t "$dump_text"
+<p>Output:</p>
+<pre><code class="language-text">leaf | {owner} | Ada | {owner} | 7
 </code></pre>
-<p><code>x_dump</code> prints a human-readable tree and is intentionally recursive; it is a
-debugging tool. <code>x_rebuild_from_dump</code> parses that format into a fresh tree: it
-supports escaped keys, multiline keys and values, empty containers, and arrays.
-The dump’s <code>max_index</code> line is ignored; <code>max_index</code> and physical IDs are
-regenerated.</p>
+<p>For an array parent, field 2 is <code>0</code>, <code>1</code>, and so on; field 3 is the physical
+<code>&lt;id&gt;</code> token. <code>x_iter</code> only addresses the selected layer. Use <code>x_walk</code> to walk
+descendants, or call <code>x_iter</code> recursively with a physical prefix or node ID.</p>
+<h2 id="dump-and-rebuild"><a class="header" href="#dump-and-rebuild">Dump and rebuild</a></h2>
+<pre><code class="language-text">x_dump TREE [PREFIX] [INDENT_WIDTH] [MASK]
+</code></pre>
+<ul>
+<li><strong>Args:</strong> tree name; optional path; indentation width (default <code>4</code>); optional
+print mask (default <code>0b111</code>, decimal 7).</li>
+<li><strong>Reads:</strong> the selected node and all descendants.</li>
+<li><strong>Writes:</strong> a readable dump to stdout. It does not set <code>REPLY</code>.</li>
+<li><strong>Returns:</strong> <code>X_RET_ENUM_OK</code>; path errors
+(<code>X_RET_ENUM_KEY_IS_NOTFOUND</code>, <code>X_RET_ENUM_KEY_IS_INVALID</code>,
+<code>X_RET_ENUM_KEY_OUT_OF_INDEX</code>, <code>X_RET_ENUM_KEY_IS_NULL</code>) for a bad prefix.</li>
+<li><strong>Side effects:</strong> none. The walk is recursive; it is a debugging/interchange
+tool, not the right tool for very large trees in a tight loop.</li>
+</ul>
+<p>Mask bits:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Bit</th><th>Value</th><th>Effect</th></tr>
+</thead>
+<tbody>
+<tr><td>0</td><td>1</td><td>print node IDs in parentheses</td></tr>
+<tr><td>1</td><td>2</td><td>print leaf values and empty-container markers</td></tr>
+<tr><td>2</td><td>4</td><td>print array indexes; when off, array children are labeled <code>o</code></td></tr>
+<tr><td>3</td><td>8</td><td>sort object keys; array order is never sorted</td></tr>
+</tbody>
+</table>
+</div>
+<p>The default prints IDs, values, and array indexes, and preserves object
+insertion order. The header is <code>NAME(root_id) -&gt; PHYSICAL_PREFIX</code> (empty for the
+root). Object children print <code>{key}(id) =&gt; value</code>; array children print
+<code>index(id) = value</code>. Non-empty containers have no <code>=&gt;</code>/<code>=</code> value, and the final
+line is <code>max_index =&gt; N</code>. Control characters in values, including the separator,
+are escaped (for example <code>\u001c</code>). Multiline keys/values use <code>|</code> continuation
+lines; the dump is designed to round-trip. The optional prefix appears after
+<code>-&gt;</code>.</p>
+<pre><code class="language-bash">fixture
+x_dump t '' 4 15
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">t(1) -&gt;
+    {items}(3)
+        0(4) = one
+        1(5) = two
+    {meta}(6)
+        {owner}(7) =&gt; Ada
+    {name}(2) =&gt; Lattice
+    max_index =&gt; 8
+</code></pre>
+<p>Mask 15 adds object-key sorting; compare the <code>{items}</code>, <code>{meta}</code>, <code>{name}</code> order
+with the default dump in the README.</p>
+<pre><code class="language-text">x_rebuild_from_dump OUT_ASSOC DUMP_STRING
+</code></pre>
+<ul>
+<li><strong>Args:</strong> output associative array name; dump text.</li>
+<li><strong>Reads:</strong> the dump text generated by <code>x_dump</code> or a compatible dump.</li>
+<li><strong>Writes:</strong> <code>OUT_ASSOC</code>, cleared first, then filled with the rebuilt tree.</li>
+<li><strong>Returns:</strong> <code>X_RET_ENUM_OK</code>; <code>X_RET_ENUM_TREE_IS_INVALID</code> for an
+empty/invalid dump; other insert constants may propagate.</li>
+<li><strong>Side effects:</strong> <code>max_index</code> and physical IDs are regenerated; the dump’s
+<code>max_index</code> line is ignored. Escaped keys, multiline keys/values, empty
+containers, and arrays are supported.</li>
+</ul>
+<pre><code class="language-bash">fixture
+x_delete t "{name}$X"
+dump=$(x_dump t)
+declare -A r=()
+printf '%s\n' '--- source ---'
+x_dump t
+x_rebuild_from_dump r "$dump"
+printf '%s\n' '--- rebuilt ---'
+x_dump r
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">--- source ---
+t(1) -&gt;
+    {items}(3)
+        0(4) = one
+        1(5) = two
+    {meta}(6)
+        {owner}(7) =&gt; Ada
+    max_index =&gt; 8
+--- rebuilt ---
+r(1) -&gt;
+    {items}(2)
+        0(3) = one
+        1(4) = two
+    {meta}(5)
+        {owner}(6) =&gt; Ada
+    max_index =&gt; 7
+</code></pre>
+<p>Changed: the source still has sparse IDs; the rebuilt tree is compact.</p>
+<p>Use JSON or the dump format for persistence; do not save a tree with
+<code>declare -p</code> and source it later.</p>
 <h2 id="equality-and-ids"><a class="header" href="#equality-and-ids">Equality and IDs</a></h2>
-<p><code>x_equals</code> compares two trees as logical data, including the complete key/value
-set. Physical IDs are not part of the comparison. <code>x_id_rebuild TREE OUT</code> writes a
-compacted copy into OUT; it does not modify TREE. Use it when you need canonical
-IDs in dumps, not as a prerequisite for <code>x_equals</code>.</p>
+<pre><code class="language-text">x_equals TREE_A TREE_B
+</code></pre>
+<p><code>x_equals</code> walks both trees and compares the root kind, every logical index
+path, each node’s kind, and each leaf value. Array order is significant; object
+key order is not. It
+ignores physical IDs and <code>max_index</code>, so it does not require an ID rebuild:</p>
+<pre><code class="language-bash">fixture
+if x_equals t t; then
+    printf 'trees are equal\n'
+else
+    printf 'trees differ\n'
+fi
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">trees are equal
+</code></pre>
+<p>It returns <code>X_RET_ENUM_OK</code> for logical equality and
+<code>X_RET_ENUM_TREE_IS_NOT_SAME</code> otherwise; the latter also prints a diagnostic on
+stderr.</p>
+<pre><code class="language-text">x_id_rebuild OLD_TREE NEW_TREE
+</code></pre>
+<p><code>x_id_rebuild</code> writes a compacted copy of <code>OLD_TREE</code> into the already-declared
+associative array <code>NEW_TREE</code>. IDs are reassigned in <code>x_walk</code> visit order after
+<code>X_ROOT_ID</code>, and <code>NEW_TREE[max_index]</code> is set to the next free ID. The old tree
+is unchanged. <strong>It is not in-place:</strong> use two different array names.
+Passing the same name clears the input before it can be walked. New IDs are
+internal identifiers; compare data with <code>x_equals</code>, not with IDs.</p>
+<pre><code class="language-bash">fixture
+declare -A ids=()
+printf '%s\n' '--- source ---'
+x_dump t
+x_id_rebuild t ids
+printf '%s\n' '--- rebuilt ---'
+x_dump ids
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">--- source ---
+t(1) -&gt;
+    {name}(2) =&gt; Lattice
+    {items}(3)
+        0(4) = one
+        1(5) = two
+    {meta}(6)
+        {owner}(7) =&gt; Ada
+    max_index =&gt; 8
+--- rebuilt ---
+ids(1) -&gt;
+    {name}(2) =&gt; Lattice
+    {items}(3)
+        0(6) = one
+        1(7) = two
+    {meta}(4)
+        {owner}(5) =&gt; Ada
+    max_index =&gt; 8
+</code></pre>
+<p>Changed: several IDs changed but the logical tree was preserved; the source tree
+is unchanged. See
+<a href="nodes.html#node-ids">Node IDs</a> for how IDs are allocated.</p>
 
                     </main>
 

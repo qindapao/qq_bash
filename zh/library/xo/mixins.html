@@ -94,10 +94,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-103d8e5d.js";
+            window.path_to_searchindex_js = "../../searchindex-eaf5473c.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-e6b8e3b5.js"></script>
+        <script src="../../toc-54cf5af2.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -239,72 +239,287 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="继承与-mixin"><a class="header" href="#继承与-mixin">继承与 Mixin</a></h1>
-<h2 id="单继承"><a class="header" href="#单继承">单继承</a></h2>
-<p>一个类只有一个父类。<code>{SUP}</code> 指定父类；<code>{FLT}</code> 决定形态。类会继承父类的字段和方法，自身定义优先。</p>
-<p>基类是：</p>
-<pre><code class="language-text">Base        扁平根
-BaseX       树根
+<p><code>xo</code> 使用单继承。类在其 <code>{MIX}</code> 字段中列出一组只含方法的 Mixin，单个对象可以通过 <code>{OBJMIX}</code> 获得运行时能力。Mixin 从不注入字段。使用它的类必须声明其方法读取或写入的每个字段。</p>
+<p>解析顺序是：</p>
+<pre><code class="language-text">class method  &gt;  class-level mixin (left to right)  &gt;  inherited method
 </code></pre>
-<p>类通过 <code>{FLT}</code> 选择形态。扁平类继承 <code>FLT=1</code>；树类使用 <code>FLT=0</code> 和 <code>x</code> 树机制。</p>
+<p><code>{MIX}</code> 列表会被继承，并在每个类上重新应用。因此，即使父类自己实现了同名方法，没有自身方法的子类也可以获得类级 Mixin 方法。完整解析规则见<a href="methods.html">方法与分派</a>。</p>
 <h2 id="类级-mixin"><a class="header" href="#类级-mixin">类级 Mixin</a></h2>
-<p>类在 <code>{MIX}</code> 中列出只添加方法、不添加字段的 Mixin：</p>
-<pre><code class="language-bash">declare -gA EnemyObj=(
-    [{CLS}$X]=Enemy
-    [{SUP}$X]=Entity
-    [{MIX}$X]='M_Shield M_Blink'
-    ...
+<p>类级 Mixin 像树模板一样声明，但永远不会构建为对象：</p>
+<pre><code class="language-bash">readonly M_RingStaticTemplate='
+    M_RingObj -&gt;
+        {CLS} =&gt; M_Ring
+        {SUP} =&gt; Base
+        {FLT} =&gt; 1
+        {REQUIRES} =&gt; FLT=1
+'
+
+M_Ring_ring () { REPLY=ring; }
+M_Ring_tick () { REPLY=ring; }
+
+XO_MIXIN_METHODS[M_Ring]='ring tick'
+</code></pre>
+<p>该定义不打印任何内容。模板用于提供 Mixin 的名称、<code>{REQUIRES}</code> 声明和文档；<code>xo_init</code> 不会根据它创建 <code>M_RingObj</code> 对象。在 <code>XO_MIXIN_METHODS</code> 中注册 Mixin 自身的公共方法。只有钩子的 Mixin 使用 <code>XO_MIXIN_METHODS[M_Name]=''</code>。</p>
+<p>类通过在 <code>{MIX}</code> 中列出 Mixin 来使用它：</p>
+<pre><code class="language-bash">declare -gA HostObj=(
+    ["{CLS}$X"]=Host
+    ["{SUP}$X"]=Base
+    ["{MIX}$X"]='M_Ring M_Other'
+    ["{OBJMIX}$X"]=''
+    [hits]=0
+    [shield]=0
 )
 </code></pre>
-<p>Mixin 声明是模板 <code>M_ShieldStaticTemplate</code>；它不会构建为对象。Mixin 方法成为该类方法列表的一部分。查找顺序是：</p>
-<pre><code class="language-text">类方法
-Mixin 方法
-继承方法
-</code></pre>
-<p>支持对象级 Mixin 的类必须在其模板或扁平类数组中声明 <code>{OBJMIX}</code> 字段（例如 <code>{OBJMIX} =&gt;</code>）。否则 <code>xo_obj_mixin_add</code> 会拒绝调用。</p>
-<p>Mixin 可以在其第一个位置声明 <code>{REQUIRES}</code>，以记录预期的形态和字段：</p>
-<pre><code class="language-text">{REQUIRES} =&gt; FLT=1 bi_cd inv_cd
-{REQUIRES} =&gt; FLT=0
-</code></pre>
-<p>只有 <code>FLT</code> 形态会被强制执行。<code>{REQUIRES}</code> 中要求的字段名仅供参考；初始化不会验证它们。</p>
+<p>该定义不打印任何内容。在 <code>xo_init</code> 时，每个类会获得类似 <code>Host_ring</code> 的包装函数，用于调用 <code>M_Ring_ring</code>。如果类已经拥有 <code>Host_ring</code>，则保留它自己的函数。<code>{MIX}</code> 中第一个提供该方法的 Mixin 胜出。私有 Mixin 函数 <code>M_Ring__helper</code>（双下划线）不会被注入。</p>
+<p>Mixin 使用的字段（例如上面的 <code>shield</code>）必须由宿主类声明。<code>{REQUIRES}</code> 行记录这些依赖；例如 <code>{REQUIRES} =&gt; FLT=1 shield</code>。框架只强制执行 <code>FLT=1</code> / <code>FLT=0</code> 的形态检查。其后的依赖名称只是文档，不是运行时验证。</p>
+<ul>
+<li><code>{REQUIRES} =&gt; FLT=1 ...</code> 仅允许扁平类。</li>
+<li><code>{REQUIRES} =&gt; FLT=0 ...</code> 仅允许树类。</li>
+<li>省略 <code>FLT</code> 表示两种形态都允许；此时 Mixin 实现必须自行处理普通字段键和包装字段键。</li>
+</ul>
+<p><code>FLT</code> 标记通常位于首位。当类 Mixin 列表被注入以及添加对象 Mixin 时，不匹配会被拒绝。下面描述的 <code>_init</code> 和 <code>_cleanup</code> 钩子属于对象级 Mixin；类级 Mixin 方法在 <code>xo_init</code> 时注入，该注入过程不会调用它们的钩子函数。</p>
+<p><a id="object-level-mixins"></a></p>
 <h2 id="对象级-mixin"><a class="header" href="#对象级-mixin">对象级 Mixin</a></h2>
-<p>单个对象可以在运行时获得和失去能力：</p>
-<pre><code class="language-bash">xo_obj_mixin_add    OBJ_boss M_BuffInvuln M_BuffMissile
-xo_obj_mixin_delete OBJ_boss M_BuffInvuln
-xo_obj_mixin_list   OBJ_boss
-xo_obj_call         OBJ_boss buff_tick
-xo_obj_call_all     OBJ_boss buff_tick
+<p>对象级 Mixin 在运行时添加到单个存活对象。类必须具有生效的 <code>{OBJMIX}</code> 字段：该字段可以是自身的或继承的，初始值为空。扁平类写入 <code>["{OBJMIX}$X"]=''</code>；树类写入模板行 <code>{OBJMIX} =&gt; </code>，末尾带一个空格。</p>
+<p>没有该字段时，<code>xo_obj_mixin_add</code> 会拒绝调用。这是有意为之：直接写入 <code>{OBJMIX}$X</code> 会创建树遍历器和 <code>x_dump</code> 看不到的键。请使用公共的添加/删除函数：</p>
+<pre><code class="language-text">xo_obj_mixin_add    OBJ M_A [M_B ...]
+xo_obj_mixin_delete OBJ [M_A ...]
+xo_obj_mixin_list   OBJ
 </code></pre>
-<p><code>add</code> 和 <code>delete</code> 按顺序应用其参数，并在一次调用中拒绝重复名称。添加一个已经存在的能力不会做任何事，也不会再次运行其初始化。</p>
-<h2 id="初始化与清理函数"><a class="header" href="#初始化与清理函数">初始化与清理函数</a></h2>
-<p>存储状态的能力应同时实现这两个函数：</p>
-<pre><code class="language-bash"># A flat class uses plain field names. Tree classes use wrapped names.
-M_Shield__init () {
+<ul>
+<li>添加多个名称时，按参数顺序应用。该顺序就是它们的优先级：对于 <code>xo_obj_call</code>，方法的第一个提供者胜出。移除并重新添加一个 Mixin 会将它移到优先级顺序的末尾。</li>
+<li>添加对象已经拥有的能力是幂等的。它的 <code>_init</code> 不会再次运行。</li>
+<li>一次性能力可以在 <code>_init</code> 内部自行移除。添加循环会继续处理剩余参数，之后单独再添加一次可以再次触发它。</li>
+<li>在一次添加调用中重复名称是调用方错误，会在注入任何内容之前被拒绝。</li>
+<li>不带名称的删除会移除所有持有的对象 Mixin。未知名称会被忽略。一次删除调用中的重复名称会被拒绝。</li>
+<li>删除后，每个方法的下一个提供者接管。如果没有提供者，<code>xo_obj_call</code> 回退到类包装函数。</li>
+<li><code>xo_obj_call_all</code> 调用提供该方法的每个提供者，不回退到类。它不会调用类自身的方法。</li>
+<li>对象级方法在添加 Mixin 时从 <code>XO_MIXIN_METHODS</code> 读取。之后定义新方法不会将其添加到现有路由。</li>
+<li>没有公共方法的 Mixin 只有在具有 <code>_init</code> 钩子时才允许使用。</li>
+<li>在添加时会针对类检查 Mixin 的形态。</li>
+</ul>
+<p>每个对象级能力都可以提供两个可选的私有钩子：</p>
+<pre><code class="language-bash">M_Shield__init () {
     local -n s=$1
-    s[shield_ttl]=300
-    s[shield_on]=1
+    s[shield]=1
 }
 
 M_Shield__cleanup () {
     local -n s=$1
-    s[shield_ttl]=0
-    s[shield_on]=0
+    s[shield]=0
 }
 </code></pre>
-<ul>
-<li><code>_init</code> 在能力注册后运行。</li>
-<li><code>_cleanup</code> 在能力被移除、回收或销毁前运行。</li>
-<li>这些函数使用私有的前导下划线，因此不能作为方法调用，多个能力也可以使用同一个函数名。</li>
-</ul>
-<p>当能力拥有计时器、世界效果或在该能力缺席时仍会被其他代码读取的状态时，必须执行清理。等待之后的 <code>_init</code> 太迟了。没有存储状态的能力可以两个函数都不实现，或只实现一个公共方法。</p>
-<h2 id="调用顺序"><a class="header" href="#调用顺序">调用顺序</a></h2>
-<pre><code class="language-text">add      -&gt; _init
-delete   -&gt; _cleanup
-fire     -&gt; _cleanup，然后将实体送入复用池
-bury     -&gt; _cleanup，然后销毁对象变量
+<p>这些钩子定义不打印任何内容。完整函数名使用双下划线；它们不是公共方法，也永远不会由 <code>xo_obj_call</code> 路由。<code>_init</code> 在能力添加之后运行。<code>_cleanup</code> 在能力被删除移除之前、对象被回收之前以及对象被销毁之前运行。当对象自身的字段即将消失时，清理也会运行，因为能力可能修改过另一个对象或全局状态。框架不会回滚或传播钩子的返回状态。</p>
+<p>对象初始没有任何能力。在 <code>xo_obj_born</code> 之后或 <code>&lt;Class&gt;_born</code> 内部添加初始能力；<code>born</code> 本身不会注入它们。</p>
+<h2 id="可运行的-mixin-示例"><a class="header" href="#可运行的-mixin-示例">可运行的 Mixin 示例</a></h2>
+<p>在仓库根目录的新 shell 中运行此示例。它涵盖类级 Mixin、两个对象级 Mixin、幂等添加、钩子、扇出、删除/回收/销毁时的清理，以及缺少 <code>{OBJMIX}</code> 的错误。</p>
+<pre><code class="language-bash">. ./src/bashlib/xo.sh &gt;/dev/null
+
+declare -ga MIXLOG=()
+declare -ga CALLS=()
+
+M_Ring_ring () { REPLY=ring; }
+M_Ring_tick () { REPLY=ring; }
+M_Shield_hit () { REPLY=shield-hit; }
+M_Shield_tick () {
+    local -n s=$1
+    s[shield]=$(( s[shield] + 1 ))
+    CALLS+=(shield)
+    REPLY="shield:${s[shield]}"
+}
+M_Shield__init () {
+    local -n s=$1
+    s[shield]=1
+    MIXLOG+=(init:M_Shield)
+}
+M_Shield__cleanup () {
+    local -n s=$1
+    s[shield]=0
+    MIXLOG+=(cleanup:M_Shield)
+}
+M_Fire_tick () { CALLS+=(fire); REPLY=fire; }
+
+readonly M_RingStaticTemplate='
+    M_RingObj -&gt;
+        {CLS} =&gt; M_Ring
+        {SUP} =&gt; Base
+        {FLT} =&gt; 1
+        {REQUIRES} =&gt; FLT=1
+'
+readonly M_ShieldStaticTemplate='
+    M_ShieldObj -&gt;
+        {CLS} =&gt; M_Shield
+        {SUP} =&gt; Base
+        {FLT} =&gt; 1
+        {REQUIRES} =&gt; FLT=1 shield
+'
+readonly M_FireStaticTemplate='
+    M_FireObj -&gt;
+        {CLS} =&gt; M_Fire
+        {SUP} =&gt; Base
+        {FLT} =&gt; 1
+        {REQUIRES} =&gt; FLT=1
+'
+
+declare -gA HostObj=(
+    ["{CLS}$X"]=Host
+    ["{SUP}$X"]=Base
+    ["{MIX}$X"]='M_Ring'
+    ["{OBJMIX}$X"]=''
+    [hits]=0
+    [shield]=0
+)
+Host_born () {
+    local -n s=$1
+    s[hits]=${2:-0}
+    s[shield]=0
+}
+Host_retire () { :; }
+Host_hit () {
+    local -n s=$1
+    s[hits]=$(( s[hits] + 1 ))
+    REPLY=host-hit
+}
+
+declare -gA NoMixObj=(
+    ["{CLS}$X"]=NoMix
+    ["{SUP}$X"]=Base
+)
+
+XO_RESET_FIELDS[Host]='hits shield'
+XO_CLASS_FLAT_OBJ_VARS[HostObj]=1
+XO_CLASS_METHODS[Host]='born hit retire'
+XO_CLASS_FLAT_OBJ_VARS[NoMixObj]=1
+XO_CLASS_METHODS[NoMix]=''
+XO_MIXIN_METHODS[M_Ring]='ring tick'
+XO_MIXIN_METHODS[M_Shield]='hit tick'
+XO_MIXIN_METHODS[M_Fire]='tick'
+
+xo_init 1
+
+host_state () {
+    local h=$1
+    local -n r=$h
+    printf '%s: hits=%s shield=%s\n' "$h" "${r[hits]}" "${r[shield]}"
+    unset -n r
+}
+
+xo_obj_born_named OBJ_host Host 2
+
+printf '%s\n' '--- class-level mixin ---'
+xo_call OBJ_host tick
+printf 'xo_call tick=%s\n' "$REPLY"
+xo_call OBJ_host hit
+printf 'xo_call hit=%s\n' "$REPLY"
+
+printf '%s\n' '--- object-level M_Shield ---'
+xo_obj_mixin_list OBJ_host
+printf 'before list=[%s]\n' "$REPLY"
+host_state OBJ_host
+xo_obj_mixin_add OBJ_host M_Shield
+xo_obj_mixin_add OBJ_host M_Shield
+xo_obj_mixin_list OBJ_host
+printf 'after add list=[%s]\n' "$REPLY"
+printf 'hooks=%s\n' "${MIXLOG[*]}"
+host_state OBJ_host
+xo_obj_call OBJ_host hit
+printf 'xo_obj_call hit=%s\n' "$REPLY"
+xo_call OBJ_host hit
+printf 'xo_call hit=%s\n' "$REPLY"
+xo_obj_call OBJ_host tick
+printf 'xo_obj_call tick=%s\n' "$REPLY"
+host_state OBJ_host
+
+printf '%s\n' '--- fan-out M_Fire ---'
+xo_obj_mixin_add OBJ_host M_Fire
+CALLS=()
+xo_obj_call_all OBJ_host tick
+printf 'CALLS=%s\n' "${CALLS[*]}"
+
+printf '%s\n' '--- delete M_Shield ---'
+xo_obj_mixin_delete OBJ_host M_Shield
+xo_obj_mixin_list OBJ_host
+printf 'list=[%s]\n' "$REPLY"
+printf 'hooks=%s\n' "${MIXLOG[*]}"
+host_state OBJ_host
+xo_obj_call OBJ_host hit
+printf 'xo_obj_call hit=%s\n' "$REPLY"
+
+xo_obj_mixin_delete OBJ_host M_Fire
+CALLS=()
+REPLY=sentinel
+xo_obj_call_all OBJ_host tick
+printf 'no object mixins: CALLS=%s REPLY=%s status=%s\n' \
+    "${CALLS[*]:-empty}" "$REPLY" "$?"
+
+printf '%s\n' '--- fire cleanup ---'
+xo_obj_born_named OBJ_mixfire Host
+xo_obj_mixin_add OBJ_mixfire M_Shield
+host_state OBJ_mixfire
+MIXLOG=()
+xo_obj_fire OBJ_mixfire
+printf 'hooks=%s\n' "${MIXLOG[*]}"
+host_state OBJ_mixfire
+xo_fire_stats Host
+
+printf '%s\n' '--- bury cleanup ---'
+xo_obj_born_named OBJ_mixbury Host
+xo_obj_mixin_add OBJ_mixbury M_Shield
+host_state OBJ_mixbury
+MIXLOG=()
+xo_obj_bury OBJ_mixbury
+printf 'hooks=%s\n' "${MIXLOG[*]}"
+printf 'OBJ_mixbury var=%s\n' \
+    "$(declare -p OBJ_mixbury &gt;/dev/null 2&gt;&amp;1 &amp;&amp; echo present || echo gone)"
+
+printf '%s\n' '--- missing OBJMIX ---'
+xo_obj_born_named OBJ_nomix NoMix
+if xo_obj_mixin_add OBJ_nomix M_Shield 2&gt;&amp;1; then
+    printf 'add unexpectedly succeeded\n'
+else
+    printf 'add failed as expected\n'
+fi
 </code></pre>
-<p>销毁即使对象自身的字段消失也会运行清理，因为能力可能修改过另一个对象或全局状态。例如，Boss 的减速增益会存储一个目标句柄，并调用飞机的减速添加/移除辅助函数；Boss 的清理只移除该来源。</p>
-<h2 id="mixin-从不注入字段"><a class="header" href="#mixin-从不注入字段">Mixin 从不注入字段</a></h2>
-<p>Mixin 只提供方法。使用它的类必须声明其方法访问的字段。只存在于 Mixin 中的字段是未声明字段的 bug。</p>
+<pre><code class="language-text">--- class-level mixin ---
+xo_call tick=ring
+xo_call hit=host-hit
+--- object-level M_Shield ---
+before list=[]
+OBJ_host: hits=3 shield=0
+after add list=[M_Shield]
+hooks=init:M_Shield
+OBJ_host: hits=3 shield=1
+xo_obj_call hit=shield-hit
+xo_call hit=host-hit
+xo_obj_call tick=shield:2
+OBJ_host: hits=4 shield=2
+--- fan-out M_Fire ---
+CALLS=shield fire
+--- delete M_Shield ---
+list=[M_Fire]
+hooks=init:M_Shield cleanup:M_Shield
+OBJ_host: hits=4 shield=0
+xo_obj_call hit=host-hit
+no object mixins: CALLS=empty REPLY=sentinel status=0
+--- fire cleanup ---
+OBJ_mixfire: hits=0 shield=1
+hooks=cleanup:M_Shield
+OBJ_mixfire: hits=0 shield=0
+Host             1 / 512
+--- bury cleanup ---
+OBJ_mixbury: hits=0 shield=1
+hooks=cleanup:M_Shield
+OBJ_mixbury var=gone
+--- missing OBJMIX ---
+[ERR] xo: class 'NoMix' must declare '{OBJMIX} =&gt; ' to use object mixins
+Call stack:
+  1: xo_obj_mixin_add() at ./src/bashlib/xo.sh:2007
+add failed as expected
+</code></pre>
+<p>类级 <code>M_Ring</code> 提供 <code>tick</code>。对象级 <code>M_Shield</code> 仅对 <code>xo_obj_call</code> 覆盖 <code>hit</code>；<code>xo_call</code> 仍继续使用 <code>Host_hit</code>。第二次添加是无操作，不会记录第二次 <code>_init</code>。删除时的清理会清除 <code>shield</code> 并仅移除该能力。扇出先运行 <code>M_Shield</code>，再按添加顺序运行 <code>M_Fire</code>。fire 和 bury 都会运行清理，bury 随后移除整个变量。<code>NoMix</code> 没有 <code>{OBJMIX}</code> 字段，因此添加会在创建路由之前被拒绝。</p>
+<h2 id="继承交互"><a class="header" href="#继承交互">继承交互</a></h2>
+<p>单继承由 <code>{SUP}</code> 声明。子类会接收父类的字段和生效方法，子类自身的字段和方法优先。同名字段会覆盖；树容器会按照<a href="classes.html">类定义</a>中的形态规则合并。来自 <code>{MIX}</code> 的类级 Mixin 会重新应用到子类，这就是为什么除非子类声明自己的方法，否则 Mixin 可以覆盖父类自身的方法。对象级 Mixin 不会被继承：它们属于单个对象，并会在 bury/fire 清理时被移除。</p>
+<p>Mixin 是行为，而不是类型。<code>xo_is_a</code> 只检查类继承关系，从不检查 Mixin 是否存在。</p>
 
                     </main>
 

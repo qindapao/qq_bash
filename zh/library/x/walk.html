@@ -94,10 +94,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-103d8e5d.js";
+            window.path_to_searchindex_js = "../../searchindex-eaf5473c.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-e6b8e3b5.js"></script>
+        <script src="../../toc-54cf5af2.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -239,34 +239,299 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="遍历转储与重建"><a class="header" href="#遍历转储与重建">遍历、转储与重建</a></h1>
+<p>下面的示例使用此设置（与 README 中相同的测试树），并将种类常量映射为可读名称。它不产生输出。</p>
+<pre><code class="language-bash">declare -gA t=()
+fixture () {
+    t=()
+    x_init t "$X_TYPE_OBJ"
+    x_inserts t "" \
+        "{name}$X" "Lattice" \
+        "{items}$X" "$X_VALUE_NULL_ARR" \
+        "{items}$X[0]$X" "one" \
+        "{items}$X[1]$X" "two" \
+        "{meta}$X" "$X_VALUE_NULL_OBJ" \
+        "{meta}$X{owner}$X" "Ada"
+}
+kind_name () {
+    case "$1" in
+        "$X_NODE_KIND_OBJ")       printf 'object' ;;
+        "$X_NODE_KIND_ARR")       printf 'array' ;;
+        "$X_NODE_KIND_OBJ_EMPTY") printf 'empty-object' ;;
+        "$X_NODE_KIND_ARR_EMPTY") printf 'empty-array' ;;
+        "$X_NODE_KIND_LEAF")      printf 'leaf' ;;
+        "$X_NODE_KIND_LEAF_NULL") printf 'null-leaf' ;;
+        *)                        printf 'unknown' ;;
+    esac
+}
+</code></pre>
+<p>输出：（无；仅完成设置）。</p>
 <h2 id="回调遍历"><a class="header" href="#回调遍历">回调遍历</a></h2>
-<p><code>x_walk</code> 遍历树，并为每个后代调用回调；起始节点本身不会触发回调。回调接收节点种类、索引标记/键、值、物理标记/键、节点 ID 和父节点 ID。</p>
-<pre><code class="language-bash">x_walk t "" my_callback
+<pre><code class="language-text">x_walk TREE [PREFIX] [CALLBACK]
 </code></pre>
-<p><code>x_walk_dict_tree</code> 是类和工具代码使用的面向字典的遍历。</p>
+<ul>
+<li><strong>参数：</strong> 树名称；可选的起始路径（空表示根节点）；可选的回调函数名称（默认 <code>x_cb_print</code>）。</li>
+<li><strong>读取：</strong> 起始节点的每个后代，但不包括起始节点本身。</li>
+<li><strong>写入：</strong> 通过回调函数写入；没有输出变量。</li>
+<li><strong>返回：</strong> 遍历完成时返回 <code>X_RET_ENUM_OK</code>；回调停止遍历时返回回调的非 <code>X_RET_ENUM_OK</code> 返回常量；前缀无效时返回路径错误（<code>X_RET_ENUM_KEY_IS_NOTFOUND</code>、<code>X_RET_ENUM_KEY_IS_INVALID</code>、<code>X_RET_ENUM_KEY_OUT_OF_INDEX</code>、<code>X_RET_ENUM_KEY_IS_NULL</code>）。</li>
+<li><strong>副作用：</strong> 调用回调函数。请将回调状态保存在全局变量中或返回停止码；回调每次看到一个节点。</li>
+</ul>
+<p>回调函数会收到八个位置参数：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>参数</th><th>含义</th></tr>
+</thead>
+<tbody>
+<tr><td><code>$1</code></td><td>节点种类（<code>X_NODE_KIND_*</code>）</td></tr>
+<tr><td><code>$2</code></td><td>索引标记：对象子节点使用 <code>{key}</code>，数组子节点使用 <code>[i]</code></td></tr>
+<tr><td><code>$3</code></td><td>逻辑索引完整路径，例如 <code>{items}$X[0]$X</code></td></tr>
+<tr><td><code>$4</code></td><td>叶子值；空容器使用空容器标记；非空容器使用空字符串</td></tr>
+<tr><td><code>$5</code></td><td>物理标记：<code>{key}</code> 或 <code>&lt;id&gt;</code></td></tr>
+<tr><td><code>$6</code></td><td>物理完整路径，例如 <code>{items}$X&lt;4&gt;$X</code></td></tr>
+<tr><td><code>$7</code></td><td>节点 ID</td></tr>
+<tr><td><code>$8</code></td><td>父节点 ID</td></tr>
+</tbody>
+</table>
+</div>
+<p>约定如下：</p>
+<ol>
+<li>起始节点本身不会被调用；只会调用它的后代。</li>
+<li>父节点的回调总是在其任何后代的回调之前运行。</li>
+<li>每个节点恰好被调用一次。</li>
+<li>如果回调返回 <code>X_RET_ENUM_OK</code> 以外的常量，遍历会停止，<code>x_walk</code> 返回该值。</li>
+</ol>
+<p>兄弟节点及兄弟子树的顺序有意不属于约定的一部分。不要依赖它来完成有序工作；需要子节点顺序时，请对单层使用 <code>x_iter</code>。当前实现会先报告所有直接子节点再向下遍历，并使用栈处理子树。</p>
+<pre><code class="language-bash">fixture
+show () {
+    printf 'kind=%s index=%s phy=%s value=%s id=%s parent=%s\n' \
+        "$(kind_name "$1")" "${3//$X/|}" "${6//$X/|}" "$4" "$7" "$8"
+}
+x_walk t "" show
+</code></pre>
+<p>使用<a href="README.html#a-tree-in-one-example">README 示例</a>中的树：</p>
+<p>输出：</p>
+<pre><code class="language-text">kind=leaf index={name}| phy={name}| value=Lattice id=2 parent=1
+kind=array index={items}| phy={items}| value= id=3 parent=1
+kind=object index={meta}| phy={meta}| value= id=6 parent=1
+kind=leaf index={meta}|{owner}| phy={meta}|{owner}| value=Ada id=7 parent=6
+kind=leaf index={items}|[0]| phy={items}|&lt;4&gt;| value=one id=4 parent=3
+kind=leaf index={items}|[1]| phy={items}|&lt;5&gt;| value=two id=5 parent=3
+</code></pre>
+<p>数组的子节点在 <code>$2</code>/<code>$3</code> 中以逻辑 <code>[0]</code> 报告，在 <code>$5</code>/<code>$6</code> 中以物理 <code>&lt;4&gt;</code> 报告。直接兄弟节点会在它们的后代之前报告；不要推断此顺序在将来的版本中会保持不变。</p>
+<p><code>x_cb_print</code> 是默认回调函数。它打印一行，其中包含全部八个参数，并返回 <code>X_RET_ENUM_OK</code>。下面的空树没有后代，因此它演示了该调用而不会打印原始种类值：</p>
+<pre><code class="language-bash">declare -A d=()
+x_init d "$X_TYPE_OBJ"
+x_walk d "" x_cb_print
+printf 'walk finished\n'
+</code></pre>
+<p>输出：</p>
+<pre><code class="language-text">walk finished
+</code></pre>
+<p>提前停止使用回调的返回常量：</p>
+<pre><code class="language-bash">fixture
+n=0
+stop () {
+    n=$((n+1))
+    printf 'visit %s node=%s\n' "$n" "$7"
+    ((n == 2)) &amp;&amp; return "$X_RET_ENUM_KEY_IS_INVALID"
+    return 0
+}
+if x_walk t "" stop; then
+    printf 'walk finished\n'
+else
+    printf 'walk stopped early\n'
+fi
+printf 'visits=%s\n' "$n"
+</code></pre>
+<p>输出：</p>
+<pre><code class="language-text">visit 1 node=2
+visit 2 node=3
+walk stopped early
+visits=2
+</code></pre>
+<h3 id="仅字典遍历"><a class="header" href="#仅字典遍历">仅字典遍历</a></h3>
+<pre><code class="language-text">x_walk_dict_tree TREE [PREFIX] [CALLBACK]
+</code></pre>
+<p><code>x_walk_dict_tree</code> 是用于纯对象键树的更快遍历器。它跳过节点类型和索引路径解析，并使用相同的八参数回调函数，将对象键同时用作索引和物理标记/路径。它假定不存在数组节点。如果对象包含数组子节点，它会以 <code>X_RET_ENUM_KEY_IS_INVALID</code> 停止（并向 stderr 报告无效节点数据）；不会向下进入数组节点。它完成时返回 <code>X_RET_ENUM_OK</code>，停止时返回回调的非 <code>X_RET_ENUM_OK</code> 常量，前缀无效时返回路径错误，遇到数组/未知节点时返回 <code>X_RET_ENUM_KEY_IS_INVALID</code>。对于可能包含数组的树或任意子树，请使用 <code>x_walk</code>。</p>
+<pre><code class="language-bash">declare -A d=()
+x_init d "$X_TYPE_OBJ"
+x_inserts d "" "{a}$X" "1" "{b}$X" "$X_VALUE_NULL_OBJ" "{b}$X{c}$X" "2"
+show () {
+    printf 'kind=%s index=%s phy=%s value=%s id=%s parent=%s\n' \
+        "$(kind_name "$1")" "${3//$X/|}" "${6//$X/|}" "$4" "$7" "$8"
+}
+x_walk_dict_tree d "" show
+</code></pre>
+<p>输出：</p>
+<pre><code class="language-text">kind=leaf index={a}| phy={a}| value=1 id=2 parent=1
+kind=object index={b}| phy={b}| value= id=3 parent=1
+kind=leaf index={b}|{c}| phy={b}|{c}| value=2 id=4 parent=3
+</code></pre>
 <h2 id="迭代"><a class="header" href="#迭代">迭代</a></h2>
-<p><code>x_iter</code> 将子节点记录写入索引数组。它不打印任何内容：</p>
-<pre><code class="language-bash">x_iter OUT_ARRAY TREE [PREFIX] [BITMAP] [NODE_ID]
+<pre><code class="language-text">x_iter OUT_ARRAY TREE [PREFIX] [BITMAP] [NODE_ID]
 </code></pre>
-<p>用位图选择字段。默认位图是 <code>2#01001</code>（类型和物理标记）；<code>31</code> 选择全部五个字段：</p>
-<pre><code class="language-text">type   index   value   physical_token   node_id
-</code></pre>
-<p>对于数组，索引是整数；对于对象，索引是键。例如：</p>
-<pre><code class="language-bash">declare -a row=()
-x_iter row t "" 31
-for ((i=0; i&lt;${#row[@]}; i+=5)); do
-    printf 'type=%s index=%s value=%s phy=%s node=%s\n' \
-        "${row[i]}" "${row[i+1]}" "${row[i+2]}" "${row[i+3]}" "${row[i+4]}"
+<ul>
+<li><strong>参数：</strong> 索引输出数组名称；树名称；可选的起始前缀（空 = 根节点）；可选的位图；可选的已知节点 ID。</li>
+<li><strong>读取：</strong> 仅读取所选节点的直接子节点（不读取后代）。</li>
+<li><strong>写入：</strong> <code>OUT_ARRAY</code>，先清空，然后为每个子节点追加启用的字段。不打印任何内容。</li>
+<li><strong>返回：</strong> <code>X_RET_ENUM_OK</code>；传播路径错误（<code>X_RET_ENUM_KEY_IS_NOTFOUND</code>、<code>X_RET_ENUM_KEY_IS_INVALID</code>、<code>X_RET_ENUM_KEY_OUT_OF_INDEX</code>、<code>X_RET_ENUM_KEY_IS_NULL</code>）。</li>
+<li><strong>副作用：</strong> 替换 <code>OUT_ARRAY</code>。如果提供了 <code>NODE_ID</code>，则不会解析 <code>PREFIX</code>，且它必须与该 ID 对应；这是一条受信任的快速路径。</li>
+</ul>
+<p>字段按以下固定顺序追加，每个启用的字段是一个数组元素。因此记录长度取决于位图：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>位</th><th>值</th><th>字段</th></tr>
+</thead>
+<tbody>
+<tr><td>0</td><td>1</td><td>节点种类（<code>X_NODE_KIND_*</code>）</td></tr>
+<tr><td>1</td><td>2</td><td>索引标记：数组为整数，对象为 <code>{key}</code></td></tr>
+<tr><td>2</td><td>4</td><td>值：原始叶子、空容器标记，或非空容器的空字符串</td></tr>
+<tr><td>3</td><td>8</td><td>物理标记：<code>{key}</code> 或 <code>&lt;id&gt;</code></td></tr>
+<tr><td>4</td><td>16</td><td>节点 ID</td></tr>
+</tbody>
+</table>
+</div>
+<p>默认位图是 <code>2#01001</code>（25）：节点种类和物理标记。位图 <code>31</code> 选择全部五个字段。由于每个字段是独立的数组元素，值中的空格和换行不会被重新拆分。</p>
+<pre><code class="language-bash">fixture
+declare -a row=()
+x_iter row t "{meta}$X" 31
+for ((i = 0; i &lt; ${#row[@]}; i += 5)); do
+    printf '%s | %s | %s | %s | %s\n' \
+        "$(kind_name "${row[i]}")" "${row[i+1]}" "${row[i+2]}" \
+        "${row[i+3]}" "${row[i+4]}"
 done
 </code></pre>
-<p>字段存储为独立的数组元素，因此包含空格的值无需拆分或重新解析。<code>x_iter</code> 面向批处理和工具代码；热路径应直接使用数组或 <code>x_walk</code>。</p>
-<h2 id="转储与重建"><a class="header" href="#转储与重建">转储与重建</a></h2>
-<pre><code class="language-bash">x_dump t '' 4 2
-x_rebuild_from_dump t "$dump_text"
+<p>输出：</p>
+<pre><code class="language-text">leaf | {owner} | Ada | {owner} | 7
 </code></pre>
-<p><code>x_dump</code> 打印人类可读的树，递归是有意为之；它是调试工具。<code>x_rebuild_from_dump</code> 将该格式解析成一棵全新的树：它支持转义的键、多行键和值、空容器以及数组。转储中的 <code>max_index</code> 行会被忽略；<code>max_index</code> 和物理 ID 会重新生成。</p>
+<p>对于数组父节点，字段 2 是 <code>0</code>、<code>1</code> 等；字段 3 是物理 <code>&lt;id&gt;</code> 标记。<code>x_iter</code> 只处理所选层。使用 <code>x_walk</code> 遍历后代，或使用物理前缀或节点 ID 递归调用 <code>x_iter</code>。</p>
+<h2 id="转储与重建"><a class="header" href="#转储与重建">转储与重建</a></h2>
+<pre><code class="language-text">x_dump TREE [PREFIX] [INDENT_WIDTH] [MASK]
+</code></pre>
+<ul>
+<li><strong>参数：</strong> 树名称；可选路径；缩进宽度（默认 <code>4</code>）；可选的打印掩码（默认 <code>0b111</code>，十进制 7）。</li>
+<li><strong>读取：</strong> 所选节点及其所有后代。</li>
+<li><strong>写入：</strong> 向 stdout 输出可读转储。它不设置 <code>REPLY</code>。</li>
+<li><strong>返回：</strong> <code>X_RET_ENUM_OK</code>；前缀无效时返回路径错误（<code>X_RET_ENUM_KEY_IS_NOTFOUND</code>、<code>X_RET_ENUM_KEY_IS_INVALID</code>、<code>X_RET_ENUM_KEY_OUT_OF_INDEX</code>、<code>X_RET_ENUM_KEY_IS_NULL</code>）。</li>
+<li><strong>副作用：</strong> 无。遍历是递归的；它是调试/交换工具，不适合在紧循环中处理非常大的树。</li>
+</ul>
+<p>掩码位：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>位</th><th>值</th><th>效果</th></tr>
+</thead>
+<tbody>
+<tr><td>0</td><td>1</td><td>在括号中打印节点 ID</td></tr>
+<tr><td>1</td><td>2</td><td>打印叶子值和空容器标记</td></tr>
+<tr><td>2</td><td>4</td><td>打印数组索引；关闭时，数组子节点标记为 <code>o</code></td></tr>
+<tr><td>3</td><td>8</td><td>对对象键排序；数组顺序永远不会被排序</td></tr>
+</tbody>
+</table>
+</div>
+<p>默认会打印 ID、值和数组索引，并保留对象插入顺序。头部是 <code>NAME(root_id) -&gt; PHYSICAL_PREFIX</code>（根节点为空）。对象子节点打印 <code>{key}(id) =&gt; value</code>；数组子节点打印 <code>index(id) = value</code>。非空容器没有 <code>=&gt;</code>/<code>=</code> 值，最后一行是 <code>max_index =&gt; N</code>。值中的控制字符（包括分隔符）会被转义（例如 <code>\u001c</code>）。多行键/值使用 <code>|</code> 续行；转储设计为可往返。可选前缀出现在 <code>-&gt;</code> 之后。</p>
+<pre><code class="language-bash">fixture
+x_dump t '' 4 15
+</code></pre>
+<p>输出：</p>
+<pre><code class="language-text">t(1) -&gt;
+    {items}(3)
+        0(4) = one
+        1(5) = two
+    {meta}(6)
+        {owner}(7) =&gt; Ada
+    {name}(2) =&gt; Lattice
+    max_index =&gt; 8
+</code></pre>
+<p>掩码 15 增加了对象键排序；请将 <code>{items}</code>、<code>{meta}</code>、<code>{name}</code> 的顺序与 README 中的默认转储进行比较。</p>
+<pre><code class="language-text">x_rebuild_from_dump OUT_ASSOC DUMP_STRING
+</code></pre>
+<ul>
+<li><strong>参数：</strong> 输出关联数组名称；转储文本。</li>
+<li><strong>读取：</strong> 由 <code>x_dump</code> 生成的转储文本或兼容的转储。</li>
+<li><strong>写入：</strong> <code>OUT_ASSOC</code>，先清空，然后填充重建后的树。</li>
+<li><strong>返回：</strong> <code>X_RET_ENUM_OK</code>；空/无效转储返回 <code>X_RET_ENUM_TREE_IS_INVALID</code>；其他插入常量可能会继续传播。</li>
+<li><strong>副作用：</strong> <code>max_index</code> 和物理 ID 会重新生成；转储中的 <code>max_index</code> 行会被忽略。支持转义的键、多行键/值、空容器以及数组。</li>
+</ul>
+<pre><code class="language-bash">fixture
+x_delete t "{name}$X"
+dump=$(x_dump t)
+declare -A r=()
+printf '%s\n' '--- source ---'
+x_dump t
+x_rebuild_from_dump r "$dump"
+printf '%s\n' '--- rebuilt ---'
+x_dump r
+</code></pre>
+<p>输出：</p>
+<pre><code class="language-text">--- source ---
+t(1) -&gt;
+    {items}(3)
+        0(4) = one
+        1(5) = two
+    {meta}(6)
+        {owner}(7) =&gt; Ada
+    max_index =&gt; 8
+--- rebuilt ---
+r(1) -&gt;
+    {items}(2)
+        0(3) = one
+        1(4) = two
+    {meta}(5)
+        {owner}(6) =&gt; Ada
+    max_index =&gt; 7
+</code></pre>
+<p>变化：源树仍然具有稀疏 ID；重建后的树是紧凑的。</p>
+<p>持久化时请使用 JSON 或转储格式；不要用 <code>declare -p</code> 保存树并在稍后 source 它。</p>
+<p><a id="equality-and-ids"></a></p>
 <h2 id="相等性与-id"><a class="header" href="#相等性与-id">相等性与 ID</a></h2>
-<p><code>x_equals</code> 将两棵树作为逻辑数据进行比较，包括完整的键/值集合。物理 ID 不参与比较。<code>x_id_rebuild TREE OUT</code> 将紧凑副本写入 OUT；它不会修改 TREE。在转储中需要规范 ID 时使用它，但它不是 <code>x_equals</code> 的前提条件。</p>
+<pre><code class="language-text">x_equals TREE_A TREE_B
+</code></pre>
+<p><code>x_equals</code> 遍历两棵树，比较根种类、每个逻辑索引路径、每个节点的种类以及每个叶子值。数组顺序有意义；对象键顺序没有意义。它忽略物理 ID 和 <code>max_index</code>，因此不需要重建 ID：</p>
+<pre><code class="language-bash">fixture
+if x_equals t t; then
+    printf 'trees are equal\n'
+else
+    printf 'trees differ\n'
+fi
+</code></pre>
+<p>输出：</p>
+<pre><code class="language-text">trees are equal
+</code></pre>
+<p>逻辑相等时返回 <code>X_RET_ENUM_OK</code>，否则返回 <code>X_RET_ENUM_TREE_IS_NOT_SAME</code>；后者还会在 stderr 上打印诊断信息。</p>
+<pre><code class="language-text">x_id_rebuild OLD_TREE NEW_TREE
+</code></pre>
+<p><code>x_id_rebuild</code> 将 <code>OLD_TREE</code> 的紧凑副本写入已声明的关联数组 <code>NEW_TREE</code>。ID 在 <code>X_ROOT_ID</code> 之后按 <code>x_walk</code> 访问顺序重新分配，并将 <code>NEW_TREE[max_index]</code> 设置为下一个可用 ID。旧树保持不变。<strong>它不是原地操作：</strong> 请使用两个不同的数组名称。传入相同名称会在遍历输入之前先清空它。新 ID 是内部标识符；请用 <code>x_equals</code> 比较数据，而不是比较 ID。</p>
+<pre><code class="language-bash">fixture
+declare -A ids=()
+printf '%s\n' '--- source ---'
+x_dump t
+x_id_rebuild t ids
+printf '%s\n' '--- rebuilt ---'
+x_dump ids
+</code></pre>
+<p>输出：</p>
+<pre><code class="language-text">--- source ---
+t(1) -&gt;
+    {name}(2) =&gt; Lattice
+    {items}(3)
+        0(4) = one
+        1(5) = two
+    {meta}(6)
+        {owner}(7) =&gt; Ada
+    max_index =&gt; 8
+--- rebuilt ---
+ids(1) -&gt;
+    {name}(2) =&gt; Lattice
+    {items}(3)
+        0(6) = one
+        1(7) = two
+    {meta}(4)
+        {owner}(5) =&gt; Ada
+    max_index =&gt; 8
+</code></pre>
+<p>变化：若干 ID 发生了变化，但逻辑树保持不变；源树未变。有关 ID 如何分配，参见<a href="nodes.html#node-ids">节点 ID</a>。</p>
 
                     </main>
 

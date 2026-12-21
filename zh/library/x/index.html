@@ -94,10 +94,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-103d8e5d.js";
+            window.path_to_searchindex_js = "../../searchindex-eaf5473c.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-e6b8e3b5.js"></script>
+        <script src="../../toc-54cf5af2.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -239,28 +239,103 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="x-树"><a class="header" href="#x-树"><code>x</code> 树</a></h1>
-<p><code>x</code> 是一棵存储在 Bash 关联数组中的嵌套类 JSON 树。可以把它看作一个字典，其中的值也可以是字典或数组。它支持对象、数组、字符串、以字符串形式存储的数字，以及 <code>true</code>、<code>false</code> 和 <code>null</code>。叶子是位于路径末端的值节点（字符串、数字、布尔值或 null）。类调试视图和 JSON 辅助函数会使用它。</p>
-<p>加载方式：</p>
-<pre><code class="language-bash">. ./src/bashlib/x.sh
+<p><code>x</code> 是一棵存储在普通 Bash 关联数组中的嵌套、类 JSON 树。它包含对象节点、数组节点和叶子值：字符串、以字符串形式存储的数字、<code>true</code>、<code>false</code> 以及 <code>null</code>。这棵树没有隐藏的运行时或对象存储；这个关联数组本身就是树。</p>
+<p>核心代码位于 <code>x.sh</code>。扩展辅助函数（子树、扁平层、数组操作、相等性、ID 重建）位于 <code>xe.sh</code>，JSON 转换位于 <code>xj.sh</code>。</p>
+<h2 id="加载"><a class="header" href="#加载">加载</a></h2>
+<pre><code class="language-bash">. ./src/bashlib/x.sh &gt;/dev/null   # core: create, read, write, delete, dump
+. ./src/bashlib/xe.sh             # optional: flat layers, graft, push/pop, rebuild
+. ./src/bashlib/xj.sh             # optional: JSON through gobolt
 </code></pre>
-<p>树就是一个普通的关联数组。用 <code>declare -p</code> 或 <code>x_dump</code> 查看它；不存在独立的运行时或隐藏的对象存储。</p>
+<p>输出：（无；第一次加载时的能力表已被 <code>&gt;/dev/null</code> 抑制）。</p>
+<p>在 shell 中 source 一次 <code>x.sh</code>。它使用 <code>X</code>（控制字符 <code>$'\034'</code>）作为全局路径分隔符；如果调用方已经定义了 <code>X</code>，它会拒绝加载。创建树之后不要更改 <code>X</code>。</p>
+<p><code>x.sh</code> 不含 JSON 功能；仅在需要 JSON 时才 source <code>xj.sh</code>。<code>xe.sh</code> 和 <code>xj.sh</code> 会自行 source <code>x.sh</code>，但已有的树和常量在当前 shell 中共享。加载时会打印来自 <code>grammar.sh</code> 的 <code>BASH_GRAMMAR</code> 能力表。下面的示例使用 <code>&gt;/dev/null</code> 来保持终端记录整洁。</p>
+<p><a id="a-tree-in-one-example"></a></p>
 <h2 id="一棵树示例"><a class="header" href="#一棵树示例">一棵树示例</a></h2>
+<p>这个示例构建一个对象，其中包含嵌套的数组和对象，读取一个叶子，列出根节点的子节点，并删除一个嵌套数组元素。</p>
 <pre><code class="language-bash">declare -A t=()
 x_init t "$X_TYPE_OBJ"
-x_insert t "{name}$X" "Lattice"
-x_insert t "{items}$X" "$X_VALUE_NULL_ARR"
-x_insert t "{items}$X[0]$X" "one"
-x_insert t "{items}$X[1]$X" "two"
+x_inserts t "" \
+    "{name}$X" "Lattice" \
+    "{items}$X" "$X_VALUE_NULL_ARR" \
+    "{items}$X[0]$X" "one" \
+    "{items}$X[1]$X" "two" \
+    "{meta}$X" "$X_VALUE_NULL_OBJ" \
+    "{meta}$X{owner}$X" "Ada"
+
+kind_name () {
+    case "$1" in
+        "$X_NODE_KIND_OBJ")       printf 'object' ;;
+        "$X_NODE_KIND_ARR")       printf 'array' ;;
+        "$X_NODE_KIND_OBJ_EMPTY") printf 'empty-object' ;;
+        "$X_NODE_KIND_ARR_EMPTY") printf 'empty-array' ;;
+        "$X_NODE_KIND_LEAF")      printf 'leaf' ;;
+        "$X_NODE_KIND_LEAF_NULL") printf 'null-leaf' ;;
+        *)                        printf 'unknown' ;;
+    esac
+}
+
 x_get_leaf t "{items}$X[1]$X"
-printf '%s\n' "$REPLY"
+printf 'leaf=%s\n' "$REPLY"
+
+declare -a children=()
+x_iter children t "" 31
+for ((i = 0; i &lt; ${#children[@]}; i += 5)); do
+    printf '%s | %s | %s | %s | %s\n' \
+        "$(kind_name "${children[i]}")" "${children[i+1]}" "${children[i+2]}" \
+        "${children[i+3]}" "${children[i+4]}"
+done
+
+printf '%s\n' '--- before ---'
+x_dump t
+x_delete t "{items}$X[1]$X"
+printf '%s\n' '--- after deleting {items}[1] ---'
+x_dump t
 </code></pre>
+<p>输出：</p>
+<pre><code class="language-text">leaf=two
+leaf | {name} | Lattice | {name} | 2
+array | {items} |  | {items} | 3
+object | {meta} |  | {meta} | 6
+--- before ---
+t(1) -&gt;
+    {name}(2) =&gt; Lattice
+    {items}(3)
+        0(4) = one
+        1(5) = two
+    {meta}(6)
+        {owner}(7) =&gt; Ada
+    max_index =&gt; 8
+--- after deleting {items}[1] ---
+t(1) -&gt;
+    {name}(2) =&gt; Lattice
+    {items}(3)
+        0(4) = one
+    {meta}(6)
+        {owner}(7) =&gt; Ada
+    max_index =&gt; 8
+</code></pre>
+<p><code>x_iter</code> 的每一行依次为：节点种类（从其 <code>X_NODE_KIND_*</code> 常量映射为可读名称）、索引标记、值、物理标记和节点 ID。<code>x_dump</code> 会在括号中打印节点 ID。转储值中的控制分隔符会转义为 <code>\u001c</code>；存储的标记仍然是 <code>$X_VALUE_TRUE</code>、<code>$X_VALUE_NULL</code> 等的值。</p>
+<p>删除 <code>{items}[1]</code> 会移除该节点及其子树。剩余的数组元素保留其物理 ID，数组节点仍然保留。根节点的 <code>max_index</code> 不会减小；ID 不会被复用。参见<a href="delete.html">删除</a>。</p>
+<h2 id="叶子可以包含什么"><a class="header" href="#叶子可以包含什么">叶子可以包含什么</a></h2>
+<p>叶子通常是原始字符串。对于 JSON 类型，请使用标记常量：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Bash 值</th><th>含义</th></tr>
+</thead>
+<tbody>
+<tr><td><code>"$X_VALUE_NULL"</code></td><td>JSON <code>null</code></td></tr>
+<tr><td><code>"$X_VALUE_TRUE"</code> / <code>"$X_VALUE_FALSE"</code></td><td>JSON 布尔值</td></tr>
+<tr><td><code>"$X_VALUE_NULL_OBJ"</code></td><td>空对象 <code>{}</code></td></tr>
+<tr><td><code>"$X_VALUE_NULL_ARR"</code></td><td>空数组 <code>[]</code></td></tr>
+<tr><td><code>"42$X"</code></td><td>JSON 数字 <code>42</code>（以 <code>$X</code> 结尾的字符串是有类型的）</td></tr>
+<tr><td><code>"42"</code></td><td>JSON 字符串 <code>"42"</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>普通字符串 <code>"{}"</code> 不是空对象；空对象是标记 <code>"$X_VALUE_NULL_OBJ"</code>（即 <code>"{}"</code> 后跟分隔符）。同样，对于有类型的值，请使用以 <code>"$X"</code> 结尾的标记；不要手工构造包含该控制字符的标记。标记常量定义在 <code>x.sh</code> 中。</p>
 <h2 id="节点模型"><a class="header" href="#节点模型">节点模型</a></h2>
-<p>节点具有内部 ID，但通常使用路径标记：</p>
-<pre><code class="language-text">{key}     object key
-[index]   array element
-&lt;id&gt;      internal node token
-</code></pre>
-<p>确切的 ID 属于内部细节；尽量使用路径辅助函数。有些页面把这些称为“物理 ID”，指的就是同一个内部 ID。</p>
+<p>路径在对象键 <code>{key}</code> 与数组索引 <code>[i]</code> 之间交替；内部物理标记使用 <code>&lt;id&gt;</code>。传给树 API 的路径以 <code>$X</code> 结尾。<code>x_equals</code> 比较逻辑数据，而物理 ID 仍属于内部细节。有关标记和 ID 模型，参见<a href="nodes.html">节点模型与路径</a>。</p>
 <h2 id="文档页面"><a class="header" href="#文档页面">文档页面</a></h2>
 <ul>
 <li><a href="nodes.html">节点模型与路径</a></li>
@@ -268,6 +343,7 @@ printf '%s\n' "$REPLY"
 <li><a href="delete.html">删除</a></li>
 <li><a href="walk.html">遍历、转储与重建</a></li>
 <li><a href="json.html">JSON 与扁平化转换</a></li>
+<li><a href="api.html">API 参考</a></li>
 </ul>
 <p>实现说明与规则见 <a href="https://github.com/qindapao/qq_bash/blob/main/DEVELOP.md#the-x-tree"><code>DEVELOP.md</code></a>。</p>
 

@@ -94,10 +94,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-97a225d5.js";
+            window.path_to_searchindex_js = "../searchindex-898e5c7d.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-4206ef9d.js"></script>
+        <script src="../toc-1df83e6a.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -256,7 +256,81 @@ ordinary Bash. The dot command (<code>.</code>) loads a file into the current sh
 </code></pre>
 <p>Loading <code>grammar.sh</code> (directly or through another module) prints the detected
 <code>BASH_GRAMMAR</code> table to stdout. It also sets <code>shopt -s globasciiranges</code> in the
-current shell. Redirect stdout if the caller needs quiet loading.</p>
+current shell and calls <code>grammar_set_locale</code>. The other module loads in the
+block are quiet. On Bash 5.3.9 the first load prints:</p>
+<pre><code class="language-console">$ . ./src/bashlib/grammar.sh
+BASH_GRAMMAR:
+    at_K_var_substitution =&gt; 1
+    current_shell_process_replace =&gt; 1
+    compgen_v =&gt; 1
+    at_k_var_substitution =&gt; 1
+    patsub_replacement =&gt; 1
+$ . ./src/bashlib/var.sh
+$ . ./src/bashlib/str.sh
+$ . ./src/bashlib/array.sh
+$ . ./src/bashlib/float.sh
+$ . ./src/bashlib/binary.sh
+$ . ./src/bashlib/x.sh
+$ . ./src/bashlib/xe.sh
+$ . ./src/bashlib/xj.sh
+$ . ./src/bashlib/data.sh
+$ . ./src/bashlib/xo.sh
+$ . ./src/bashlib/xoe.sh
+</code></pre>
+<p>The feature values depend on the running Bash; see
+<a href="modules.html">Data, binary, snapshots, and grammar</a> for the keys. If loading must
+be quiet, redirect the source command’s stdout. This block is intentionally
+silent (it prints nothing and returns 0):</p>
+<pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
+</code></pre>
+<p>The redirect hides the table; locale warnings still go to stderr. Modules guard
+against double loading, so loading the same module again is a no-op. Load each
+module once in the shell that will use it.</p>
+<h2 id="calling-contracts"><a class="header" href="#calling-contracts">Calling contracts</a></h2>
+<p>Most helpers do not print their result. Results arrive through one of these
+channels, as specified for each function:</p>
+<ul>
+<li><code>REPLY</code>: a global string that value-returning helpers overwrite. Read it
+immediately; the next library call may overwrite it.</li>
+<li>An output array or variables named by the caller, as with <code>str_split</code> and
+<code>var_bitmap_unpack</code>.</li>
+<li>A mutated array, as with <code>array_sort</code> and <code>array_sorted_insert</code>.</li>
+<li>Exit status only, as with <code>str_is_decimal_int</code>,
+<code>var_is_associative_array</code>, and <code>float_compare</code>.</li>
+</ul>
+<p>Do not wrap a helper that returns through <code>REPLY</code>, a named array, or named
+variables in command substitution. <code>out=$(str_cut ...)</code> runs in a subshell, so
+the caller’s <code>REPLY</code> and arrays keep their old values. Call the function, then
+copy the result:</p>
+<pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
+str_cut 'a:b:c' ':' -1
+printf '%s\n' "$REPLY"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/str.sh &gt;/dev/null
+$ str_cut 'a:b:c' ':' -1
+$ printf '%s\n' "$REPLY"
+c
+</code></pre>
+<p>A zero exit status means the call completed; it does not always mean that a
+value was found. Some helpers use the status as data (<code>float_compare</code>) or return
+nonzero for “not found” (<code>str_grep_first_line</code>, <code>array_delete_first_e</code>,
+<code>str_index_of</code>). Others return 0 even when the result is “not found”
+(<code>array_index</code>). Read each function’s contract before using its status in a
+condition or under <code>set -e</code>.</p>
+<p>Array and output-array arguments are variable names, not values. These helpers
+create namerefs to the caller’s variables. Do not use <code>a</code>, <code>arr</code>, or <code>ret_arr</code>
+as the name of an array passed to them: those names collide with local reference
+names in some helpers and have produced Bash circular-name-reference warnings
+and wrong results. Use descriptive names such as <code>items</code>, <code>fields</code>, or <code>out</code>.</p>
+<p>UTF-8 string operations need a UTF-8 <code>LC_CTYPE</code>; if <code>LC_ALL</code> is set, it overrides
+the other locale settings. <code>grammar_set_locale</code> changes locale settings only
+when <code>LC_ALL</code> is empty and warns otherwise. A few helpers deliberately use a
+function-local <code>LC_ALL=C</code> for byte or ASCII semantics (<code>str_bytes</code>, ASCII array
+sorting, and the <code>awk</code> call in <code>float_compare</code>); they do not change the caller’s
+locale. See <a href="locale.html">Locale requirements</a>.</p>
+<p>Unless a page says otherwise (for example, <code>x_dump</code> prints a tree), the helpers
+report results through <code>REPLY</code>, named variables/arrays, or status rather than
+stdout.</p>
 <h2 id="modules"><a class="header" href="#modules">Modules</a></h2>
 <div class="table-wrapper">
 <table>
@@ -284,7 +358,7 @@ current shell. Redirect stdout if the caller needs quiet loading.</p>
 <li><a href="x/README.html">The <code>x</code> tree</a></li>
 <li><a href="xo/README.html">The <code>xo</code> object system</a></li>
 <li><a href="utilities.html">String, array, var, and float helpers</a></li>
-<li><a href="modules.html">Data, binary, and snapshots</a></li>
+<li><a href="modules.html">Data, binary, snapshots, and grammar</a></li>
 <li><a href="locale.html">Locale requirements</a></li>
 <li><a href="testing.html">Testing</a></li>
 </ul>

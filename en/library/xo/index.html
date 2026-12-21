@@ -94,10 +94,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-97a225d5.js";
+            window.path_to_searchindex_js = "../../searchindex-898e5c7d.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-4206ef9d.js"></script>
+        <script src="../../toc-1df83e6a.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -239,72 +239,206 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="the-xo-object-system"><a class="header" href="#the-xo-object-system">The <code>xo</code> object system</a></h1>
-<p><code>xo</code> gives Bash a small object model without a separate runtime. Think of a
-class as a named template, an object as a Bash associative array, and a method as
-a normal function that receives the object name as its first argument. Classes
-are associative arrays or <code>x</code> templates.</p>
-<p>“Dispatch” means calling a method by a name stored in a variable. You can call
-methods directly most of the time; dispatch helpers are optional.</p>
-<p>Load it with:</p>
-<pre><code class="language-bash">. ./src/bashlib/xo.sh
-</code></pre>
+<p><code>xo</code> is a small object system written in Bash. It does not add a runtime or a
+new syntax. A class is data, an object is a global associative array, and a
+method is a function whose first argument is the object’s name. That keeps the
+whole system visible to ordinary Bash tools such as <code>declare -p</code> and <code>set -x</code>.</p>
 <p>The design rules are:</p>
 <pre><code class="language-text">Objects are data.
 Methods are functions.
 Birth and cleanup are explicit.
 Dispatch is optional.
 </code></pre>
-<p>There is no compiler and no generated object heap. <code>declare -p</code> and <code>set -x</code>
-show what is really in memory. “Born” initializes an object; “bury” cleans it
-up; “hire” and “fire” reuse an object slot.</p>
-<h2 id="what-xo-provides"><a class="header" href="#what-xo-provides">What <code>xo</code> provides</a></h2>
-<pre><code class="language-text">flat and tree classes
-single inheritance
-mixins that add methods, not fields
-class and object-level mixins
-object pools
-named objects
-born / bury: create and clean up
-hire / fire: reuse storage
-method dispatch helpers
-class and method registration checks
+<p>Load the library from the repository root:</p>
+<pre><code class="language-bash">. ./src/bashlib/xo.sh &gt;/dev/null
 </code></pre>
-<h2 id="a-minimal-flat-class"><a class="header" href="#a-minimal-flat-class">A minimal flat class</a></h2>
-<pre><code class="language-bash">declare -gA CounterObj=(
-    [{CLS}$X]=Counter
-    [{SUP}$X]=Base
-    [{MIX}$X]=''
+<p>That setup block prints nothing. The runnable examples on these pages redirect
+the library’s load-time grammar banner to <code>/dev/null</code> so the transcripts show
+only the example output. If you
+copy an example, keep the redirect or remove it as you prefer.</p>
+<p><code>xo</code> requires Bash 4.4.23 or newer; Bash 5+ is the supported performance target.
+It uses associative arrays, namerefs, and functions from the <code>x</code> tree layer,
+which <code>xo.sh</code> sources for you.</p>
+<h2 id="the-mental-model"><a class="header" href="#the-mental-model">The mental model</a></h2>
+<ul>
+<li>A <strong>flat class</strong> is an associative array named <code>&lt;Class&gt;Obj</code>. Its user fields
+are plain keys such as <code>hp</code>.</li>
+<li>A <strong>tree class</strong> is declared with a template named
+<code>&lt;Class&gt;StaticTemplate</code>. <code>xo_init</code> builds its class object. Its user fields
+keep wrapped keys such as <code>{hp}$X</code> and support nested objects and arrays.</li>
+<li>An <strong>object</strong> is one instance of a class, stored in a global associative
+array whose name is its <strong>handle</strong>, for example <code>OBJ_11</code> or <code>OBJ_player</code>.
+Handles are ordinary variable names, not pointers.</li>
+<li>A <strong>method</strong> is a function named <code>&lt;Class&gt;_&lt;method&gt;</code>. It receives the handle as
+<code>$1</code>; the usual implementation binds it with <code>local -n self=$1</code>. Extra
+arguments follow the handle.</li>
+<li><strong>Born</strong> creates an object, <strong>bury</strong> destroys it, and <strong>fire</strong>/<strong>hire</strong> reuse
+its storage for simple objects. All of these steps are explicit.</li>
+<li><strong>Dispatch</strong> is a convenience. You can call <code>Class_method "$obj" args...</code>
+directly, or use <code>xo_call "$obj" method args...</code>.</li>
+</ul>
+<p><code>xo_init</code> must run once after all classes and mixins have been declared and
+registered. It validates (during development), merges inheritance, injects
+class-level mixin methods, and prepares the dispatch functions. A second
+<code>xo_init</code> is a no-op; classes added after a successful init are not picked up.</p>
+<h2 id="complete-flat-example"><a class="header" href="#complete-flat-example">Complete flat example</a></h2>
+<p>This program defines, registers, initializes, creates, calls, and destroys a
+flat class. Save it as a file or paste it into a Bash session started at the
+repository root.</p>
+<pre><code class="language-bash">. ./src/bashlib/xo.sh &gt;/dev/null
+
+declare -gA CounterObj=(
+    ["{CLS}$X"]=Counter
+    ["{SUP}$X"]=Base
+    ["{MIX}$X"]=''
+    ["{OBJMIX}$X"]=''
     [value]=0
 )
 
 Counter_born () {
     local -n self=$1
-    self[value]=0
+    self[value]=${2:-0}
 }
 
 Counter_inc () {
     local -n self=$1
-    self[value]=$(( ${self[value]} + 1 ))
+    local -i by=${2:-1}
+    self[value]=$(( self[value] + by ))
+    REPLY=${self[value]}
 }
 
+Counter_retire () { :; }
+
 XO_CLASS_FLAT_OBJ_VARS[CounterObj]=1
-XO_CLASS_METHODS[Counter]='born inc'
+XO_CLASS_METHODS[Counter]='born inc retire'
 
 xo_init
-xo_obj_born Counter
-xo_call "$REPLY" inc
+
+xo_obj_born Counter 2
+printf 'handle=%s\n' "$REPLY"
+obj=$REPLY
+
+xo_call "$obj" inc
+declare -n view=$obj
+printf 'inc -&gt; REPLY=%s value=%s\n' "$REPLY" "${view[value]}"
+unset -n view
+
+xo_obj_bury "$obj"
+if declare -p "$obj" &gt;/dev/null 2&gt;&amp;1; then
+    printf 'variable=live\n'
+else
+    printf 'variable=gone\n'
+fi
+if [[ -n "${XO_OBJ_POOL[$obj]+_}" ]]; then
+    printf 'pool=live\n'
+else
+    printf 'pool=gone\n'
+fi
 </code></pre>
-<h2 id="documentation-pages"><a class="header" href="#documentation-pages">Documentation pages</a></h2>
+<p>The output is:</p>
+<pre><code class="language-text">handle=OBJ_11
+inc -&gt; REPLY=3 value=3
+variable=gone
+pool=gone
+</code></pre>
+<p>What happened:</p>
+<pre><code class="language-text">CounterObj        class data; Counter is one flat class
+Counter_born      copies its arguments into the new object
+XO_CLASS_*        makes the class visible to xo_init
+xo_init           builds the class object and dispatch wrappers
+xo_obj_born       allocates OBJ_11, copies defaults, runs Counter_born
+xo_call           runs the Counter_inc implementation
+xo_obj_bury       runs Counter_retire, then removes the variable and pool entry
+</code></pre>
+<p>The handle is returned in <code>REPLY</code> by <code>xo_obj_born</code>. The class’s own public
+methods are listed in <code>XO_CLASS_METHODS</code>; inherited methods are not listed
+there.</p>
+<h2 id="complete-tree-class-example"><a class="header" href="#complete-tree-class-example">Complete tree-class example</a></h2>
+<p>Tree classes use the same lifecycle, but store their user fields as wrapped
+keys and can contain nested objects and arrays. Use a tree class when the data
+is naturally nested; use a flat class for fixed records and hot objects.</p>
+<pre><code class="language-bash">. ./src/bashlib/xo.sh &gt;/dev/null
+
+readonly SquadStaticTemplate='
+    SquadObj -&gt;
+        {CLS} =&gt; Squad
+        {SUP} =&gt; BaseX
+        {FLT} =&gt; 0
+        {name} =&gt; unnamed
+        {members}
+            o = alice
+            o = bob
+'
+
+Squad_born () {
+    local -n self=$1
+    self["{name}$X"]=${2:-unnamed}
+}
+
+Squad_rename () {
+    local -n self=$1
+    self["{name}$X"]=$2
+}
+
+XO_CLASS_TREE_TMPL_VARS[SquadStaticTemplate]=1
+XO_CLASS_METHODS[Squad]='born rename'
+
+xo_init
+
+xo_obj_born Squad Blue
+obj=$REPLY
+printf 'handle=%s\n' "$obj"
+
+xo_call "$obj" rename Gold
+x_get_leaf "$obj" "{name}$X"
+printf 'name=%s\n' "$REPLY"
+x_get_leaf "$obj" "{members}$X[0]$X"
+printf 'first member=%s\n' "$REPLY"
+x_get_leaf "$obj" "{members}$X[1]$X"
+printf 'second member=%s\n' "$REPLY"
+
+xo_obj_bury "$obj"
+if declare -p "$obj" &gt;/dev/null 2&gt;&amp;1; then
+    printf 'variable=live\n'
+else
+    printf 'variable=gone\n'
+fi
+</code></pre>
+<p>The output is:</p>
+<pre><code class="language-text">handle=OBJ_11
+name=Gold
+first member=alice
+second member=bob
+variable=gone
+</code></pre>
+<p>A tree-class instance stores <code>name</code> as the physical key <code>{name}$X</code>. Nested
+nodes are accessed through the <code>x</code> API, such as <code>x_get_leaf</code>, <code>x_insert</code>, and
+<code>x_dump</code>. See <a href="../x/README.html">the x tree</a> for those functions. For one-level
+tree fields, <a href="methods.html#tree-field-helpers"><code>xo_set</code>, <code>xo_qset</code>, and <code>xo_get</code></a>
+are small wrappers around the wrapped-key convention.</p>
+<p>The <code>{FLT} =&gt; 0</code> metadata value marks a tree class. A flat class is defined with
+<code>&lt;Class&gt;Obj</code> directly and must not use a template; a tree class must use a
+template and must not be defined as an array. The two shapes cannot be switched
+at runtime. The complete rules are on <a href="classes.html">Class definitions</a>.</p>
+<h2 id="the-rest-of-the-system"><a class="header" href="#the-rest-of-the-system">The rest of the system</a></h2>
 <ul>
-<li><a href="classes.html">Class definitions</a></li>
-<li><a href="objects.html">Objects and lifecycle</a></li>
-<li><a href="methods.html">Methods and dispatch</a></li>
-<li><a href="mixins.html">Inheritance and mixins</a></li>
-<li><a href="debug.html">Debugging and validation</a></li>
+<li><a href="classes.html">Class definitions</a>: flat and tree declarations, metadata,
+registration, templates, and validation.</li>
+<li><a href="objects.html">Objects and lifecycle</a>: born, bury, hire, fire, pools, limits,
+named handles, and type checks.</li>
+<li><a href="methods.html">Methods and dispatch</a>: method functions, <code>xo_call</code>, <code>xo_dcall</code>,
+<code>xo_obj_call</code>, <code>xo_obj_call_all</code>, and tree field helpers.</li>
+<li><a href="mixins.html">Inheritance and mixins</a>: priority, class-level mixins, dynamic
+object mixins, and <code>_init</code> / <code>_cleanup</code>.</li>
+<li><a href="debug.html">Debugging and validation</a>: strict initialization, class and object
+inspection, and troubleshooting.</li>
+<li><a href="api.html">API reference</a>: signatures, argument kinds, <code>REPLY</code> use, and return
+status for every public function.</li>
 </ul>
-<p>The complete design notes, including the tree-class template format and the
-mixin <code>{REQUIRES}</code> rule, are in
-<a href="https://github.com/qindapao/qq_bash/blob/main/DEVELOP.md#the-xo-object-system"><code>DEVELOP.md</code></a>.</p>
+<p>Snapshots are an optional extension in <code>xoe.sh</code>, not part of <code>xo.sh</code>. It adds
+<code>xo_save</code> / <code>xo_load</code> and calls the <code>save_state</code> / <code>load_state</code> methods inherited
+from <code>Base</code> for objects that have external state. See
+<a href="../modules.html">Data, binary, snapshots, and grammar</a> for the snapshot contract.</p>
 
                     </main>
 

@@ -94,10 +94,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-97a225d5.js";
+            window.path_to_searchindex_js = "../../searchindex-898e5c7d.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-4206ef9d.js"></script>
+        <script src="../../toc-1df83e6a.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -239,90 +239,344 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="inheritance-and-mixins"><a class="header" href="#inheritance-and-mixins">Inheritance and mixins</a></h1>
-<h2 id="single-inheritance"><a class="header" href="#single-inheritance">Single inheritance</a></h2>
-<p>A class has one parent. <code>{SUP}</code> names it; <code>{FLT}</code> decides its shape. A class
-receives the parent’s fields and methods, with own definitions winning.</p>
-<p>The base classes are:</p>
-<pre><code class="language-text">Base        flat root
-BaseX       tree root
+<p><code>xo</code> has single inheritance. A class lists method-only mixins in its <code>{MIX}</code>
+field, and an individual object can gain a runtime ability through <code>{OBJMIX}</code>.
+Mixins never inject fields. The consuming class must declare every field its
+methods read or write.</p>
+<p>Resolution is:</p>
+<pre><code class="language-text">class method  &gt;  class-level mixin (left to right)  &gt;  inherited method
 </code></pre>
-<p>A class chooses its shape with <code>{FLT}</code>. Flat classes inherit <code>FLT=1</code>; tree
-classes use <code>FLT=0</code> and the <code>x</code> tree machinery.</p>
+<p>The <code>{MIX}</code> list is inherited and re-applied to each class. A child without its
+own method can therefore receive a class-level mixin method even when the parent
+had its own implementation of the same name. See
+<a href="methods.html">Methods and dispatch</a> for the complete resolution rules.</p>
 <h2 id="class-level-mixins"><a class="header" href="#class-level-mixins">Class-level mixins</a></h2>
-<p>A class lists mixins that add methods, not fields, in <code>{MIX}</code>:</p>
-<pre><code class="language-bash">declare -gA EnemyObj=(
-    [{CLS}$X]=Enemy
-    [{SUP}$X]=Entity
-    [{MIX}$X]='M_Shield M_Blink'
-    ...
+<p>A class-level mixin is declared like a tree template, but it is never built into
+an object:</p>
+<pre><code class="language-bash">readonly M_RingStaticTemplate='
+    M_RingObj -&gt;
+        {CLS} =&gt; M_Ring
+        {SUP} =&gt; Base
+        {FLT} =&gt; 1
+        {REQUIRES} =&gt; FLT=1
+'
+
+M_Ring_ring () { REPLY=ring; }
+M_Ring_tick () { REPLY=ring; }
+
+XO_MIXIN_METHODS[M_Ring]='ring tick'
+</code></pre>
+<p>This definition prints nothing. The template exists for the mixin’s name,
+<code>{REQUIRES}</code> declaration, and documentation; <code>xo_init</code> does not create an
+<code>M_RingObj</code> object from it. Register the mixin’s own public methods in
+<code>XO_MIXIN_METHODS</code>. A mixin with only hooks uses <code>XO_MIXIN_METHODS[M_Name]=''</code>.</p>
+<p>A class consumes the mixin by listing it in <code>{MIX}</code>:</p>
+<pre><code class="language-bash">declare -gA HostObj=(
+    ["{CLS}$X"]=Host
+    ["{SUP}$X"]=Base
+    ["{MIX}$X"]='M_Ring M_Other'
+    ["{OBJMIX}$X"]=''
+    [hits]=0
+    [shield]=0
 )
 </code></pre>
-<p>The mixin declaration is a template <code>M_ShieldStaticTemplate</code>; it is not built
-into an object. Mixin methods become part of the class’s method list. Lookup
-order is:</p>
-<pre><code class="language-text">class method
-mixin method
-inherited method
-</code></pre>
-<p>A class that supports object-level mixins must declare an <code>{OBJMIX}</code> field in
-its template or flat class array (for example <code>{OBJMIX} =&gt;</code>). Otherwise
-<code>xo_obj_mixin_add</code> rejects the call.</p>
-<p>A mixin may declare <code>{REQUIRES}</code> in its first position to document the expected
-shape and fields:</p>
-<pre><code class="language-text">{REQUIRES} =&gt; FLT=1 bi_cd inv_cd
-{REQUIRES} =&gt; FLT=0
-</code></pre>
-<p>Only the <code>FLT</code> shape is enforced. Required field names in <code>{REQUIRES}</code> are
-advisory; initialization does not validate them.</p>
+<p>That definition prints nothing. At <code>xo_init</code>, each class gets wrappers such as
+<code>Host_ring</code> that call <code>M_Ring_ring</code>. If the class already has <code>Host_ring</code>, its
+own function is kept. The first mixin in <code>{MIX}</code> that supplies a method wins.
+Private mixin functions <code>M_Ring__helper</code> (double underscore) are not injected.</p>
+<p>Fields used by a mixin, such as <code>shield</code> above, must be declared by the host
+class. The <code>{REQUIRES}</code> line documents those dependencies; for example
+<code>{REQUIRES} =&gt; FLT=1 shield</code>. The framework enforces only the <code>FLT=1</code> / <code>FLT=0</code>
+shape check. Dependency names after it are documentation, not runtime
+validation.</p>
+<ul>
+<li><code>{REQUIRES} =&gt; FLT=1 ...</code> allows flat classes only.</li>
+<li><code>{REQUIRES} =&gt; FLT=0 ...</code> allows tree classes only.</li>
+<li>Omitting <code>FLT</code> means both shapes are allowed; the mixin implementation must
+then handle plain and wrapped field keys itself.</li>
+</ul>
+<p>The <code>FLT</code> token is conventionally first. A mismatch is rejected when the class
+mixin list is injected and when an object mixin is added. The <code>_init</code> and
+<code>_cleanup</code> hooks described below belong to object-level mixins; class-level
+mixin methods are injected at <code>xo_init</code> and their hook functions are not called
+by that injection.</p>
 <h2 id="object-level-mixins"><a class="header" href="#object-level-mixins">Object-level mixins</a></h2>
-<p>An individual object can gain and lose abilities at runtime:</p>
-<pre><code class="language-bash">xo_obj_mixin_add    OBJ_boss M_BuffInvuln M_BuffMissile
-xo_obj_mixin_delete OBJ_boss M_BuffInvuln
-xo_obj_mixin_list   OBJ_boss
-xo_obj_call         OBJ_boss buff_tick
-xo_obj_call_all     OBJ_boss buff_tick
+<p>An object-level mixin is added to one live object at runtime. The class must
+have an effective <code>{OBJMIX}</code> field: own or inherited, with an empty initial
+value. A flat class writes <code>["{OBJMIX}$X"]=''</code>; a tree class writes the template
+line <code>{OBJMIX} =&gt; </code> with one trailing space.</p>
+<p>Without that field, <code>xo_obj_mixin_add</code> rejects the call. This is deliberate:
+writing <code>{OBJMIX}$X</code> directly would create a key that the tree walkers and
+<code>x_dump</code> cannot see. Use the public add/delete functions:</p>
+<pre><code class="language-text">xo_obj_mixin_add    OBJ M_A [M_B ...]
+xo_obj_mixin_delete OBJ [M_A ...]
+xo_obj_mixin_list   OBJ
 </code></pre>
-<p><code>add</code> and <code>delete</code> apply their arguments in order and reject duplicate names in
-one call. Adding an ability that is already present does nothing and does not
-run its initialization again.</p>
-<h2 id="initialization-and-cleanup-functions"><a class="header" href="#initialization-and-cleanup-functions">Initialization and cleanup functions</a></h2>
-<p>An ability that stores state should implement both functions:</p>
-<pre><code class="language-bash"># A flat class uses plain field names. Tree classes use wrapped names.
-M_Shield__init () {
+<ul>
+<li>Adding multiple names applies them in argument order. That order is their
+priority: the first provider of a method wins for <code>xo_obj_call</code>. Removing and
+re-adding a mixin moves it to the end of the priority order.</li>
+<li>Adding an ability the object already holds is idempotent. Its <code>_init</code> is not
+run again.</li>
+<li>A one-shot ability may remove itself from inside <code>_init</code>. The add loop
+continues with the remaining arguments, and a later separate add can trigger
+it again.</li>
+<li>Repeating a name inside one add call is a caller error and is rejected before
+anything is injected.</li>
+<li>Deleting with no names removes all held object mixins. Unknown names are
+ignored. Duplicate names inside one delete call are rejected.</li>
+<li>After a delete, the next provider of each method takes over. If none remains,
+<code>xo_obj_call</code> falls back to the class wrapper.</li>
+<li><code>xo_obj_call_all</code> calls every provider that supplies the method and does not
+fall back to the class. It does not call the class’s own method.</li>
+<li>Object-level methods are read from <code>XO_MIXIN_METHODS</code> when the mixin is added.
+Defining a new method after that does not add it to an existing route.</li>
+<li>A mixin with no public methods is allowed only if it has an <code>_init</code> hook.</li>
+<li>The mixin’s shape is checked against the class at add time.</li>
+</ul>
+<p>Every object-level ability can provide two optional private hooks:</p>
+<pre><code class="language-bash">M_Shield__init () {
     local -n s=$1
-    s[shield_ttl]=300
-    s[shield_on]=1
+    s[shield]=1
 }
 
 M_Shield__cleanup () {
     local -n s=$1
-    s[shield_ttl]=0
-    s[shield_on]=0
+    s[shield]=0
 }
 </code></pre>
-<ul>
-<li><code>_init</code> runs after the ability is registered.</li>
-<li><code>_cleanup</code> runs before it is removed, fired, or buried.</li>
-<li>These functions use a private leading underscore, so they are not callable
-methods and multiple abilities can expose the same function name.</li>
-</ul>
-<p>Cleanup is required when the ability owns a timer, a world effect, or state that
-other code reads while the ability is absent. Waiting for a later <code>_init</code> is too
-late. An ability with no stored state may implement neither function, or just a
-public method.</p>
-<h2 id="order-of-calls"><a class="header" href="#order-of-calls">Order of calls</a></h2>
-<pre><code class="language-text">add      -&gt; _init
-delete   -&gt; _cleanup
-fire     -&gt; _cleanup, then the body goes to the reuse pool
-bury     -&gt; _cleanup, then the object variable is destroyed
+<p>These hook definitions print nothing. The full function names use a double underscore; they are not public methods
+and are never routed by <code>xo_obj_call</code>. <code>_init</code> runs after the ability is added.
+<code>_cleanup</code> runs before the ability is removed by delete, before the object is
+fired, and before it is buried. The cleanup also runs when the object’s own
+fields are about to disappear, because an ability may have changed another
+object or global state. The framework does not roll back or propagate hook
+return statuses.</p>
+<p>An object starts with no abilities. Add initial abilities after <code>xo_obj_born</code>
+or from inside <code>&lt;Class&gt;_born</code>; <code>born</code> itself does not inject them.</p>
+<h2 id="runnable-mixin-example"><a class="header" href="#runnable-mixin-example">Runnable mixin example</a></h2>
+<p>Run this in a fresh shell from the repository root. It covers a class-level
+mixin, two object-level mixins, idempotent add, hooks, fan-out, cleanup on
+delete/fire/bury, and the missing-<code>{OBJMIX}</code> error.</p>
+<pre><code class="language-bash">. ./src/bashlib/xo.sh &gt;/dev/null
+
+declare -ga MIXLOG=()
+declare -ga CALLS=()
+
+M_Ring_ring () { REPLY=ring; }
+M_Ring_tick () { REPLY=ring; }
+M_Shield_hit () { REPLY=shield-hit; }
+M_Shield_tick () {
+    local -n s=$1
+    s[shield]=$(( s[shield] + 1 ))
+    CALLS+=(shield)
+    REPLY="shield:${s[shield]}"
+}
+M_Shield__init () {
+    local -n s=$1
+    s[shield]=1
+    MIXLOG+=(init:M_Shield)
+}
+M_Shield__cleanup () {
+    local -n s=$1
+    s[shield]=0
+    MIXLOG+=(cleanup:M_Shield)
+}
+M_Fire_tick () { CALLS+=(fire); REPLY=fire; }
+
+readonly M_RingStaticTemplate='
+    M_RingObj -&gt;
+        {CLS} =&gt; M_Ring
+        {SUP} =&gt; Base
+        {FLT} =&gt; 1
+        {REQUIRES} =&gt; FLT=1
+'
+readonly M_ShieldStaticTemplate='
+    M_ShieldObj -&gt;
+        {CLS} =&gt; M_Shield
+        {SUP} =&gt; Base
+        {FLT} =&gt; 1
+        {REQUIRES} =&gt; FLT=1 shield
+'
+readonly M_FireStaticTemplate='
+    M_FireObj -&gt;
+        {CLS} =&gt; M_Fire
+        {SUP} =&gt; Base
+        {FLT} =&gt; 1
+        {REQUIRES} =&gt; FLT=1
+'
+
+declare -gA HostObj=(
+    ["{CLS}$X"]=Host
+    ["{SUP}$X"]=Base
+    ["{MIX}$X"]='M_Ring'
+    ["{OBJMIX}$X"]=''
+    [hits]=0
+    [shield]=0
+)
+Host_born () {
+    local -n s=$1
+    s[hits]=${2:-0}
+    s[shield]=0
+}
+Host_retire () { :; }
+Host_hit () {
+    local -n s=$1
+    s[hits]=$(( s[hits] + 1 ))
+    REPLY=host-hit
+}
+
+declare -gA NoMixObj=(
+    ["{CLS}$X"]=NoMix
+    ["{SUP}$X"]=Base
+)
+
+XO_RESET_FIELDS[Host]='hits shield'
+XO_CLASS_FLAT_OBJ_VARS[HostObj]=1
+XO_CLASS_METHODS[Host]='born hit retire'
+XO_CLASS_FLAT_OBJ_VARS[NoMixObj]=1
+XO_CLASS_METHODS[NoMix]=''
+XO_MIXIN_METHODS[M_Ring]='ring tick'
+XO_MIXIN_METHODS[M_Shield]='hit tick'
+XO_MIXIN_METHODS[M_Fire]='tick'
+
+xo_init 1
+
+host_state () {
+    local h=$1
+    local -n r=$h
+    printf '%s: hits=%s shield=%s\n' "$h" "${r[hits]}" "${r[shield]}"
+    unset -n r
+}
+
+xo_obj_born_named OBJ_host Host 2
+
+printf '%s\n' '--- class-level mixin ---'
+xo_call OBJ_host tick
+printf 'xo_call tick=%s\n' "$REPLY"
+xo_call OBJ_host hit
+printf 'xo_call hit=%s\n' "$REPLY"
+
+printf '%s\n' '--- object-level M_Shield ---'
+xo_obj_mixin_list OBJ_host
+printf 'before list=[%s]\n' "$REPLY"
+host_state OBJ_host
+xo_obj_mixin_add OBJ_host M_Shield
+xo_obj_mixin_add OBJ_host M_Shield
+xo_obj_mixin_list OBJ_host
+printf 'after add list=[%s]\n' "$REPLY"
+printf 'hooks=%s\n' "${MIXLOG[*]}"
+host_state OBJ_host
+xo_obj_call OBJ_host hit
+printf 'xo_obj_call hit=%s\n' "$REPLY"
+xo_call OBJ_host hit
+printf 'xo_call hit=%s\n' "$REPLY"
+xo_obj_call OBJ_host tick
+printf 'xo_obj_call tick=%s\n' "$REPLY"
+host_state OBJ_host
+
+printf '%s\n' '--- fan-out M_Fire ---'
+xo_obj_mixin_add OBJ_host M_Fire
+CALLS=()
+xo_obj_call_all OBJ_host tick
+printf 'CALLS=%s\n' "${CALLS[*]}"
+
+printf '%s\n' '--- delete M_Shield ---'
+xo_obj_mixin_delete OBJ_host M_Shield
+xo_obj_mixin_list OBJ_host
+printf 'list=[%s]\n' "$REPLY"
+printf 'hooks=%s\n' "${MIXLOG[*]}"
+host_state OBJ_host
+xo_obj_call OBJ_host hit
+printf 'xo_obj_call hit=%s\n' "$REPLY"
+
+xo_obj_mixin_delete OBJ_host M_Fire
+CALLS=()
+REPLY=sentinel
+xo_obj_call_all OBJ_host tick
+printf 'no object mixins: CALLS=%s REPLY=%s status=%s\n' \
+    "${CALLS[*]:-empty}" "$REPLY" "$?"
+
+printf '%s\n' '--- fire cleanup ---'
+xo_obj_born_named OBJ_mixfire Host
+xo_obj_mixin_add OBJ_mixfire M_Shield
+host_state OBJ_mixfire
+MIXLOG=()
+xo_obj_fire OBJ_mixfire
+printf 'hooks=%s\n' "${MIXLOG[*]}"
+host_state OBJ_mixfire
+xo_fire_stats Host
+
+printf '%s\n' '--- bury cleanup ---'
+xo_obj_born_named OBJ_mixbury Host
+xo_obj_mixin_add OBJ_mixbury M_Shield
+host_state OBJ_mixbury
+MIXLOG=()
+xo_obj_bury OBJ_mixbury
+printf 'hooks=%s\n' "${MIXLOG[*]}"
+printf 'OBJ_mixbury var=%s\n' \
+    "$(declare -p OBJ_mixbury &gt;/dev/null 2&gt;&amp;1 &amp;&amp; echo present || echo gone)"
+
+printf '%s\n' '--- missing OBJMIX ---'
+xo_obj_born_named OBJ_nomix NoMix
+if xo_obj_mixin_add OBJ_nomix M_Shield 2&gt;&amp;1; then
+    printf 'add unexpectedly succeeded\n'
+else
+    printf 'add failed as expected\n'
+fi
 </code></pre>
-<p>Burying runs cleanup even though the object’s own fields disappear, because an
-ability may have modified another object or global state. For example, the Boss
-slow buff stores a target handle and calls the plane’s slow add/remove helpers;
-the Boss’s cleanup removes only that source.</p>
-<h2 id="mixins-never-inject-fields"><a class="header" href="#mixins-never-inject-fields">Mixins never inject fields</a></h2>
-<p>A mixin provides methods only. A consuming class must declare the fields its
-methods touch. A field that exists only in a mixin is an undeclared field bug.</p>
+<pre><code class="language-text">--- class-level mixin ---
+xo_call tick=ring
+xo_call hit=host-hit
+--- object-level M_Shield ---
+before list=[]
+OBJ_host: hits=3 shield=0
+after add list=[M_Shield]
+hooks=init:M_Shield
+OBJ_host: hits=3 shield=1
+xo_obj_call hit=shield-hit
+xo_call hit=host-hit
+xo_obj_call tick=shield:2
+OBJ_host: hits=4 shield=2
+--- fan-out M_Fire ---
+CALLS=shield fire
+--- delete M_Shield ---
+list=[M_Fire]
+hooks=init:M_Shield cleanup:M_Shield
+OBJ_host: hits=4 shield=0
+xo_obj_call hit=host-hit
+no object mixins: CALLS=empty REPLY=sentinel status=0
+--- fire cleanup ---
+OBJ_mixfire: hits=0 shield=1
+hooks=cleanup:M_Shield
+OBJ_mixfire: hits=0 shield=0
+Host             1 / 512
+--- bury cleanup ---
+OBJ_mixbury: hits=0 shield=1
+hooks=cleanup:M_Shield
+OBJ_mixbury var=gone
+--- missing OBJMIX ---
+[ERR] xo: class 'NoMix' must declare '{OBJMIX} =&gt; ' to use object mixins
+Call stack:
+  1: xo_obj_mixin_add() at ./src/bashlib/xo.sh:2007
+add failed as expected
+</code></pre>
+<p>The class-level <code>M_Ring</code> supplies <code>tick</code>. The object-level <code>M_Shield</code> overrides
+<code>hit</code> only for <code>xo_obj_call</code>; <code>xo_call</code> keeps using <code>Host_hit</code>. The second add is
+a no-op and logs no second <code>_init</code>. Cleanup on delete clears <code>shield</code> and removes
+only that ability. Fan-out runs <code>M_Shield</code> and then <code>M_Fire</code> in add order. Fire
+and bury both run cleanup, and bury then removes the whole variable. <code>NoMix</code> has
+no <code>{OBJMIX}</code> field, so the add is rejected before a route is created.</p>
+<h2 id="inheritance-interaction"><a class="header" href="#inheritance-interaction">Inheritance interaction</a></h2>
+<p>Single inheritance is declared by <code>{SUP}</code>. A child receives its parent’s fields
+and effective methods, with the child’s own fields and methods taking priority.
+Fields with the same name override; tree containers merge subject to the shape
+rules in <a href="classes.html">Class definitions</a>. Class-level mixins from <code>{MIX}</code> are
+re-applied to the child, which is why a mixin can override a parent’s own method
+unless the child declares its own. Object-level mixins are not inherited: they
+belong to one object and are removed by bury/fire cleanup.</p>
+<p>Mixins are behaviors, not types. <code>xo_is_a</code> checks only class ancestry, never the
+presence of a mixin.</p>
 
                     </main>
 

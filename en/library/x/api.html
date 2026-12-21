@@ -3,7 +3,7 @@
     <head>
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
-        <title>API index - qq_bash</title>
+        <title>API reference - qq_bash</title>
 
 
         <!-- Custom HTML head -->
@@ -94,10 +94,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-97a225d5.js";
+            window.path_to_searchindex_js = "../../searchindex-898e5c7d.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-4206ef9d.js"></script>
+        <script src="../../toc-1df83e6a.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -238,65 +238,1570 @@
 
                 <div id="mdbook-content" class="content">
                     <main>
-                        <h1 id="api-index"><a class="header" href="#api-index">API index</a></h1>
-<p>This is a map of the public <code>x</code> API. The implementation comments carry the
-exact argument and return-code rules; this page is a navigation aid.</p>
+                        <h1 id="api-reference"><a class="header" href="#api-reference">API reference</a></h1>
+<p>This is the lookup page for the public <code>x</code> API. The tutorial pages explain the
+model and show longer worked examples; every function here lists its arguments,
+what it reads and writes, its return constants, and a runnable example with the
+actual output.</p>
+<h2 id="conventions"><a class="header" href="#conventions">Conventions</a></h2>
+<ul>
+<li><code>TREE</code>, <code>OUT_ASSOC</code>, <code>OUT_ARRAY</code>, and <code>OUT_VAR</code> are <strong>names</strong> of variables
+declared by the caller. <code>TREE</code> and <code>OUT_ASSOC</code> are associative arrays;
+<code>OUT_ARRAY</code> is an indexed array; <code>OUT_VAR</code> is a scalar (or an associative
+array where the entry says so).</li>
+<li><code>PATH</code> is a string of tokens ending in <code>$X</code>; <code>""</code> means the root where the
+function allows it. <code>VALUE</code> is a raw leaf string or a value marker such as
+<code>"$X_VALUE_NULL_ARR"</code>. <code>KEY</code>, <code>PREFIX</code>, <code>ID</code>, and <code>SUBTREE</code> are strings; a
+subtree is the name of another tree array.</li>
+<li>Unless an entry says otherwise, a supplied output array is <strong>cleared</strong> before
+it is filled. <code>x_insert</code>’s optional output array is the notable exception: it
+appends. Output pairs are always <code>node_id</code> followed by physical key.</li>
+<li>Return values are compared with the symbolic constants, never by number.
+Path-resolution failures come from the token resolver and include
+<code>X_RET_ENUM_KEY_IS_NOTFOUND</code> (missing path or positive index past the end),
+<code>X_RET_ENUM_KEY_IS_INVALID</code>, <code>X_RET_ENUM_KEY_OUT_OF_INDEX</code> (negative index
+past the start), and <code>X_RET_ENUM_KEY_IS_NULL</code> (empty or invalid required
+key/separator). The functions below list the constants they can return.</li>
+<li><code>x_get_node_type</code> is special: its exit status is an <code>X_NODE_KIND_*</code> value,
+not an <code>X_RET_ENUM_*</code> value. Flat-layer results use the separate <code>X_FLAT_*</code>
+constants. Root types use <code>X_TYPE_OBJ</code> and <code>X_TYPE_ARR</code>.</li>
+</ul>
+<p>Common operation-result constants:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Constant</th><th>Meaning</th></tr>
+</thead>
+<tbody>
+<tr><td><code>X_RET_ENUM_OK</code></td><td>success</td></tr>
+<tr><td><code>X_RET_ENUM_KEY_IS_LEAF</code></td><td>target is a leaf where a container was required</td></tr>
+<tr><td><code>X_RET_ENUM_KEY_IS_NOTFOUND</code></td><td>path not found, or a positive array index past the end</td></tr>
+<tr><td><code>X_RET_ENUM_KEY_IS_INVALID</code></td><td>invalid token/path</td></tr>
+<tr><td><code>X_RET_ENUM_KEY_OUT_OF_INDEX</code></td><td>negative array index out of range</td></tr>
+<tr><td><code>X_RET_ENUM_KEY_IS_NOT_LEAF</code></td><td>target is a container where a leaf was required</td></tr>
+<tr><td><code>X_RET_ENUM_KEY_IS_NULL</code></td><td>required key/path is empty or its separator is invalid</td></tr>
+<tr><td><code>X_RET_ENUM_KEY_UP_LEV_TYPE_MISMATCH</code></td><td>parent node type conflicts with the operation</td></tr>
+<tr><td><code>X_RET_ENUM_KEY_CHILD_CNT_IS_ZERO</code></td><td>array is empty (pop/shift)</td></tr>
+<tr><td><code>X_RET_ENUM_KEY_OTHER_TOOL_NOT_INSTALLED</code></td><td>required external tool is missing</td></tr>
+<tr><td><code>X_RET_ENUM_KEY_BJSON_TYPE_INVALID</code></td><td>selected JSON/bjson value is not an object or array</td></tr>
+<tr><td><code>X_RET_ENUM_KEY_PARAMETER_LENGTH_EXCEEDS_LIMIT</code></td><td>a serialized key exceeds the process limit</td></tr>
+<tr><td><code>X_RET_ENUM_TREE_IS_INVALID</code></td><td>tree argument is invalid</td></tr>
+<tr><td><code>X_RET_ENUM_TREE_IS_EMPTY</code></td><td>tree argument is empty</td></tr>
+<tr><td><code>X_RET_ENUM_TREE_NOT_HAVE_ROOT</code></td><td>tree argument has no root node</td></tr>
+<tr><td><code>X_RET_ENUM_TREE_IS_NOT_SAME</code></td><td>the two trees are not logically equal</td></tr>
+</tbody>
+</table>
+</div>
+<p>The examples below share this setup. It defines the fixture tree <code>t</code> and a
+small kind-name helper used only by examples. It produces no output.</p>
+<pre><code class="language-bash">declare -gA t=()
+fixture () {
+    t=()
+    x_init t "$X_TYPE_OBJ"
+    x_inserts t "" \
+        "{name}$X" "Lattice" \
+        "{items}$X" "$X_VALUE_NULL_ARR" \
+        "{items}$X[0]$X" "one" \
+        "{items}$X[1]$X" "two" \
+        "{meta}$X" "$X_VALUE_NULL_OBJ" \
+        "{meta}$X{owner}$X" "Ada"
+}
+kind_name () {
+    case "$1" in
+        "$X_NODE_KIND_OBJ")       printf 'object' ;;
+        "$X_NODE_KIND_ARR")       printf 'array' ;;
+        "$X_NODE_KIND_OBJ_EMPTY") printf 'empty-object' ;;
+        "$X_NODE_KIND_ARR_EMPTY") printf 'empty-array' ;;
+        "$X_NODE_KIND_LEAF")      printf 'leaf' ;;
+        "$X_NODE_KIND_LEAF_NULL") printf 'null-leaf' ;;
+        *)                        printf 'unknown' ;;
+    esac
+}
+</code></pre>
+<p>Output: (none; setup only).</p>
+<p>Each example is independent: treat it as a fresh shell with that setup loaded,
+or rebuild <code>t</code> with <code>fixture</code>.</p>
 <h2 id="creation-and-validation"><a class="header" href="#creation-and-validation">Creation and validation</a></h2>
-<pre><code class="language-text">x_init              create an empty root object/array
-x_key_is_valid      check path separator placement
+<h3 id="x_init"><a class="header" href="#x_init">x_init</a></h3>
+<pre><code class="language-text">x_init TREE [ROOT_KIND]
+</code></pre>
+<ul>
+<li><strong>Args:</strong> existing associative-array name; optional root kind, <code>X_TYPE_OBJ</code>
+(default) or <code>X_TYPE_ARR</code>.</li>
+<li><strong>Reads/writes:</strong> replaces <code>TREE</code> with a new root node (ID <code>X_ROOT_ID</code>) and
+initializes <code>max_index</code> for the next node.</li>
+<li><strong>Returns:</strong> <code>X_RET_ENUM_OK</code>.</li>
+<li><strong>Side effects:</strong> any previous contents of <code>TREE</code> are discarded.</li>
+</ul>
+<pre><code class="language-bash">declare -A u=()
+printf 'before entries=%s\n' "${#u[@]}"
+x_init u "$X_TYPE_ARR"
+x_dump u
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">before entries=0
+u(1) -&gt;
+    []\u001c
+    max_index =&gt; 2
+</code></pre>
+<h3 id="x_key_is_valid"><a class="header" href="#x_key_is_valid">x_key_is_valid</a></h3>
+<pre><code class="language-text">x_key_is_valid KEY
+</code></pre>
+<ul>
+<li><strong>Args:</strong> path string.</li>
+<li><strong>Reads/writes:</strong> nothing.</li>
+<li><strong>Returns:</strong> <code>X_RET_ENUM_OK</code> when <code>KEY</code> is non-empty, does not start with
+<code>$X</code>, has no adjacent separators, and ends with <code>$X</code>; otherwise
+<code>X_RET_ENUM_KEY_IS_NULL</code> (and a diagnostic is written to stderr).</li>
+<li><strong>Side effects:</strong> none. Separator placement only; token shapes are checked by
+the API that parses the path.</li>
+</ul>
+<pre><code class="language-bash">if x_key_is_valid "{a}$X{b}$X"; then
+    printf 'valid path\n'
+else
+    printf 'invalid path\n'
+fi
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">valid path
 </code></pre>
 <h2 id="reading"><a class="header" href="#reading">Reading</a></h2>
-<pre><code class="language-text">x_get_leaf          read a leaf value
-x_get_tree          get a subtree
-x_get_node_type     node kind (returns the kind in the exit status)
-x_iter              child iteration into an indexed array
-x_walk              callback walk
-x_walk_dict_tree    dictionary-oriented walk
-x_equals            compare two trees
+<h3 id="x_get_leaf"><a class="header" href="#x_get_leaf">x_get_leaf</a></h3>
+<pre><code class="language-text">x_get_leaf TREE PATH
+</code></pre>
+<ul>
+<li><strong>Args:</strong> tree name; path.</li>
+<li><strong>Reads:</strong> the leaf at <code>PATH</code>.</li>
+<li><strong>Writes:</strong> <code>REPLY</code>, cleared first, then the raw leaf value (a marker keeps
+its trailing <code>$X</code>).</li>
+<li><strong>Returns:</strong> <code>X_RET_ENUM_OK</code>; <code>X_RET_ENUM_KEY_IS_NOTFOUND</code>;
+<code>X_RET_ENUM_KEY_IS_INVALID</code>; <code>X_RET_ENUM_KEY_OUT_OF_INDEX</code>;
+<code>X_RET_ENUM_KEY_IS_NOT_LEAF</code>; <code>X_RET_ENUM_KEY_IS_NULL</code>.</li>
+<li><strong>Side effects:</strong> none. A null leaf is a leaf and returns
+<code>X_RET_ENUM_OK</code>.</li>
+</ul>
+<pre><code class="language-bash">fixture
+if x_get_leaf t "{items}$X[1]$X"; then
+    printf 'value=%s\n' "$REPLY"
+else
+    printf 'not a leaf\n'
+fi
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">value=two
+</code></pre>
+<h3 id="x_get_tree"><a class="header" href="#x_get_tree">x_get_tree</a></h3>
+<pre><code class="language-text">x_get_tree OUT_ASSOC TREE PATH [START_ID START_PREFIX]
+</code></pre>
+<ul>
+<li><strong>Args:</strong> output associative-array name; tree name; path; optional pre-resolved
+start pair (supply both or neither).</li>
+<li><strong>Reads:</strong> target node and descendants; empty <code>PATH</code> copies the whole tree.</li>
+<li><strong>Writes:</strong> <code>OUT_ASSOC</code>, cleared first. The copy root is <code>X_ROOT_ID</code>; copied
+child IDs and the source <code>max_index</code> are retained, so IDs may be sparse.</li>
+<li><strong>Returns:</strong> <code>X_RET_ENUM_OK</code>; <code>X_RET_ENUM_KEY_IS_LEAF</code>;
+<code>X_RET_ENUM_KEY_IS_NOTFOUND</code>; <code>X_RET_ENUM_KEY_IS_INVALID</code>;
+<code>X_RET_ENUM_KEY_OUT_OF_INDEX</code>; <code>X_RET_ENUM_KEY_IS_NULL</code>.</li>
+<li><strong>Side effects:</strong> <code>OUT_ASSOC</code> is cleared even on failure; the source is
+unchanged.</li>
+</ul>
+<pre><code class="language-bash">fixture
+declare -A sub=()
+if x_get_tree sub t "{items}$X"; then
+    printf '%s\n' 'copied subtree:'
+    x_dump sub
+else
+    printf 'not a container\n'
+fi
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">copied subtree:
+sub(1) -&gt;
+    0(4) = one
+    1(5) = two
+    max_index =&gt; 8
+</code></pre>
+<h3 id="x_get_node_type"><a class="header" href="#x_get_node_type">x_get_node_type</a></h3>
+<pre><code class="language-text">x_get_node_type TREE NODE_OR_PATH [id|path]
+</code></pre>
+<ul>
+<li><strong>Args:</strong> tree name; node ID or path; optional mode, default <code>id</code>. Pass <code>path</code>
+to resolve the second argument as a path.</li>
+<li><strong>Reads:</strong> node metadata.</li>
+<li><strong>Writes:</strong> nothing (no <code>REPLY</code>).</li>
+<li><strong>Returns:</strong> the kind in the exit status: <code>X_NODE_KIND_OBJ</code>,
+<code>X_NODE_KIND_ARR</code>, <code>X_NODE_KIND_OBJ_EMPTY</code>, <code>X_NODE_KIND_ARR_EMPTY</code>,
+<code>X_NODE_KIND_LEAF</code>, <code>X_NODE_KIND_LEAF_NULL</code>, or <code>X_NODE_KIND_UNKNOWN</code>.</li>
+<li><strong>Side effects:</strong> none.</li>
+</ul>
+<pre><code class="language-bash">fixture
+x_get_node_type t "{meta}$X{owner}$X" path
+case $? in
+    "$X_NODE_KIND_LEAF") printf 'node is a leaf\n' ;;
+    "$X_NODE_KIND_OBJ")  printf 'node is an object\n' ;;
+    *)                   printf 'other kind\n' ;;
+esac
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">node is a leaf
+</code></pre>
+<h3 id="x_iter"><a class="header" href="#x_iter">x_iter</a></h3>
+<pre><code class="language-text">x_iter OUT_ARRAY TREE [PREFIX] [BITMAP] [NODE_ID]
+</code></pre>
+<ul>
+<li><strong>Args:</strong> indexed output-array name; tree name; optional prefix; optional
+bitmap; optional known node ID.</li>
+<li><strong>Reads:</strong> direct children of the selected node.</li>
+<li><strong>Writes:</strong> <code>OUT_ARRAY</code>, cleared first, then one element per enabled field per
+child in the fixed order type, index token, value, physical token, node ID.
+Bits: 1 type, 2 index, 4 value, 8 physical token, 16 node ID. Default
+<code>2#01001</code> (type and physical token). For arrays the index field is an integer;
+for objects it is <code>{key}</code>.</li>
+<li><strong>Returns:</strong> <code>X_RET_ENUM_OK</code>; path errors (<code>X_RET_ENUM_KEY_IS_NOTFOUND</code>,
+<code>X_RET_ENUM_KEY_IS_INVALID</code>, <code>X_RET_ENUM_KEY_OUT_OF_INDEX</code>,
+<code>X_RET_ENUM_KEY_IS_NULL</code>).</li>
+<li><strong>Side effects:</strong> replaces <code>OUT_ARRAY</code>. Supplying <code>NODE_ID</code> skips prefix
+resolution and must match the prefix.</li>
+</ul>
+<pre><code class="language-bash">fixture
+declare -a row=()
+x_iter row t "{meta}$X" 31
+for ((i = 0; i &lt; ${#row[@]}; i += 5)); do
+    printf '%s | %s | %s | %s | %s\n' \
+        "$(kind_name "${row[i]}")" "${row[i+1]}" "${row[i+2]}" \
+        "${row[i+3]}" "${row[i+4]}"
+done
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">leaf | {owner} | Ada | {owner} | 7
+</code></pre>
+<p>The kind field is an <code>X_NODE_KIND_*</code> constant; the example maps it to a name
+with <code>kind_name</code>. The default bitmap selects only the kind and physical token.</p>
+<h3 id="x_walk"><a class="header" href="#x_walk">x_walk</a></h3>
+<pre><code class="language-text">x_walk TREE [PREFIX] [CALLBACK]
+</code></pre>
+<ul>
+<li><strong>Args:</strong> tree name; optional start path; optional callback name (default
+<code>x_cb_print</code>).</li>
+<li><strong>Reads:</strong> every descendant of the start node, not the start node itself.</li>
+<li><strong>Writes:</strong> through the callback only; no output variable.</li>
+<li><strong>Returns:</strong> <code>X_RET_ENUM_OK</code>; the callback’s non-<code>X_RET_ENUM_OK</code> code when it
+stops the walk; path errors (<code>X_RET_ENUM_KEY_IS_NOTFOUND</code>,
+<code>X_RET_ENUM_KEY_IS_INVALID</code>, <code>X_RET_ENUM_KEY_OUT_OF_INDEX</code>,
+<code>X_RET_ENUM_KEY_IS_NULL</code>).</li>
+<li><strong>Side effects:</strong> callback invocations. The callback gets eight arguments:
+node kind, index token, index full path, value, physical token, physical full
+path, node ID, parent ID. A parent is called before all descendants, each node
+once, and a non-<code>X_RET_ENUM_OK</code> callback return stops the walk. Sibling order
+is not a contract; use <code>x_iter</code> for ordered one-layer traversal.</li>
+</ul>
+<pre><code class="language-bash">fixture
+show () {
+    printf 'kind=%s index=%s phy=%s value=%s id=%s parent=%s\n' \
+        "$(kind_name "$1")" "${3//$X/|}" "${6//$X/|}" "$4" "$7" "$8"
+}
+x_walk t "" show
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">kind=leaf index={name}| phy={name}| value=Lattice id=2 parent=1
+kind=array index={items}| phy={items}| value= id=3 parent=1
+kind=object index={meta}| phy={meta}| value= id=6 parent=1
+kind=leaf index={meta}|{owner}| phy={meta}|{owner}| value=Ada id=7 parent=6
+kind=leaf index={items}|[0]| phy={items}|&lt;4&gt;| value=one id=4 parent=3
+kind=leaf index={items}|[1]| phy={items}|&lt;5&gt;| value=two id=5 parent=3
+</code></pre>
+<h3 id="x_walk_dict_tree"><a class="header" href="#x_walk_dict_tree">x_walk_dict_tree</a></h3>
+<pre><code class="language-text">x_walk_dict_tree TREE [PREFIX] [CALLBACK]
+</code></pre>
+<ul>
+<li><strong>Args:</strong> tree name; optional start path; optional callback (default
+<code>x_cb_print</code>).</li>
+<li><strong>Reads:</strong> descendants of an object-only tree.</li>
+<li><strong>Writes:</strong> through the callback; the same eight arguments, with object keys
+used for both index and physical token/path.</li>
+<li><strong>Returns:</strong> <code>X_RET_ENUM_OK</code>; callback code; path errors; or
+<code>X_RET_ENUM_KEY_IS_INVALID</code> when an array node or unknown node is encountered.
+It does not support array paths or array nodes.</li>
+<li><strong>Side effects:</strong> callback invocations. Use only on pure object trees.</li>
+</ul>
+<pre><code class="language-bash">declare -A d=()
+x_init d "$X_TYPE_OBJ"
+x_inserts d "" "{a}$X" "1" "{b}$X" "$X_VALUE_NULL_OBJ" "{b}$X{c}$X" "2"
+show () { printf 'kind=%s path=%s value=%s\n' "$(kind_name "$1")" "${3//$X/|}" "$4"; }
+x_walk_dict_tree d "" show
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">kind=leaf path={a}| value=1
+kind=object path={b}| value=
+kind=leaf path={b}|{c}| value=2
+</code></pre>
+<h3 id="x_cb_print"><a class="header" href="#x_cb_print">x_cb_print</a></h3>
+<pre><code class="language-text">x_cb_print KIND INDEX_TOKEN INDEX_PATH VALUE PHYS_TOKEN PHYS_PATH NODE_ID PARENT_ID
+</code></pre>
+<ul>
+<li><strong>Args:</strong> the eight arguments supplied to an <code>x_walk</code> callback.</li>
+<li><strong>Reads/writes:</strong> none beyond its arguments.</li>
+<li><strong>Writes:</strong> one formatted line per visited node to stdout.</li>
+<li><strong>Returns:</strong> <code>X_RET_ENUM_OK</code>.</li>
+<li><strong>Side effects:</strong> prints. It is the default callback for <code>x_walk</code> and
+<code>x_walk_dict_tree</code>; its demo line prints the raw <code>X_NODE_KIND_*</code> kind, so
+prefer a custom name-mapping callback in new code.</li>
+</ul>
+<p>The empty tree below has no descendants, so the callback line is not produced:</p>
+<pre><code class="language-bash">declare -A d=()
+x_init d "$X_TYPE_OBJ"
+x_walk d "" x_cb_print
+printf 'walk finished\n'
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">walk finished
+</code></pre>
+<h3 id="x_equals"><a class="header" href="#x_equals">x_equals</a></h3>
+<pre><code class="language-text">x_equals TREE_A TREE_B
+</code></pre>
+<ul>
+<li><strong>Args:</strong> two tree names.</li>
+<li><strong>Reads:</strong> both trees.</li>
+<li><strong>Writes:</strong> nothing.</li>
+<li><strong>Returns:</strong> <code>X_RET_ENUM_OK</code> when logical data is equal;
+<code>X_RET_ENUM_TREE_IS_NOT_SAME</code> otherwise.</li>
+<li><strong>Side effects:</strong> none. Compares root kind, every logical index path, node
+kind, and value, including array order (object key order is not significant).
+Physical IDs and <code>max_index</code> are ignored. A diagnostic is printed on mismatch.</li>
+</ul>
+<pre><code class="language-bash">fixture
+if x_equals t t; then
+    printf 'trees are equal\n'
+else
+    printf 'trees differ\n'
+fi
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">trees are equal
 </code></pre>
 <h2 id="writing"><a class="header" href="#writing">Writing</a></h2>
-<pre><code class="language-text">x_insert            full validating insert
-x_inserts           pairs of inserts
-x_qinserts          shared-prefix batch insert
-x_insert_dict       trusted object-path fast insert
-x_insert_token_dict trusted parent-known fast insert
-x_array_push        append to an array node
-x_push_leaf / x_unshift_leaf          leaf append/prepend
-x_push_tree / x_unshift_tree          subtree append/prepend
-x_pop_leaf / x_pop_tree               pop leaf/subtree
-x_shift_leaf / x_shift_tree           shift leaf/subtree
-x_graft             attach a subtree
+<h3 id="x_insert"><a class="header" href="#x_insert">x_insert</a></h3>
+<pre><code class="language-text">x_insert TREE PATH VALUE [START_ID START_PREFIX [OUT_ARRAY]]
 </code></pre>
-<p>The fast APIs do less validation. Read
-<a href="write.html">Reading and writing</a> and the implementation comments before using
-them with dynamic path data.</p>
+<ul>
+<li><strong>Args:</strong> tree name; path; leaf value or marker; optional pre-resolved start
+ID and physical prefix (both or empty strings); optional indexed-array name
+(pass empty strings for the start pair when only collecting output).</li>
+<li><strong>Reads/writes:</strong> <code>TREE</code>; creates missing intermediate nodes and fills missing
+array positions with null leaves.</li>
+<li><strong>Writes:</strong> updates <code>TREE</code>; when <code>OUT_ARRAY</code> is supplied, appends
+<code>node_id physical_key</code> pairs (it does not clear the array). A null leaf on the
+path is upgraded to object/array; a final leaf can be overwritten or converted
+to an empty container; non-empty containers and ordinary leaf intermediates
+reject conflicting writes.</li>
+<li><strong>Returns:</strong> <code>X_RET_ENUM_OK</code>; <code>X_RET_ENUM_KEY_IS_INVALID</code>;
+<code>X_RET_ENUM_KEY_OUT_OF_INDEX</code>; <code>X_RET_ENUM_KEY_IS_NULL</code>;
+<code>X_RET_ENUM_KEY_UP_LEV_TYPE_MISMATCH</code>.</li>
+<li><strong>Side effects:</strong> updates the tree. No <code>REPLY</code> is used.</li>
+</ul>
+<pre><code class="language-bash">declare -A a=()
+x_init a "$X_TYPE_OBJ"
+x_insert a "{p}$X" "$X_VALUE_NULL"
+printf '%s\n' '--- before ---'
+x_dump a
+x_insert a "{p}$X{c}$X" "value"
+printf '%s\n' '--- after ---'
+x_dump a
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">--- before ---
+a(1) -&gt;
+    {p}(2) =&gt; null\u001c
+    max_index =&gt; 3
+--- after ---
+a(1) -&gt;
+    {p}(2)
+        {c}(3) =&gt; value
+    max_index =&gt; 4
+</code></pre>
+<p>Changed: null leaf <code>{p}</code> became an object and gained child <code>{c}</code>.</p>
+<h3 id="x_inserts"><a class="header" href="#x_inserts">x_inserts</a></h3>
+<pre><code class="language-text">x_inserts TREE OUT_ARRAY_OR_EMPTY KEY VALUE [KEY VALUE ...]
+</code></pre>
+<ul>
+<li><strong>Args:</strong> tree name; output array name or <code>""</code>; key/value pairs with full
+<code>$X</code>-terminated keys.</li>
+<li><strong>Reads/writes:</strong> <code>TREE</code>.</li>
+<li><strong>Writes:</strong> applies pairs with <code>x_insert</code> in order. A non-empty <code>OUT_ARRAY</code> is
+cleared first and receives a <code>node_id physical_key</code> pair per inserted leaf.</li>
+<li><strong>Returns:</strong> <code>X_RET_ENUM_OK</code>, or the first <code>x_insert</code> result
+(<code>X_RET_ENUM_KEY_IS_INVALID</code>, <code>X_RET_ENUM_KEY_OUT_OF_INDEX</code>,
+<code>X_RET_ENUM_KEY_IS_NULL</code>, <code>X_RET_ENUM_KEY_UP_LEV_TYPE_MISMATCH</code>).</li>
+<li><strong>Side effects:</strong> stops at the first failure; earlier pairs stay applied.</li>
+</ul>
+<pre><code class="language-bash">declare -A a=()
+x_init a "$X_TYPE_OBJ"
+printf '%s\n' '--- before ---'
+x_dump a
+x_inserts a "" "{role}$X" "admin" "{team}$X" "core"
+printf '%s\n' '--- after ---'
+x_dump a
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">--- before ---
+a(1) -&gt;
+    {}\u001c
+    max_index =&gt; 2
+--- after ---
+a(1) -&gt;
+    {role}(2) =&gt; admin
+    {team}(3) =&gt; core
+    max_index =&gt; 4
+</code></pre>
+<p>Changed: two object children were added.</p>
+<h3 id="x_qinserts"><a class="header" href="#x_qinserts">x_qinserts</a></h3>
+<pre><code class="language-text">x_qinserts TREE leaves:OUT_ARRAY COMMON_PREFIX KEY VALUE [KEY VALUE ...]
+x_qinserts TREE common:OUT_ARRAY COMMON_PREFIX KEY VALUE [KEY VALUE ...]
+</code></pre>
+<ul>
+<li><strong>Args:</strong> tree name; return spec of <code>&lt;mode&gt;:&lt;array-name&gt;</code>; common prefix;
+key/value pairs (keys end in <code>$X</code>). With exactly one trailing argument, that
+value is written directly at the prefix.</li>
+<li><strong>Reads/writes:</strong> <code>TREE</code>; resolves the common prefix once and writes the
+remaining pairs relative to the resolved physical prefix/node ID.</li>
+<li><strong>Writes:</strong> the named array, cleared first. <code>leaves:</code> receives every leaf’s
+<code>node_id physical_key</code> pair; <code>common:</code> receives only the common-prefix pair.</li>
+<li><strong>Returns:</strong> <code>X_RET_ENUM_OK</code>; <code>X_RET_ENUM_KEY_IS_INVALID</code> for a bad return
+spec/mode; or a propagated <code>x_insert</code> result.</li>
+<li><strong>Side effects:</strong> only the first insertion interprets an array insertion token
+<code>()</code> in the common prefix; later keys must not contain <code>()</code>. Stops on the
+first failing insert.</li>
+</ul>
+<pre><code class="language-bash">declare -A a=()
+x_init a "$X_TYPE_OBJ"
+x_insert a "{cfg}$X" "$X_VALUE_NULL_OBJ"
+declare -a leaves=()
+printf '%s\n' '--- before ---'
+x_dump a
+x_qinserts a "leaves:leaves" "{cfg}$X" "{host}$X" "localhost" "{port}$X" "5432"
+printf 'leaves:'
+printf ' &lt;%s&gt;' "${leaves[@]//$X/|}"
+printf '\n'
+printf '%s\n' '--- after ---'
+x_dump a
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">--- before ---
+a(1) -&gt;
+    {cfg}(2) =&gt; {}\u001c
+    max_index =&gt; 3
+leaves: &lt;3&gt; &lt;{cfg}|{host}|&gt; &lt;4&gt; &lt;{cfg}|{port}|&gt;
+--- after ---
+a(1) -&gt;
+    {cfg}(2)
+        {host}(3) =&gt; localhost
+        {port}(4) =&gt; 5432
+    max_index =&gt; 5
+</code></pre>
+<p>Changed: the empty <code>{cfg}</code> object gained <code>{host}</code> and <code>{port}</code>; the output array
+holds each leaf’s node ID and physical key.</p>
+<h3 id="x_insert_dict"><a class="header" href="#x_insert_dict">x_insert_dict</a></h3>
+<pre><code class="language-text">x_insert_dict TREE FULL_PHYSICAL_PATH VALUE [START_ID START_PREFIX]
+</code></pre>
+<ul>
+<li><strong>Args:</strong> tree name; full object path; value; optional matching pre-resolved
+start pair.</li>
+<li><strong>Reads/writes:</strong> <code>TREE</code>; creates missing object-path nodes with <code>{key}</code> or
+follows an existing <code>&lt;id&gt;</code>.</li>
+<li><strong>Writes:</strong> updates/inserts the final value. No output variable.</li>
+<li><strong>Returns:</strong> <code>X_RET_ENUM_OK</code>; <code>X_RET_ENUM_KEY_IS_NOTFOUND</code> when an <code>&lt;id&gt;</code>
+token does not exist; <code>X_RET_ENUM_KEY_IS_INVALID</code> for <code>[i]</code>/<code>()</code> tokens.</li>
+<li><strong>Side effects:</strong> trusted fast path. It does not check parent node types, leaf
+upgrades, or whether the final node has children; passing such cases can
+produce inconsistent data. Only use paths whose parents are known objects.</li>
+</ul>
+<pre><code class="language-bash">declare -A a=()
+x_init a "$X_TYPE_OBJ"
+printf '%s\n' '--- before ---'
+x_dump a
+x_insert_dict a "{meta}$X{team}$X" "core"
+printf '%s\n' '--- after ---'
+x_dump a
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">--- before ---
+a(1) -&gt;
+    {}\u001c
+    max_index =&gt; 2
+--- after ---
+a(1) -&gt;
+    {meta}(2)
+        {team}(3) =&gt; core
+    max_index =&gt; 4
+</code></pre>
+<p>Changed: the missing object path was created and <code>{meta}{team}</code> was written.</p>
+<h3 id="x_insert_token_dict"><a class="header" href="#x_insert_token_dict">x_insert_token_dict</a></h3>
+<pre><code class="language-text">x_insert_token_dict TREE PARENT_ID_OR_EMPTY PARENT_PREFIX TOKEN VALUE [TOKEN VALUE ...]
+</code></pre>
+<ul>
+<li><strong>Args:</strong> tree name; existing parent node ID or <code>""</code> to resolve it from the
+prefix; physical parent prefix; token/value pairs. Tokens are <code>{key}</code> or an
+existing leaf/preallocated <code>&lt;id&gt;</code> <strong>without</strong> a trailing <code>$X</code>.</li>
+<li><strong>Reads/writes:</strong> <code>TREE</code>; looks up the parent when the ID is empty, then
+creates/updates one level of direct children.</li>
+<li><strong>Writes:</strong> updates <code>TREE</code>; no output variable.</li>
+<li><strong>Returns:</strong> <code>X_RET_ENUM_OK</code>; <code>X_RET_ENUM_KEY_IS_NOTFOUND</code> for a missing parent
+path; <code>X_RET_ENUM_KEY_IS_NULL</code> for an invalid prefix separator;
+<code>X_RET_ENUM_KEY_UP_LEV_TYPE_MISMATCH</code> when the auto-located parent is a leaf.
+Token arguments and an explicitly supplied ID/prefix pairing are not
+validated.</li>
+<li><strong>Side effects:</strong> trusted fast path. <code>[i]</code>/<code>()</code> are not interpreted as array
+tokens (they become literal object-key data), and trailing <code>$X</code> on a token is
+misuse. It also assumes the target path is new or a leaf, not an empty
+container.</li>
+</ul>
+<pre><code class="language-bash">declare -A a=()
+x_init a "$X_TYPE_OBJ"
+x_insert a "{meta}$X" "$X_VALUE_NULL_OBJ"
+printf '%s\n' '--- before ---'
+x_dump a
+x_insert_token_dict a "" "{meta}$X" "{role}" "admin" "{team}" "core"
+printf '%s\n' '--- after ---'
+x_dump a
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">--- before ---
+a(1) -&gt;
+    {meta}(2) =&gt; {}\u001c
+    max_index =&gt; 3
+--- after ---
+a(1) -&gt;
+    {meta}(2)
+        {role}(3) =&gt; admin
+        {team}(4) =&gt; core
+    max_index =&gt; 5
+</code></pre>
+<p>Changed: <code>{meta}</code> became a non-empty object with <code>{role}</code> and <code>{team}</code>.</p>
+<h3 id="x_array_push"><a class="header" href="#x_array_push">x_array_push</a></h3>
+<pre><code class="language-text">x_array_push TREE ARRAY_PATH VALUE
+</code></pre>
+<ul>
+<li><strong>Args:</strong> tree name; path to an array node; value.</li>
+<li><strong>Reads/writes:</strong> <code>TREE</code>; appends a new element.</li>
+<li><strong>Writes:</strong> <code>REPLY</code> = the new node ID.</li>
+<li><strong>Returns:</strong> <code>X_RET_ENUM_OK</code>; path errors; <code>X_RET_ENUM_KEY_UP_LEV_TYPE_MISMATCH</code>
+when the target is not an array.</li>
+<li><strong>Side effects:</strong> updates the tree.</li>
+</ul>
+<pre><code class="language-bash">declare -A a=()
+x_init a "$X_TYPE_ARR"
+printf '%s\n' '--- before ---'
+x_dump a
+if x_array_push a "" "one"; then printf 'first id=%s\n' "$REPLY"; fi
+if x_array_push a "" "two"; then printf 'second id=%s\n' "$REPLY"; fi
+printf '%s\n' '--- after ---'
+x_dump a
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">--- before ---
+a(1) -&gt;
+    []\u001c
+    max_index =&gt; 2
+first id=2
+second id=3
+--- after ---
+a(1) -&gt;
+    0(2) = one
+    1(3) = two
+    max_index =&gt; 4
+</code></pre>
+<p>Changed: two elements were appended.</p>
+<h3 id="x_push_leaf_fast"><a class="header" href="#x_push_leaf_fast">x_push_leaf_fast</a></h3>
+<pre><code class="language-text">x_push_leaf_fast TREE ARRAY_NODE_ID_OR_EMPTY ARRAY_PREFIX OUT_ARRAY VALUE...
+</code></pre>
+<ul>
+<li><strong>Args:</strong> tree name; existing array node ID or <code>""</code>; physical prefix; output
+array name (may be <code>""</code>); leaf values/markers.</li>
+<li><strong>Reads/writes:</strong> <code>TREE</code>; resolves the node from the prefix when the ID is
+empty and appends all values.</li>
+<li><strong>Writes:</strong> <code>TREE</code>; clears <code>OUT_ARRAY</code> and appends each new leaf’s
+<code>node_id physical_key</code> pair.</li>
+<li><strong>Returns:</strong> <code>X_RET_ENUM_OK</code>; path errors.</li>
+<li><strong>Side effects:</strong> trusted append; it does not verify that the target node is
+an array.</li>
+</ul>
+<pre><code class="language-bash">declare -A a=()
+x_init a "$X_TYPE_ARR"
+declare -a out=()
+printf '%s\n' '--- before ---'
+x_dump a
+x_push_leaf_fast a "" "" out "one" "two"
+for ((i = 0; i &lt; ${#out[@]}; i += 2)); do
+    printf 'id=%s key=%s\n' "${out[i]}" "${out[i+1]//$X/|}"
+done
+printf '%s\n' '--- after ---'
+x_dump a
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">--- before ---
+a(1) -&gt;
+    []\u001c
+    max_index =&gt; 2
+id=2 key=&lt;2&gt;|
+id=3 key=&lt;3&gt;|
+--- after ---
+a(1) -&gt;
+    0(2) = one
+    1(3) = two
+    max_index =&gt; 4
+</code></pre>
+<p>Changed: two leaf elements were appended; the output pairs report their IDs and
+physical keys.</p>
+<h3 id="x_push_leaf"><a class="header" href="#x_push_leaf">x_push_leaf</a></h3>
+<pre><code class="language-text">x_push_leaf TREE PARENT_PATH VALUE [OUT_ARRAY]
+</code></pre>
+<ul>
+<li><strong>Args:</strong> tree name; array parent path; value; optional output array.</li>
+<li><strong>Reads/writes:</strong> <code>TREE</code>; appends at the end. If the parent is missing or a
+null leaf, it falls back to general insertion so the array can be created.</li>
+<li><strong>Writes:</strong> <code>TREE</code>; clears <code>OUT_ARRAY</code> and appends one <code>node_id physical_key</code>
+pair.</li>
+<li><strong>Returns:</strong> <code>X_RET_ENUM_OK</code>; propagated insert/path errors such as
+<code>X_RET_ENUM_KEY_IS_NOTFOUND</code>, <code>X_RET_ENUM_KEY_IS_INVALID</code>,
+<code>X_RET_ENUM_KEY_OUT_OF_INDEX</code>, <code>X_RET_ENUM_KEY_IS_NULL</code>, and
+<code>X_RET_ENUM_KEY_UP_LEV_TYPE_MISMATCH</code>.</li>
+<li><strong>Side effects:</strong> updates the tree.</li>
+</ul>
+<pre><code class="language-bash">declare -A a=()
+x_init a "$X_TYPE_ARR"
+x_insert a "[0]$X" "one"
+declare -a out=()
+printf '%s\n' '--- before ---'
+x_dump a
+if x_push_leaf a "" "two" out; then
+    printf 'id=%s key=%s\n' "${out[0]}" "${out[1]//$X/|}"
+fi
+printf '%s\n' '--- after ---'
+x_dump a
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">--- before ---
+a(1) -&gt;
+    0(2) = one
+    max_index =&gt; 3
+id=3 key=&lt;3&gt;|
+--- after ---
+a(1) -&gt;
+    0(2) = one
+    1(3) = two
+    max_index =&gt; 4
+</code></pre>
+<p>Changed: <code>"two"</code> was appended at logical index 1.</p>
+<h3 id="x_push_tree"><a class="header" href="#x_push_tree">x_push_tree</a></h3>
+<pre><code class="language-text">x_push_tree TREE PARENT_PATH SUBTREE [OUT_ARRAY]
+</code></pre>
+<ul>
+<li><strong>Args:</strong> target tree; array parent path; source subtree tree name; optional
+output array.</li>
+<li><strong>Reads/writes:</strong> copies the subtree to a new last element of the target.</li>
+<li><strong>Writes:</strong> target tree; clears <code>OUT_ARRAY</code> and appends the new element’s
+<code>node_id physical_key</code> pair.</li>
+<li><strong>Returns:</strong> propagated insertion/graft results, including
+<code>X_RET_ENUM_TREE_IS_INVALID</code>, <code>X_RET_ENUM_TREE_IS_EMPTY</code>, and
+<code>X_RET_ENUM_TREE_NOT_HAVE_ROOT</code>.</li>
+<li><strong>Side effects:</strong> updates the target; source unchanged.</li>
+</ul>
+<pre><code class="language-bash">declare -A sub=()
+x_init sub "$X_TYPE_ARR"
+x_insert sub "[0]$X" "x"
+declare -A a=()
+x_init a "$X_TYPE_ARR"
+x_insert a "[0]$X" "first"
+declare -a out=()
+printf '%s\n' '--- before ---'
+x_dump a
+if x_push_tree a "" sub out; then
+    printf 'id=%s key=%s\n' "${out[0]}" "${out[1]//$X/|}"
+fi
+printf '%s\n' '--- after ---'
+x_dump a
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">--- before ---
+a(1) -&gt;
+    0(2) = first
+    max_index =&gt; 3
+id=3 key=&lt;3&gt;|
+--- after ---
+a(1) -&gt;
+    0(2) = first
+    1(3)
+        0(4) = x
+    max_index =&gt; 5
+</code></pre>
+<p>Changed: a copied subtree was appended at logical index 1.</p>
+<h3 id="x_unshift_leaf"><a class="header" href="#x_unshift_leaf">x_unshift_leaf</a></h3>
+<pre><code class="language-text">x_unshift_leaf TREE PARENT_PATH VALUE [OUT_ARRAY]
+</code></pre>
+<ul>
+<li><strong>Args:</strong> tree name; array parent path; value; optional output array.</li>
+<li><strong>Reads/writes:</strong> <code>TREE</code>; inserts at position <code>0</code>, shifting existing elements.</li>
+<li><strong>Writes:</strong> <code>TREE</code>; clears <code>OUT_ARRAY</code> and appends the new element’s
+<code>node_id physical_key</code> pair.</li>
+<li><strong>Returns:</strong> same constants as <code>x_push_leaf</code>.</li>
+<li><strong>Side effects:</strong> existing array indexes shift; the tree is updated.</li>
+</ul>
+<pre><code class="language-bash">declare -A a=()
+x_init a "$X_TYPE_ARR"
+x_insert a "[0]$X" "one"
+printf '%s\n' '--- before ---'
+x_dump a
+x_unshift_leaf a "" "zero"
+printf '%s\n' '--- after ---'
+x_dump a
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">--- before ---
+a(1) -&gt;
+    0(2) = one
+    max_index =&gt; 3
+--- after ---
+a(1) -&gt;
+    0(3) = zero
+    1(2) = one
+    max_index =&gt; 4
+</code></pre>
+<p>Changed: <code>"zero"</code> became the first element and the old element shifted to
+logical index 1.</p>
+<h3 id="x_unshift_tree"><a class="header" href="#x_unshift_tree">x_unshift_tree</a></h3>
+<pre><code class="language-text">x_unshift_tree TREE PARENT_PATH SUBTREE [OUT_ARRAY]
+</code></pre>
+<ul>
+<li><strong>Args:</strong> target tree name; array parent path; source subtree tree name;
+optional output array.</li>
+<li><strong>Reads/writes:</strong> copies the subtree to a new first element of the target.</li>
+<li><strong>Writes:</strong> target tree; clears <code>OUT_ARRAY</code> and appends the new element’s
+<code>node_id physical_key</code> pair.</li>
+<li><strong>Returns:</strong> same constants as <code>x_push_tree</code>.</li>
+<li><strong>Side effects:</strong> target updated; existing array indexes shift; source
+unchanged.</li>
+</ul>
+<pre><code class="language-bash">declare -A sub=()
+x_init sub "$X_TYPE_ARR"
+x_insert sub "[0]$X" "x"
+declare -A a=()
+x_init a "$X_TYPE_ARR"
+x_insert a "[0]$X" "first"
+printf '%s\n' '--- before ---'
+x_dump a
+x_unshift_tree a "" sub
+printf '%s\n' '--- after ---'
+x_dump a
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">--- before ---
+a(1) -&gt;
+    0(2) = first
+    max_index =&gt; 3
+--- after ---
+a(1) -&gt;
+    0(3)
+        0(4) = x
+    1(2) = first
+    max_index =&gt; 5
+</code></pre>
+<p>Changed: a copied subtree became the first element and <code>"first"</code> shifted to
+logical index 1.</p>
+<h3 id="x_graft"><a class="header" href="#x_graft">x_graft</a></h3>
+<pre><code class="language-text">x_graft TARGET_TREE PREFIX SUBTREE_TREE [OUT_ARRAY]
+</code></pre>
+<ul>
+<li><strong>Args:</strong> target tree name; mount prefix; source subtree tree name; optional
+output array.</li>
+<li><strong>Reads/writes:</strong> copies all leaves and empty containers from the source under
+the prefix in the target.</li>
+<li><strong>Writes:</strong> target tree. Clears <code>OUT_ARRAY</code> and, on success, stores the mount
+prefix’s <code>node_id physical_key</code> pair (not one pair per leaf).</li>
+<li><strong>Returns:</strong> <code>X_RET_ENUM_OK</code>; <code>X_RET_ENUM_TREE_IS_INVALID</code>,
+<code>X_RET_ENUM_TREE_IS_EMPTY</code>, or <code>X_RET_ENUM_TREE_NOT_HAVE_ROOT</code> for the source;
+propagated walk/insert path errors.</li>
+<li><strong>Side effects:</strong> target updated; source unchanged. The first insertion may
+create the mount point.</li>
+</ul>
+<pre><code class="language-bash">declare -A src=()
+x_init src "$X_TYPE_OBJ"
+x_inserts src "" "{a}$X" "1" "{b}$X{c}$X" "2"
+declare -A a=()
+x_init a "$X_TYPE_OBJ"
+declare -a g=()
+printf '%s\n' '--- before ---'
+x_dump a
+x_graft a "{copy}$X" src g
+printf 'mount id=%s key=%s\n' "${g[0]}" "${g[1]//$X/|}"
+printf '%s\n' '--- after ---'
+x_dump a
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">--- before ---
+a(1) -&gt;
+    {}\u001c
+    max_index =&gt; 2
+mount id=2 key={copy}|
+--- after ---
+a(1) -&gt;
+    {copy}(2)
+        {a}(3) =&gt; 1
+        {b}(4)
+            {c}(5) =&gt; 2
+    max_index =&gt; 6
+</code></pre>
+<p>Changed: the source subtree was mounted under <code>{copy}</code>; the output pair reports
+the mount node.</p>
 <h2 id="deletion-and-transformation"><a class="header" href="#deletion-and-transformation">Deletion and transformation</a></h2>
-<pre><code class="language-text">x_delete            idempotent subtree delete
-x_push_leaf_fast    append leaves to a known array
-x_layer_get_flat    read one fully flat layer into an array or associative array
-x_pop_to_flat_*     pop a layer
-x_shift_to_flat_*   shift a layer
-x_pop_tree          pop a subtree
-x_shift_tree        shift a subtree
-x_flat_to_tree      replace a tree layer from flat data
-x_push_flat         append flat data
-x_unshift_flat      prepend flat data
+<h3 id="x_delete"><a class="header" href="#x_delete">x_delete</a></h3>
+<pre><code class="language-text">x_delete TREE PATH [OUT_ARRAY]
 </code></pre>
+<ul>
+<li><strong>Args:</strong> tree name; path (<code>""</code> resets); optional output array.</li>
+<li><strong>Reads/writes:</strong> removes the target and its subtree from <code>TREE</code>.</li>
+<li><strong>Writes:</strong> <code>TREE</code>; clears <code>OUT_ARRAY</code> and, when a node is removed, appends the
+removed node ID and physical path. A missing/out-of-range path leaves the
+array empty; an empty path returns <code>("1" "")</code>.</li>
+<li><strong>Returns:</strong> <code>X_RET_ENUM_OK</code> for a delete, a missing path, or an out-of-range
+index; <code>X_RET_ENUM_KEY_IS_INVALID</code> for an invalid token;
+<code>X_RET_ENUM_KEY_IS_NULL</code> for an invalid separator.</li>
+<li><strong>Side effects:</strong> parent remains empty if its last child is removed; IDs and
+<code>max_index</code> are not reused or compacted.</li>
+</ul>
+<pre><code class="language-bash">declare -A a=()
+x_init a "$X_TYPE_OBJ"
+x_inserts a "" "{a}$X{deep}$X" "1" "{b}$X" "2"
+printf '%s\n' '--- before ---'
+x_dump a
+x_delete a "{a}$X"
+printf '%s\n' '--- after ---'
+x_dump a
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">--- before ---
+a(1) -&gt;
+    {a}(2)
+        {deep}(3) =&gt; 1
+    {b}(4) =&gt; 2
+    max_index =&gt; 5
+--- after ---
+a(1) -&gt;
+    {b}(4) =&gt; 2
+    max_index =&gt; 5
+</code></pre>
+<p>Changed: the <code>{a}</code> subtree was removed; <code>{b}</code> and the root <code>max_index</code> were not
+renumbered.</p>
+<h3 id="x_pop_leaf"><a class="header" href="#x_pop_leaf">x_pop_leaf</a></h3>
+<pre><code class="language-text">x_pop_leaf TREE PARENT_PATH OUT_VAR
+</code></pre>
+<ul>
+<li><strong>Args:</strong> tree name; array parent path; output scalar variable name.</li>
+<li><strong>Reads/writes:</strong> reads the last element, writes it to <code>OUT_VAR</code>, then deletes
+it.</li>
+<li><strong>Returns:</strong> <code>X_RET_ENUM_OK</code>; path/read errors; <code>X_RET_ENUM_KEY_CHILD_CNT_IS_ZERO</code>
+for an empty array; <code>X_RET_ENUM_KEY_UP_LEV_TYPE_MISMATCH</code> for a non-array
+parent; <code>X_RET_ENUM_KEY_IS_INVALID</code> when the required output name is missing.</li>
+<li><strong>Side effects:</strong> updates the tree; <code>OUT_VAR</code> must be declared.</li>
+</ul>
+<pre><code class="language-bash">declare -A a=()
+x_init a "$X_TYPE_ARR"
+x_inserts a "" "[0]$X" "one" "[1]$X" "two"
+v=''
+printf '%s\n' '--- before ---'
+x_dump a
+if x_pop_leaf a "" v; then printf 'popped=%s\n' "$v"; fi
+printf '%s\n' '--- after ---'
+x_dump a
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">--- before ---
+a(1) -&gt;
+    0(2) = one
+    1(3) = two
+    max_index =&gt; 4
+popped=two
+--- after ---
+a(1) -&gt;
+    0(2) = one
+    max_index =&gt; 4
+</code></pre>
+<p>Changed: the last element was removed; <code>max_index</code> stayed unchanged.</p>
+<h3 id="x_pop_tree"><a class="header" href="#x_pop_tree">x_pop_tree</a></h3>
+<pre><code class="language-text">x_pop_tree TREE PARENT_PATH OUT_ASSOC
+</code></pre>
+<ul>
+<li><strong>Args:</strong> tree name; array parent path; output associative-array name.</li>
+<li><strong>Reads/writes:</strong> reads the last element as a subtree, writes it to
+<code>OUT_ASSOC</code>, then deletes it.</li>
+<li><strong>Returns:</strong> <code>X_RET_ENUM_OK</code>; <code>X_RET_ENUM_KEY_IS_LEAF</code> if the element is a
+leaf; path/read/delete errors; <code>X_RET_ENUM_KEY_CHILD_CNT_IS_ZERO</code> for an empty
+array; <code>X_RET_ENUM_KEY_UP_LEV_TYPE_MISMATCH</code> for a non-array parent;
+<code>X_RET_ENUM_KEY_IS_INVALID</code> when the required output name is missing.</li>
+<li><strong>Side effects:</strong> updates the target; <code>OUT_ASSOC</code> is cleared by <code>x_get_tree</code>.</li>
+</ul>
+<pre><code class="language-bash">declare -A a=()
+x_init a "$X_TYPE_ARR"
+x_inserts a "" "[0]$X" "$X_VALUE_NULL_OBJ" "[0]$X{k}$X" "v"
+declare -A v=()
+printf '%s\n' '--- before ---'
+x_dump a
+x_pop_tree a "" v
+printf '%s\n' '--- popped tree ---'
+x_dump v
+printf '%s\n' '--- after ---'
+x_dump a
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">--- before ---
+a(1) -&gt;
+    0(2)
+        {k}(3) =&gt; v
+    max_index =&gt; 4
+--- popped tree ---
+v(1) -&gt;
+    {k}(3) =&gt; v
+    max_index =&gt; 4
+--- after ---
+a(1) -&gt;
+    []\u001c
+    max_index =&gt; 4
+</code></pre>
+<p>Changed: the last element became a separate tree; the parent array is now empty.</p>
+<h3 id="x_shift_leaf"><a class="header" href="#x_shift_leaf">x_shift_leaf</a></h3>
+<pre><code class="language-text">x_shift_leaf TREE PARENT_PATH OUT_VAR
+</code></pre>
+<ul>
+<li><strong>Args:</strong> tree name; array parent path; output scalar variable name.</li>
+<li><strong>Reads/writes:</strong> reads the first element, writes its value to <code>OUT_VAR</code>, then
+deletes it.</li>
+<li><strong>Returns:</strong> same constants as <code>x_pop_leaf</code>.</li>
+<li><strong>Side effects:</strong> array updates and later elements shift; <code>OUT_VAR</code> is
+required.</li>
+</ul>
+<pre><code class="language-bash">declare -A a=()
+x_init a "$X_TYPE_ARR"
+x_inserts a "" "[0]$X" "one" "[1]$X" "two"
+v=''
+printf '%s\n' '--- before ---'
+x_dump a
+if x_shift_leaf a "" v; then printf 'shifted=%s\n' "$v"; fi
+printf '%s\n' '--- after ---'
+x_dump a
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">--- before ---
+a(1) -&gt;
+    0(2) = one
+    1(3) = two
+    max_index =&gt; 4
+shifted=one
+--- after ---
+a(1) -&gt;
+    0(3) = two
+    max_index =&gt; 4
+</code></pre>
+<p>Changed: the first element was removed; the old second element shifted to
+logical index 0 without changing its ID.</p>
+<h3 id="x_shift_tree"><a class="header" href="#x_shift_tree">x_shift_tree</a></h3>
+<pre><code class="language-text">x_shift_tree TREE PARENT_PATH OUT_ASSOC
+</code></pre>
+<ul>
+<li><strong>Args:</strong> tree name; array parent path; output associative-array name.</li>
+<li><strong>Reads/writes:</strong> reads the first element as a subtree, writes it to
+<code>OUT_ASSOC</code>, then deletes it.</li>
+<li><strong>Returns:</strong> same constants as <code>x_pop_tree</code>.</li>
+<li><strong>Side effects:</strong> array updates and later elements shift; <code>OUT_ASSOC</code> is
+cleared by <code>x_get_tree</code>.</li>
+</ul>
+<pre><code class="language-bash">declare -A a=()
+x_init a "$X_TYPE_ARR"
+x_inserts a "" "[0]$X" "$X_VALUE_NULL_OBJ" "[0]$X{k}$X" "v" "[1]$X" "tail"
+declare -A v=()
+printf '%s\n' '--- before ---'
+x_dump a
+x_shift_tree a "" v
+printf '%s\n' '--- shifted tree ---'
+x_dump v
+printf '%s\n' '--- after ---'
+x_dump a
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">--- before ---
+a(1) -&gt;
+    0(2)
+        {k}(3) =&gt; v
+    1(4) = tail
+    max_index =&gt; 5
+--- shifted tree ---
+v(1) -&gt;
+    {k}(3) =&gt; v
+    max_index =&gt; 5
+--- after ---
+a(1) -&gt;
+    0(4) = tail
+    max_index =&gt; 5
+</code></pre>
+<p>Changed: the first element became a separate tree; <code>tail</code> shifted to logical
+index 0.</p>
+<h3 id="x_layer_get_flat"><a class="header" href="#x_layer_get_flat">x_layer_get_flat</a></h3>
+<pre><code class="language-text">x_layer_get_flat arr|obj TREE PATH OUT_VAR [NODE_ID]
+</code></pre>
+<ul>
+<li><strong>Args:</strong> expected shape (<code>arr</code> or <code>obj</code>); tree name; path; output variable
+name (indexed or associative, matching the shape); optional known node ID.</li>
+<li><strong>Reads:</strong> one layer whose direct children are leaves or empty containers.</li>
+<li><strong>Writes:</strong> <code>OUT_VAR</code>, cleared first. <code>arr</code> gets values in order; <code>obj</code> gets
+keys mapped to values. Empty containers become their markers. A null-leaf
+target returns <code>X_FLAT_IS_MATCH</code> with an empty output.</li>
+<li><strong>Returns:</strong> <code>X_FLAT_IS_MATCH</code>; <code>X_FLAT_IS_NOT_MATCH</code>; the reserved
+<code>X_FLAT_ARRAY_NULL</code>/<code>X_FLAT_ASSOC_NULL</code> constants (not produced by the current
+code); path errors; <code>X_RET_ENUM_KEY_IS_INVALID</code> for a missing output name.</li>
+<li><strong>Side effects:</strong> replaces <code>OUT_VAR</code>. It does not recurse into containers.</li>
+</ul>
+<pre><code class="language-bash">declare -A a=()
+x_init a "$X_TYPE_OBJ"
+x_inserts a "" "{host}$X" "localhost" "{port}$X" "5432"
+declare -A flat=()
+x_layer_get_flat obj a "" flat
+printf 'host=%s port=%s\n' "${flat[host]}" "${flat[port]}"
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">host=localhost port=5432
+</code></pre>
+<h3 id="x_to_flat_array"><a class="header" href="#x_to_flat_array">x_to_flat_array</a></h3>
+<pre><code class="language-text">x_to_flat_array TREE PATH OUT_ARRAY [NODE_ID]
+</code></pre>
+<ul>
+<li><strong>Args:</strong> tree name; path to an array node; output indexed-array name;
+optional known node ID.</li>
+<li><strong>Reads:</strong> the target array node’s flat layer.</li>
+<li><strong>Writes:</strong> <code>OUT_ARRAY</code>, cleared first, then the values in array order.</li>
+<li><strong>Returns:</strong> same constants as <code>x_layer_get_flat</code>.</li>
+<li><strong>Side effects:</strong> replaces the output array; does not recurse.</li>
+</ul>
+<pre><code class="language-bash">declare -A a=()
+x_init a "$X_TYPE_ARR"
+x_inserts a "" "[0]$X" "one" "[1]$X" "two"
+declare -a vals=()
+x_to_flat_array a "" vals
+printf 'values=%s\n' "${vals[*]}"
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">values=one two
+</code></pre>
+<h3 id="x_to_flat_assoc"><a class="header" href="#x_to_flat_assoc">x_to_flat_assoc</a></h3>
+<pre><code class="language-text">x_to_flat_assoc TREE PATH OUT_ASSOC [NODE_ID]
+</code></pre>
+<ul>
+<li><strong>Args:</strong> tree name; path to an object node; output associative-array name;
+optional known node ID.</li>
+<li><strong>Reads:</strong> the target object node’s flat layer.</li>
+<li><strong>Writes:</strong> <code>OUT_ASSOC</code>, cleared first, then key/value entries.</li>
+<li><strong>Returns:</strong> same constants as <code>x_layer_get_flat</code>.</li>
+<li><strong>Side effects:</strong> replaces the output array; does not recurse.</li>
+</ul>
+<pre><code class="language-bash">declare -A a=()
+x_init a "$X_TYPE_OBJ"
+x_insert a "{host}$X" "localhost"
+declare -A flat=()
+x_to_flat_assoc a "" flat
+printf 'host=%s\n' "${flat[host]}"
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">host=localhost
+</code></pre>
+<h3 id="x_pop_to_flat_array"><a class="header" href="#x_pop_to_flat_array">x_pop_to_flat_array</a></h3>
+<pre><code class="language-text">x_pop_to_flat_array TREE PARENT_PATH OUT_ARRAY
+</code></pre>
+<ul>
+<li><strong>Args:</strong> tree name; array parent path; output indexed-array name.</li>
+<li><strong>Reads:</strong> the last element of the array parent as a flat array.</li>
+<li><strong>Writes:</strong> <code>OUT_ARRAY</code>, cleared first; then deletes the element on success.</li>
+<li><strong>Returns:</strong> the flat/path/delete constants, including <code>X_FLAT_IS_MATCH</code> and
+<code>X_FLAT_IS_NOT_MATCH</code>; the delete happens only after a successful flat read.</li>
+<li><strong>Side effects:</strong> mutates the parent array on success.</li>
+</ul>
+<pre><code class="language-bash">declare -A a=()
+x_init a "$X_TYPE_ARR"
+x_inserts a "" \
+    "[0]$X" "keep" \
+    "[1]$X" "$X_VALUE_NULL_ARR" \
+    "[1]$X[0]$X" "x" \
+    "[1]$X[1]$X" "y"
+declare -a v=()
+printf '%s\n' '--- before ---'
+x_dump a
+x_pop_to_flat_array a "" v
+printf 'popped=%s\n' "${v[*]}"
+printf '%s\n' '--- after ---'
+x_dump a
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">--- before ---
+a(1) -&gt;
+    0(2) = keep
+    1(3)
+        0(4) = x
+        1(5) = y
+    max_index =&gt; 6
+popped=x y
+--- after ---
+a(1) -&gt;
+    0(2) = keep
+    max_index =&gt; 6
+</code></pre>
+<p>Changed: the last element was flattened into <code>v</code> and removed from the array.</p>
+<h3 id="x_pop_to_flat_assoc"><a class="header" href="#x_pop_to_flat_assoc">x_pop_to_flat_assoc</a></h3>
+<pre><code class="language-text">x_pop_to_flat_assoc TREE PARENT_PATH OUT_ASSOC
+</code></pre>
+<ul>
+<li><strong>Args:</strong> tree name; array parent path; output associative-array name.</li>
+<li><strong>Reads:</strong> the last element of the array parent as a flat object.</li>
+<li><strong>Writes:</strong> <code>OUT_ASSOC</code>, cleared first; then deletes the element on success.</li>
+<li><strong>Returns:</strong> the flat/path/delete constants; the delete happens only after a
+successful flat read.</li>
+<li><strong>Side effects:</strong> mutates the parent array on success.</li>
+</ul>
+<pre><code class="language-bash">declare -A a=()
+x_init a "$X_TYPE_ARR"
+x_inserts a "" "[0]$X" "$X_VALUE_NULL_OBJ" "[0]$X{k}$X" "v"
+declare -A v=()
+printf '%s\n' '--- before ---'
+x_dump a
+x_pop_to_flat_assoc a "" v
+printf 'popped k=%s\n' "${v[k]}"
+printf '%s\n' '--- after ---'
+x_dump a
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">--- before ---
+a(1) -&gt;
+    0(2)
+        {k}(3) =&gt; v
+    max_index =&gt; 4
+popped k=v
+--- after ---
+a(1) -&gt;
+    []\u001c
+    max_index =&gt; 4
+</code></pre>
+<p>Changed: the last element was flattened into <code>v</code> and removed.</p>
+<h3 id="x_shift_to_flat_array"><a class="header" href="#x_shift_to_flat_array">x_shift_to_flat_array</a></h3>
+<pre><code class="language-text">x_shift_to_flat_array TREE PARENT_PATH OUT_ARRAY
+</code></pre>
+<ul>
+<li><strong>Args:</strong> tree name; array parent path; output indexed-array name.</li>
+<li><strong>Reads:</strong> the first element of the array parent as a flat array.</li>
+<li><strong>Writes:</strong> <code>OUT_ARRAY</code>, cleared first; then deletes the element on success.</li>
+<li><strong>Returns:</strong> the flat/path/delete constants; the delete happens only after a
+successful flat read.</li>
+<li><strong>Side effects:</strong> mutates the parent array and shifts later elements on
+success.</li>
+</ul>
+<pre><code class="language-bash">declare -A a=()
+x_init a "$X_TYPE_ARR"
+x_inserts a "" \
+    "[0]$X" "$X_VALUE_NULL_ARR" \
+    "[0]$X[0]$X" "x" \
+    "[1]$X" "tail"
+declare -a v=()
+printf '%s\n' '--- before ---'
+x_dump a
+x_shift_to_flat_array a "" v
+printf 'shifted=%s\n' "${v[*]}"
+printf '%s\n' '--- after ---'
+x_dump a
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">--- before ---
+a(1) -&gt;
+    0(2)
+        0(3) = x
+    1(4) = tail
+    max_index =&gt; 5
+shifted=x
+--- after ---
+a(1) -&gt;
+    0(4) = tail
+    max_index =&gt; 5
+</code></pre>
+<p>Changed: the first element was flattened into <code>v</code> and removed; <code>tail</code> shifted.</p>
+<h3 id="x_shift_to_flat_assoc"><a class="header" href="#x_shift_to_flat_assoc">x_shift_to_flat_assoc</a></h3>
+<pre><code class="language-text">x_shift_to_flat_assoc TREE PARENT_PATH OUT_ASSOC
+</code></pre>
+<ul>
+<li><strong>Args:</strong> tree name; array parent path; output associative-array name.</li>
+<li><strong>Reads:</strong> the first element of the array parent as a flat object.</li>
+<li><strong>Writes:</strong> <code>OUT_ASSOC</code>, cleared first; then deletes the element on success.</li>
+<li><strong>Returns:</strong> the flat/path/delete constants; the delete happens only after a
+successful flat read.</li>
+<li><strong>Side effects:</strong> mutates the parent array and shifts later elements on
+success.</li>
+</ul>
+<pre><code class="language-bash">declare -A a=()
+x_init a "$X_TYPE_ARR"
+x_inserts a "" \
+    "[0]$X" "$X_VALUE_NULL_OBJ" \
+    "[0]$X{k}$X" "v" \
+    "[1]$X" "tail"
+declare -A v=()
+printf '%s\n' '--- before ---'
+x_dump a
+x_shift_to_flat_assoc a "" v
+printf 'shifted k=%s\n' "${v[k]}"
+printf '%s\n' '--- after ---'
+x_dump a
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">--- before ---
+a(1) -&gt;
+    0(2)
+        {k}(3) =&gt; v
+    1(4) = tail
+    max_index =&gt; 5
+shifted k=v
+--- after ---
+a(1) -&gt;
+    0(4) = tail
+    max_index =&gt; 5
+</code></pre>
+<p>Changed: the first element was flattened into <code>v</code> and removed; <code>tail</code> shifted.</p>
+<h3 id="x_flat_to_tree"><a class="header" href="#x_flat_to_tree">x_flat_to_tree</a></h3>
+<pre><code class="language-text">x_flat_to_tree TREE TARGET_PATH FLAT_ARRAY [OUT_ARRAY]
+</code></pre>
+<ul>
+<li><strong>Args:</strong> tree name; target path; name of an indexed or associative flat array;
+optional output array.</li>
+<li><strong>Reads:</strong> the flat array.</li>
+<li><strong>Writes:</strong> deletes the target (unless the target path contains an insertion
+token ending in <code>)$X</code>), then writes the flat children. A cleared <code>OUT_ARRAY</code>
+receives the target prefix’s <code>node_id physical_key</code> pair. Empty flat data
+creates an empty object or array.</li>
+<li><strong>Returns:</strong> <code>X_RET_ENUM_OK</code> or propagated delete/insert constants.</li>
+<li><strong>Side effects:</strong> target replacement; associative input becomes object keys,
+indexed input becomes array indexes.</li>
+</ul>
+<pre><code class="language-bash">declare -A a=()
+x_init a "$X_TYPE_OBJ"
+x_insert a "{list}$X" "$X_VALUE_NULL_OBJ"
+x_insert a "{list}$X{old}$X" "1"
+declare -a f=("x" "y")
+printf '%s\n' '--- before ---'
+x_dump a
+x_flat_to_tree a "{list}$X" f
+printf '%s\n' '--- after ---'
+x_dump a
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">--- before ---
+a(1) -&gt;
+    {list}(2)
+        {old}(3) =&gt; 1
+    max_index =&gt; 4
+--- after ---
+a(1) -&gt;
+    {list}(4)
+        0(5) = x
+        1(6) = y
+    max_index =&gt; 7
+</code></pre>
+<p>Changed: the old object under <code>{list}</code> was replaced by an array of the flat
+values.</p>
+<h3 id="x_push_flat"><a class="header" href="#x_push_flat">x_push_flat</a></h3>
+<pre><code class="language-text">x_push_flat TREE ARRAY_PATH FLAT_ARRAY [OUT_ARRAY]
+</code></pre>
+<ul>
+<li><strong>Args:</strong> tree name; array parent path; flat array name; optional output array.</li>
+<li><strong>Reads/writes:</strong> appends the flat array as one new array element (end).</li>
+<li><strong>Writes:</strong> tree; clears <code>OUT_ARRAY</code> and appends the new element’s
+<code>node_id physical_key</code> pair.</li>
+<li><strong>Returns:</strong> propagated path-resolution/insertion constants.</li>
+<li><strong>Side effects:</strong> updates the tree.</li>
+</ul>
+<pre><code class="language-bash">declare -A a=()
+x_init a "$X_TYPE_ARR"
+declare -a f=("a" "b")
+printf '%s\n' '--- before ---'
+x_dump a
+x_push_flat a "" f
+printf '%s\n' '--- after ---'
+x_dump a
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">--- before ---
+a(1) -&gt;
+    []\u001c
+    max_index =&gt; 2
+--- after ---
+a(1) -&gt;
+    0(2)
+        0(3) = a
+        1(4) = b
+    max_index =&gt; 5
+</code></pre>
+<p>Changed: the flat array became one new array element.</p>
+<h3 id="x_unshift_flat"><a class="header" href="#x_unshift_flat">x_unshift_flat</a></h3>
+<pre><code class="language-text">x_unshift_flat TREE ARRAY_PATH FLAT_ARRAY [OUT_ARRAY]
+</code></pre>
+<ul>
+<li><strong>Args:</strong> tree name; array parent path; flat array name; optional output array.</li>
+<li><strong>Reads/writes:</strong> inserts the flat array as one new first array element.</li>
+<li><strong>Writes:</strong> tree; clears <code>OUT_ARRAY</code> and appends the new element’s
+<code>node_id physical_key</code> pair.</li>
+<li><strong>Returns:</strong> propagated path-resolution/insertion constants.</li>
+<li><strong>Side effects:</strong> updates the tree; existing array indexes shift.</li>
+</ul>
+<pre><code class="language-bash">declare -A a=()
+x_init a "$X_TYPE_ARR"
+x_insert a "[0]$X" "tail"
+declare -a f=("a" "b")
+printf '%s\n' '--- before ---'
+x_dump a
+x_unshift_flat a "" f
+printf '%s\n' '--- after ---'
+x_dump a
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">--- before ---
+a(1) -&gt;
+    0(2) = tail
+    max_index =&gt; 3
+--- after ---
+a(1) -&gt;
+    0(3)
+        0(4) = a
+        1(5) = b
+    1(2) = tail
+    max_index =&gt; 6
+</code></pre>
+<p>Changed: the flat array became the new first element and <code>tail</code> shifted.</p>
 <h2 id="dump-rebuild-json"><a class="header" href="#dump-rebuild-json">Dump, rebuild, JSON</a></h2>
-<pre><code class="language-text">x_dump              human-readable tree dump
-x_rebuild_from_dump rebuild from the dump format
-x_to_json / x_from_json   JSON via optional gobolt
-x_get_arg_limits    report command-line budgets
-x_id_rebuild        write a compacted copy of a tree's IDs to OUT
+<h3 id="x_dump"><a class="header" href="#x_dump">x_dump</a></h3>
+<pre><code class="language-text">x_dump TREE [PREFIX] [INDENT_WIDTH] [MASK]
 </code></pre>
-<p><code>x_search</code> is currently an empty placeholder; do not rely on it.</p>
+<ul>
+<li><strong>Args:</strong> tree name; optional path; indentation width (default 4); print mask
+(default <code>2#111</code>). Mask bits: 1 IDs, 2 values, 4 array indexes, 8 sort object
+keys.</li>
+<li><strong>Reads:</strong> selected node and descendants.</li>
+<li><strong>Writes:</strong> dump text to stdout; no <code>REPLY</code>.</li>
+<li><strong>Returns:</strong> <code>X_RET_ENUM_OK</code>; path errors.</li>
+<li><strong>Side effects:</strong> prints. Control characters are escaped, object order is
+insertion order unless bit 8 is set, and array order is preserved.</li>
+</ul>
+<pre><code class="language-bash">declare -A a=()
+x_init a "$X_TYPE_OBJ"
+x_inserts a "" "{b}$X" "2" "{a}$X" "1"
+x_dump a '' 4 15
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">a(1) -&gt;
+    {a}(3) =&gt; 1
+    {b}(2) =&gt; 2
+    max_index =&gt; 4
+</code></pre>
+<p>Mask 15 also sorted the object keys; the original insertion order was <code>{b}</code> then
+<code>{a}</code>.</p>
+<h3 id="x_rebuild_from_dump"><a class="header" href="#x_rebuild_from_dump">x_rebuild_from_dump</a></h3>
+<pre><code class="language-text">x_rebuild_from_dump OUT_ASSOC DUMP_STRING
+</code></pre>
+<ul>
+<li><strong>Args:</strong> output associative-array name; dump text.</li>
+<li><strong>Reads:</strong> the dump.</li>
+<li><strong>Writes:</strong> <code>OUT_ASSOC</code>, cleared first. The dump’s <code>max_index</code> is ignored and
+IDs/<code>max_index</code> are regenerated. Escaped/multiline keys and values, empty
+containers, and arrays are supported.</li>
+<li><strong>Returns:</strong> <code>X_RET_ENUM_OK</code>; <code>X_RET_ENUM_TREE_IS_INVALID</code> for an empty/invalid
+dump; propagated insertion constants.</li>
+<li><strong>Side effects:</strong> replaces the output tree.</li>
+</ul>
+<pre><code class="language-bash">declare -A a=()
+x_init a "$X_TYPE_OBJ"
+x_inserts a "" "{a}$X" "1" "{b}$X" "2"
+x_delete a "{a}$X"
+dump=$(x_dump a)
+declare -A r=()
+printf '%s\n' '--- source ---'
+x_dump a
+x_rebuild_from_dump r "$dump"
+printf '%s\n' '--- rebuilt ---'
+x_dump r
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">--- source ---
+a(1) -&gt;
+    {b}(3) =&gt; 2
+    max_index =&gt; 4
+--- rebuilt ---
+r(1) -&gt;
+    {b}(2) =&gt; 2
+    max_index =&gt; 3
+</code></pre>
+<p>Changed: the rebuilt tree uses compact IDs and a compact <code>max_index</code>.</p>
+<h3 id="x_id_rebuild"><a class="header" href="#x_id_rebuild">x_id_rebuild</a></h3>
+<pre><code class="language-text">x_id_rebuild OLD_TREE NEW_TREE
+</code></pre>
+<ul>
+<li><strong>Args:</strong> source tree name; distinct output associative-array name.</li>
+<li><strong>Reads:</strong> <code>OLD_TREE</code>.</li>
+<li><strong>Writes:</strong> <code>NEW_TREE</code>, cleared first; IDs are reassigned compactly in
+<code>x_walk</code> order after <code>X_ROOT_ID</code>, and <code>max_index</code> is set accordingly.</li>
+<li><strong>Returns:</strong> <code>X_RET_ENUM_OK</code>.</li>
+<li><strong>Side effects:</strong> not in-place. Passing the same variable for both arguments
+clears the input. The old tree is unchanged when names differ.</li>
+</ul>
+<pre><code class="language-bash">declare -A a=()
+x_init a "$X_TYPE_OBJ"
+x_inserts a "" "{a}$X" "1" "{b}$X" "2"
+x_delete a "{a}$X"
+declare -A ids=()
+printf '%s\n' '--- source ---'
+x_dump a
+x_id_rebuild a ids
+printf '%s\n' '--- rebuilt ---'
+x_dump ids
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">--- source ---
+a(1) -&gt;
+    {b}(3) =&gt; 2
+    max_index =&gt; 4
+--- rebuilt ---
+ids(1) -&gt;
+    {b}(2) =&gt; 2
+    max_index =&gt; 3
+</code></pre>
+<p>Changed: IDs and <code>max_index</code> are compact in the new tree; the source remains
+sparse.</p>
+<h3 id="x_to_json"><a class="header" href="#x_to_json">x_to_json</a></h3>
+<pre><code class="language-text">x_to_json TREE [PATH]
+</code></pre>
+<ul>
+<li><strong>Args:</strong> tree name; optional path.</li>
+<li><strong>Reads:</strong> the selected subtree.</li>
+<li><strong>Writes:</strong> <code>REPLY</code> = JSON text, cleared first.</li>
+<li><strong>Returns:</strong> <code>X_RET_ENUM_OK</code>; <code>X_RET_ENUM_KEY_OTHER_TOOL_NOT_INSTALLED</code>;
+<code>X_RET_ENUM_KEY_PARAMETER_LENGTH_EXCEEDS_LIMIT</code>;
+<code>X_RET_ENUM_TREE_NOT_HAVE_ROOT</code>; path errors.</li>
+<li><strong>Side effects:</strong> none. Strings not ending in <code>$X</code> are JSON strings, values
+ending in <code>$X</code> are raw numbers, and the marker constants map to booleans,
+null, and empty containers. <code>gobolt</code> must be in <code>PATH</code> even for an empty tree.</li>
+</ul>
+<pre><code class="language-bash">declare -A a=()
+x_init a "$X_TYPE_OBJ"
+x_inserts a "" \
+    "{name}$X" "Lattice" \
+    "{count}$X" "42" \
+    "{ratio}$X" "3.5$X" \
+    "{enabled}$X" "$X_VALUE_TRUE" \
+    "{missing}$X" "$X_VALUE_NULL" \
+    "{items}$X" "$X_VALUE_NULL_ARR" \
+    "{items}$X[0]$X" "one"
+x_to_json a
+printf '%s\n' "$REPLY"
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">{
+    "count": "42",
+    "enabled": true,
+    "items": [
+        "one"
+    ],
+    "missing": null,
+    "name": "Lattice",
+    "ratio": 3.5
+}
+</code></pre>
+<h3 id="x_from_json"><a class="header" href="#x_from_json">x_from_json</a></h3>
+<pre><code class="language-text">x_from_json OUT_ASSOC JSON_STRING [BJSON_PATH ...]
+</code></pre>
+<ul>
+<li><strong>Args:</strong> output associative-array name; JSON text; optional gobolt bjson path
+components selecting a subtree.</li>
+<li><strong>Reads:</strong> JSON via <code>gobolt</code>.</li>
+<li><strong>Writes:</strong> <code>OUT_ASSOC</code>, cleared first, with a tree root that is an object or
+array. Number leaves keep a trailing <code>$X</code>; booleans/null use markers.</li>
+<li><strong>Returns:</strong> <code>X_RET_ENUM_OK</code>; <code>X_RET_ENUM_KEY_OTHER_TOOL_NOT_INSTALLED</code>;
+<code>X_RET_ENUM_KEY_BJSON_TYPE_INVALID</code> when the selected JSON value is not an
+object or array. Current insert failures are not propagated.</li>
+<li><strong>Side effects:</strong> replaces the output tree.</li>
+</ul>
+<pre><code class="language-bash">declare -A r=()
+x_from_json r '{"a":1,"b":[true,null],"s":"x"}'
+x_dump r
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">r(1) -&gt;
+    {s}(2) =&gt; x
+    {b}(3)
+        0(4) = true\u001c
+        1(5) = null\u001c
+    {a}(6) =&gt; 1\u001c
+    max_index =&gt; 7
+</code></pre>
+<h3 id="x_get_arg_limits"><a class="header" href="#x_get_arg_limits">x_get_arg_limits</a></h3>
+<pre><code class="language-text">x_get_arg_limits OUT_ASSOC [ARG_COUNT]
+</code></pre>
+<ul>
+<li><strong>Args:</strong> output associative-array name; optional argument count (default 0).</li>
+<li><strong>Reads:</strong> system argument-limit information (<code>ARG_MAX</code>, environment size, or
+the Windows/MSYS fallback).</li>
+<li><strong>Writes:</strong> <code>OUT_ASSOC</code>, cleared first, with <code>MAX_ARG_STRLEN</code> and <code>AVAILABLE</code>
+in bytes.</li>
+<li><strong>Returns:</strong> <code>X_RET_ENUM_OK</code> or an error from capturing the environment.</li>
+<li><strong>Side effects:</strong> none. Values are platform/argument-count dependent.</li>
+</ul>
+<pre><code class="language-bash">declare -A lim=()
+x_get_arg_limits lim 10
+printf 'MAX_ARG_STRLEN=%s AVAILABLE=%s\n' "${lim[MAX_ARG_STRLEN]}" "${lim[AVAILABLE]}"
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">MAX_ARG_STRLEN=31744 AVAILABLE=31724
+</code></pre>
+<p>The values vary by platform and shell; this transcript is from an MSYS2
+checkout.</p>
+<h3 id="x_search"><a class="header" href="#x_search">x_search</a></h3>
+<pre><code class="language-text">x_search ...
+</code></pre>
+<ul>
+<li><strong>Args:</strong> any (ignored).</li>
+<li><strong>Reads/writes:</strong> nothing.</li>
+<li><strong>Returns:</strong> <code>X_RET_ENUM_OK</code>.</li>
+<li><strong>Side effects:</strong> none. It is a placeholder no-op; implement searches with
+<code>x_walk</code>.</li>
+</ul>
+<pre><code class="language-bash">declare -A a=()
+x_init a "$X_TYPE_OBJ"
+x_insert a "{a}$X" "1"
+printf '%s\n' '--- before ---'
+x_dump a
+x_search a "{a}$X"
+printf '%s\n' '--- after ---'
+x_dump a
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">--- before ---
+a(1) -&gt;
+    {a}(2) =&gt; 1
+    max_index =&gt; 3
+--- after ---
+a(1) -&gt;
+    {a}(2) =&gt; 1
+    max_index =&gt; 3
+</code></pre>
+<p>The tree is unchanged because <code>x_search</code> is a no-op.</p>
 <h2 id="important-notes"><a class="header" href="#important-notes">Important notes</a></h2>
 <pre><code class="language-text">Paths use $X between tokens and normally end with $X.
-Empty key deletes/resets the root; ordinary missing delete is a no-op.
+An empty path means the root for APIs that allow it; empty key token {} is invalid.
+Fast insert APIs require trusted paths and shapes.
+x_id_rebuild is not in-place; use a separate output tree.
+JSON requires gobolt and reports X_RET_ENUM_KEY_OTHER_TOOL_NOT_INSTALLED when missing.
+x_search is a no-op placeholder.
 Raw CR and NUL are not supported in Windows/Git-Bash tree data.
 </code></pre>
-<p>See <a href="delete.html">Deletion</a>, <a href="walk.html">Walking and dumping</a>, and
-<a href="json.html">JSON and flat conversion</a> for detailed behavior.</p>
+<p>See <a href="nodes.html">Node model and paths</a>, <a href="write.html">Reading and writing</a>,
+<a href="delete.html">Deletion</a>, <a href="walk.html">Walking and dumping</a>, and
+<a href="json.html">JSON and flat conversion</a> for the detailed behavior.</p>
 
                     </main>
 

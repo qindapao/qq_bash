@@ -3,7 +3,7 @@
     <head>
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
-        <title>数据、二进制和快照 - qq_bash</title>
+        <title>数据、二进制、快照与语法 - qq_bash</title>
 
 
         <!-- Custom HTML head -->
@@ -94,10 +94,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-103d8e5d.js";
+            window.path_to_searchindex_js = "../searchindex-eaf5473c.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-e6b8e3b5.js"></script>
+        <script src="../toc-54cf5af2.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -238,38 +238,334 @@
 
                 <div id="mdbook-content" class="content">
                     <main>
-                        <h1 id="数据二进制和快照"><a class="header" href="#数据二进制和快照">数据、二进制和快照</a></h1>
+                        <h1 id="数据二进制快照与语法"><a class="header" href="#数据二进制快照与语法">数据、二进制、快照与语法</a></h1>
+<p>本页介绍支持性模块。字符串、数组、变量和浮点相关内容见 <a href="utilities.html">utilities.md</a>。<code>x</code> 和 <code>xo</code> 系统各有自己的页面：<a href="x/README.html"><code>x</code> 树</a> 和 <a href="xo/README.html"><code>xo</code> 对象系统</a>。</p>
+<p>这些辅助函数通常通过 <code>REPLY</code>、调用方命名的变量或退出状态报告结果；通用调用约定见 <a href="README.html">Bash 库</a>。每个示例都包含一个可运行的 <code>bash</code> 代码块，以及同一组命令的 <code>console</code> 记录。以 <code>$</code> 开头的记录行是命令；以 <code>&gt;</code> 开头的行续接上一条命令。通过 <code>REPLY</code> 返回结果、修改数组或写入文件的调用本身都不打印任何内容，因此需要显示结果的示例会在调用后使用 <code>printf</code>、<code>declare -p</code> 或比较命令。示例假定当前目录为仓库根目录。</p>
+<h2 id="语法与诊断grammarsh"><a class="header" href="#语法与诊断grammarsh">语法与诊断（<code>grammar.sh</code>）</a></h2>
+<p><code>grammar.sh</code> 会由其他模块加载，也可以直接 source。加载它会在当前 shell 中产生以下副作用：</p>
+<ul>
+<li>设置 <code>shopt -s globasciiranges</code>。</li>
+<li>构建只读关联数组 <code>BASH_GRAMMAR</code>，并将一张 <code>BASH_GRAMMAR:</code> 表打印到 stdout。</li>
+<li>调用 <code>grammar_set_locale</code>。</li>
+</ul>
+<p>表中的值是特性标志：<code>1</code> 表示当前运行的 Bash 支持该特性，<code>0</code> 表示不支持。当前的键有：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>键</th><th>含义</th></tr>
+</thead>
+<tbody>
+<tr><td><code>current_shell_process_replace</code></td><td><code>${ command; }</code> 当前 shell 进程替换（Bash 5.3+）</td></tr>
+<tr><td><code>at_K_var_substitution</code></td><td><code>${var@K}</code> 变量替换（Bash 5.1+）</td></tr>
+<tr><td><code>at_k_var_substitution</code></td><td><code>${var@k}</code> 变量替换（Bash 5.2+）</td></tr>
+<tr><td><code>patsub_replacement</code></td><td>支持 <code>patsub_replacement</code> shell 选项</td></tr>
+<tr><td><code>compgen_v</code></td><td><code>compgen -V</code> 数组导出（Bash 5.3+）</td></tr>
+</tbody>
+</table>
+</div>
+<p>随着支持的特性增加，键集合和表格顺序可能会变化。若加载时不希望打印这张表，请重定向 source 命令的 stdout；locale 和错误消息仍会写入 stderr。下面这个块有意保持静默：</p>
+<pre><code class="language-bash">. ./src/bashlib/grammar.sh &gt;/dev/null
+</code></pre>
+<h3 id="grammar_set_locale"><a class="header" href="#grammar_set_locale"><code>grammar_set_locale</code></a></h3>
+<p>不接受参数。它读取当前的 locale 环境，不设置 <code>REPLY</code>。</p>
+<ul>
+<li>如果 <code>LC_ALL</code> 非空，它会将带有标签和调用栈的 <code>LOCALE OVERRIDE DETECTED</code> 警告打印到 stderr，保持 locale 设置不变，并返回 0。</li>
+<li>否则，它导出 <code>LC_COLLATE=C</code>。如果 Bash 没有把 <code>中</code> 识别为一个字符，它会探测已安装的 UTF-8 locale，并将 <code>LC_CTYPE</code> 导出为其中一个可用的 locale。如果一个都找不到，则发出警告并返回 0。</li>
+</ul>
+<p>即使只发出警告，该函数也返回 0。<code>grammar.sh</code> 在加载时会调用它；只有在你自行修改 locale 环境变量之后，才需要再次调用。</p>
+<pre><code class="language-bash">unset LC_ALL LANG
+export LC_CTYPE=C
+. ./src/bashlib/grammar.sh &gt;/dev/null
+grammar_set_locale
+printf 'LC_COLLATE=%s LC_CTYPE=%s\n' "$LC_COLLATE" "$LC_CTYPE"
+</code></pre>
+<pre><code class="language-console">$ unset LC_ALL LANG
+$ export LC_CTYPE=C
+$ . ./src/bashlib/grammar.sh &gt;/dev/null
+$ grammar_set_locale
+$ printf 'LC_COLLATE=%s LC_CTYPE=%s\n' "$LC_COLLATE" "$LC_CTYPE"
+LC_COLLATE=C LC_CTYPE=C.UTF8
+</code></pre>
+<p>选中的 UTF-8 locale 名称取决于已安装的 locale（这些示例使用的系统选择了 <code>C.UTF8</code>）。</p>
+<h3 id="grammar_detect"><a class="header" href="#grammar_detect"><code>grammar_detect</code></a></h3>
+<p>不接受参数，并打印 <code>BASH_GRAMMAR</code> 表。<code>grammar.sh</code> 在加载时会运行它，随后将 <code>BASH_GRAMMAR</code> 设为只读。加载后不要再调用它；向只读表赋值会失败。请使用 <code>BASH_GRAMMAR</code> 数组查看检测到的特性。</p>
+<h3 id="die-tag-message-"><a class="header" href="#die-tag-message-"><code>die TAG MESSAGE ...</code></a></h3>
+<p>将 <code>[TAG] MESSAGE ...</code> 以及包含函数名和源码位置的 <code>Call stack:</code> 块打印到 stderr。它不写入 <code>REPLY</code>，并返回最后一次写入的状态（通常为 0）；它不会退出 shell。库的调用方把它用作诊断信息，然后返回自己的错误状态。若要在测试中只显示其第一行：</p>
+<pre><code class="language-bash">. ./src/bashlib/grammar.sh &gt;/dev/null
+die DEMO 'something failed' 2&gt;&amp;1 | head -n 1
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/grammar.sh &gt;/dev/null
+$ die DEMO 'something failed' 2&gt;&amp;1 | head -n 1
+[DEMO] something failed
+</code></pre>
 <h2 id="数据类datash"><a class="header" href="#数据类datash">数据类（<code>data.sh</code>）</a></h2>
 <p><code>data.sh</code> 提供不是 <code>xo</code> 对象的轻量级容器。句柄是一个全局 Bash 变量，具有以下四种类型之一：</p>
-<pre><code class="language-text">ARR     索引数组
-ASSOC   关联数组
-DTREE   根为对象的 x 树
-ATREE   根为数组的 x 树
+<pre><code class="language-text">ARR     indexed array
+ASSOC   associative array
+DTREE   x tree with an object root
+ATREE   x tree with an array root
 </code></pre>
-<p>创建句柄并从 <code>REPLY</code> 读取它：</p>
-<pre><code class="language-bash">xo_data_born_arr; handle=$REPLY
-xo_data_born_assoc
-xo_data_born_dtree
-xo_data_born_atree
-
-xo_data_is_live "$handle"
-xo_data_type "$handle"; printf '%s\n' "$REPLY"
+<p>句柄命名为 <code>ARR_1</code>、<code>ASSOC_2</code>、<code>DTREE_3</code> 等。序号由所有类型共享，销毁句柄或调用 <code>xo_data_clear</code> 都不会将其重置。不要创建使用这些名称的变量。句柄是普通的 shell 变量：可以直接使用，也可以通过 <code>declare -n ref="$handle"</code> 这样的命名引用使用。树句柄会传给常规的 <code>x</code> 函数；参见 <a href="x/README.html"><code>x</code> 树</a>。</p>
+<h3 id="xo_data_born-kind"><a class="header" href="#xo_data_born-kind"><code>xo_data_born KIND</code></a></h3>
+<p>创建一个类型为 <code>ARR</code>、<code>ASSOC</code>、<code>DTREE</code> 或 <code>ATREE</code> 的数据类。将新句柄写入 <code>REPLY</code>；返回 0，类型未知或句柄冲突时返回 1（诊断信息会打印到 stderr）。四个便捷包装函数不接受参数，并会传入对应的类型：<code>xo_data_born_arr</code>、<code>xo_data_born_assoc</code>、<code>xo_data_born_dtree</code> 和 <code>xo_data_born_atree</code>。</p>
+<h3 id="xo_data_born_arrxo_data_born_assocxo_data_born_dtreexo_data_born_atree"><a class="header" href="#xo_data_born_arrxo_data_born_assocxo_data_born_dtreexo_data_born_atree"><code>xo_data_born_arr</code>、<code>xo_data_born_assoc</code>、<code>xo_data_born_dtree</code>、<code>xo_data_born_atree</code></a></h3>
+<p>不接受参数。每个函数都是对应 <code>xo_data_born KIND</code> 的快捷方式。将句柄写入 <code>REPLY</code>；成功时返回 0，失败时返回 1。对于 <code>DTREE</code> 和 <code>ATREE</code>，得到的句柄是一个已初始化的 <code>x</code> 树根。</p>
+<h3 id="xo_data_bury-handle"><a class="header" href="#xo_data_bury-handle"><code>xo_data_bury HANDLE</code></a></h3>
+<p>销毁一个存活的数据类，并 unset 其句柄变量。成功时返回 0，句柄未知时返回 1（诊断信息写入 stderr）。它不写入 <code>REPLY</code>。一个句柄只能被销毁一次；重复销毁会失败。</p>
+<h3 id="xo_data_is_live-handle"><a class="header" href="#xo_data_is_live-handle"><code>xo_data_is_live HANDLE</code></a></h3>
+<p>当 <code>HANDLE</code> 存活时返回 0，否则返回 1。它不写入 <code>REPLY</code>；请使用状态，而不是 <code>REPLY</code> 的旧值。</p>
+<h3 id="xo_data_type-handle"><a class="header" href="#xo_data_type-handle"><code>xo_data_type HANDLE</code></a></h3>
+<p>当句柄存活时，将 <code>ARR</code>、<code>ASSOC</code>、<code>DTREE</code> 或 <code>ATREE</code> 写入 <code>REPLY</code> 并返回 0。对于未知或已销毁的句柄，写入空的 <code>REPLY</code> 并返回 1。</p>
+<h3 id="所有权约定"><a class="header" href="#所有权约定">所有权约定</a></h3>
+<p>一个句柄只有唯一的拥有者。不要将数据类句柄放入另一个数据类容器中，也不要直接 unset 句柄变量；拥有者必须调用 <code>xo_data_bury</code>。<code>xo_data_clear</code> 会移除所有存活的数据类，适用于测试或关闭流程，不适合频繁执行的路径。</p>
+<h3 id="xo_data_clear"><a class="header" href="#xo_data_clear"><code>xo_data_clear</code></a></h3>
+<p>不接受参数。unset 所有存活的数据类变量并清空池；返回 0。它不设置 <code>REPLY</code>。</p>
+<h3 id="数据类示例"><a class="header" href="#数据类示例">数据类示例</a></h3>
+<p>一个基本索引数组、它的类型及其生命周期：</p>
+<pre><code class="language-bash">. ./src/bashlib/data.sh &gt;/dev/null
+xo_data_born ARR
+handle=$REPLY
+printf 'handle=%s\n' "$handle"
+declare -n fields=$handle
+fields=(a b)
+printf 'values=%s\n' "${fields[*]}"
+xo_data_type "$handle"
+printf 'type=%s\n' "$REPLY"
 xo_data_bury "$handle"
+xo_data_is_live "$handle"; printf 'live rc=%s\n' "$?"
 </code></pre>
-<p>一个句柄只有一个拥有者。不要将数据类句柄放入另一个数据类容器中，也不要直接 unset 句柄；拥有者必须调用 <code>xo_data_bury</code>。<code>xo_data_clear</code> 清除所有存活的数据类，适用于测试或关闭流程。</p>
+<pre><code class="language-console">$ . ./src/bashlib/data.sh &gt;/dev/null
+$ xo_data_born ARR
+$ handle=$REPLY
+$ printf 'handle=%s\n' "$handle"
+handle=ARR_1
+$ declare -n fields=$handle
+$ fields=(a b)
+$ printf 'values=%s\n' "${fields[*]}"
+values=a b
+$ xo_data_type "$handle"
+$ printf 'type=%s\n' "$REPLY"
+type=ARR
+$ xo_data_bury "$handle"
+$ xo_data_is_live "$handle"; printf 'live rc=%s\n' "$?"
+live rc=1
+</code></pre>
+<p>树句柄使用 <code>x</code> API，路径为 <code>{key}$X</code> 和 <code>[index]$X</code>：</p>
+<pre><code class="language-bash">. ./src/bashlib/data.sh &gt;/dev/null
+xo_data_born_dtree
+tree=$REPLY
+printf 'tree=%s\n' "$tree"
+x_insert "$tree" "{a}$X" one
+x_get_leaf "$tree" "{a}$X"
+printf '%s\n' "$REPLY"
+xo_data_born_atree
+arr_tree=$REPLY
+printf 'arr_tree=%s\n' "$arr_tree"
+x_insert "$arr_tree" "[0]$X" zero
+x_get_leaf "$arr_tree" "[0]$X"
+printf '%s\n' "$REPLY"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/data.sh &gt;/dev/null
+$ xo_data_born_dtree
+$ tree=$REPLY
+$ printf 'tree=%s\n' "$tree"
+tree=DTREE_1
+$ x_insert "$tree" "{a}$X" one
+$ x_get_leaf "$tree" "{a}$X"
+$ printf '%s\n' "$REPLY"
+one
+$ xo_data_born_atree
+$ arr_tree=$REPLY
+$ printf 'arr_tree=%s\n' "$arr_tree"
+arr_tree=ATREE_2
+$ x_insert "$arr_tree" "[0]$X" zero
+$ x_get_leaf "$arr_tree" "[0]$X"
+$ printf '%s\n' "$REPLY"
+zero
+</code></pre>
+<p><code>xo_data_clear</code> 会移除所有句柄：</p>
+<pre><code class="language-bash">. ./src/bashlib/data.sh &gt;/dev/null
+xo_data_born_arr
+xo_data_born_assoc
+xo_data_clear
+xo_data_is_live ARR_1; printf 'ARR_1 live rc=%s\n' "$?"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/data.sh &gt;/dev/null
+$ xo_data_born_arr
+$ xo_data_born_assoc
+$ xo_data_clear
+$ xo_data_is_live ARR_1; printf 'ARR_1 live rc=%s\n' "$?"
+ARR_1 live rc=1
+</code></pre>
 <h2 id="二进制binarysh"><a class="header" href="#二进制binarysh">二进制（<code>binary.sh</code>）</a></h2>
-<p><code>binary_save FILE</code> 读取一个小型常规文件，并将 <code>\xHH</code> 编码的 ASCII 字符串放入 <code>REPLY</code>。<code>binary_recover SEQUENCE DESTINATION</code> 将其写回。</p>
-<pre><code class="language-bash">binary_save ./icon.bin; binary_recover "$REPLY" ./copy.bin
+<p><code>binary_save</code> 读取一个小型常规文件，并将 <code>\xHH</code> 编码的 ASCII 字符串放入 <code>REPLY</code>，因此每个字节占用四个字符（例如字节 <code>0x41</code> 会变成 <code>\x41</code>）。<code>binary_recover</code> 将该序列写回为字节。NUL 字节以及 <code>0x00</code>–<code>0xff</code> 的所有字节都可以往返。</p>
+<h3 id="binary_save-file"><a class="header" href="#binary_save-file"><code>binary_save FILE</code></a></h3>
+<p><code>FILE</code> 必须是一个可读的常规文件。将编码后的序列写入 <code>REPLY</code>；成功时返回 0；文件不存在、不可读或不是常规文件时返回 1（目录、FIFO 或设备都会被拒绝）。空文件是有效的，会得到空的 <code>REPLY</code>。</p>
+<h3 id="binary_recover-sequence-destination"><a class="header" href="#binary_recover-sequence-destination"><code>binary_recover SEQUENCE DESTINATION</code></a></h3>
+<p>将解码后的字节写入 <code>DESTINATION</code>，创建或截断该文件。返回底层 <code>printf</code> 写入的状态：成功时为 0，目标无法打开或写入时为非零。它不写入 <code>REPLY</code>。</p>
+<p>这适用于你不想使用外部编码器时处理小型数据；它不是处理大文件时 base64 的替代品。编码使用 Bash 循环，并需要一个大小为文件大小四倍的变量，因此处理大型二进制文件时请使用 <code>base64</code>、<code>xxd</code> 或文件流。<code>binary_recover</code> 只承诺解码 <code>binary_save</code> 产生的输出；它会把字符串传给 <code>printf '%b'</code>，而后者还会解释其他转义（例如 <code>\c</code> 会截断输出），因此不要把它当作处理不受信任输入的通用解码器。</p>
+<pre><code class="language-bash">. ./src/bashlib/binary.sh &gt;/dev/null
+tmp=$(mktemp -d)
+printf 'A\0B' &gt; "$tmp/sample.bin"
+binary_save "$tmp/sample.bin"
+printf 'encoded=%s\n' "$REPLY"
+binary_recover "$REPLY" "$tmp/copy.bin"
+cmp -s "$tmp/sample.bin" "$tmp/copy.bin"
+printf 'same=%s\n' "$?"
+rm -rf "$tmp"
 </code></pre>
-<p>这适用于你不想使用外部编码器时的小型数据；它不是处理大文件时 base64 的替代品。<code>binary_recover</code> 只保证解码 <code>binary_save</code> 的输出，而不保证能解码任意转义序列。</p>
+<pre><code class="language-console">$ . ./src/bashlib/binary.sh &gt;/dev/null
+$ tmp=$(mktemp -d)
+$ printf 'A\0B' &gt; "$tmp/sample.bin"
+$ binary_save "$tmp/sample.bin"
+$ printf 'encoded=%s\n' "$REPLY"
+encoded=\x41\x00\x42
+$ binary_recover "$REPLY" "$tmp/copy.bin"
+$ cmp -s "$tmp/sample.bin" "$tmp/copy.bin"
+$ printf 'same=%s\n' "$?"
+same=0
+$ rm -rf "$tmp"
+</code></pre>
 <h2 id="快照xoesh"><a class="header" href="#快照xoesh">快照（<code>xoe.sh</code>）</a></h2>
-<p><code>xoe.sh</code> 是可选的，它添加 <code>xo_save</code> / <code>xo_load</code>。在保存或加载之前，先 source 类文件并运行 <code>xo_init</code>：</p>
-<pre><code class="language-bash">. ./src/bashlib/xoe.sh
-xo_save ./snapshot
-xo_load ./snapshot
+<p><code>xoe.sh</code> 是可选的，它添加 <code>xo_save</code> / <code>xo_load</code>。它依赖 <code>xo.sh</code>，并使用 <a href="xo/README.html"><code>xo</code> 对象系统</a> 中所述的类和对象规则。在保存或加载之前，先 source 类文件并运行 <code>xo_init</code>。</p>
+<p>快照目录包含：</p>
+<pre><code class="language-text">state.sh          format version and declare -g state
+manifest.txt      format version and user-hook order
+objects/&lt;obj&gt;/    files written by a class's save_state hook
+hooks/&lt;hook&gt;/     files written by a user hook
 </code></pre>
-<p>默认目录是 <code>./xo_save</code>。类可以实现 <code>save_state</code> 和 <code>load_state</code>；也可以向这两个函数传入具名用户钩子。快照存储运行时数据，而不是类代码或函数。如果快照包含数据类，请在 <code>xo_load</code> 之前 source <code>data.sh</code>。</p>
-<p><code>xo_load</code> 在恢复前清除当前运行时，且不是原子操作，也不具备回滚安全性。请在全新的 shell 中或 <code>xo_init</code> 之后使用它，不要将其用作热重载。<code>xo_save_declare</code> 和 <code>xo_load_declare</code> 是用于额外文件的钩子辅助函数。</p>
+<p>快照存储运行时数据，而不是类代码或函数。</p>
+<h3 id="xo_save-dir-hook-"><a class="header" href="#xo_save-dir-hook-"><code>xo_save [DIR] [HOOK ...]</code></a></h3>
+<p>将当前的 <code>xo</code> 运行时（如果已加载 <code>data.sh</code>，还包括数据类池）保存到快照目录 <code>DIR</code>。<code>DIR</code> 默认为 <code>$XO_SAVE_DEFAULT_DIR</code>（<code>./xo_save</code>）；提供用户钩子时，必须先提供 <code>DIR</code>，因为第一个参数始终是目录。它要求 <code>xo_init</code> 已经运行。不写入 <code>REPLY</code>；成功时返回 0，前置条件、目录创建、写入或钩子失败时返回 1。</p>
+<p>其余参数是用户钩子函数的名称。每个钩子的调用形式为 <code>HOOK save ROOT_DIR HOOK_DIR</code>。保存钩子应当只写入其钩子目录下的文件；它不应当修改运行时状态。遇到未知钩子名，或钩子返回非零值，都会导致 <code>xo_save</code> 失败。</p>
+<h3 id="xo_load-dir-hook-"><a class="header" href="#xo_load-dir-hook-"><code>xo_load [DIR] [HOOK ...]</code></a></h3>
+<p>恢复快照。必须已经 source 类文件，并且 <code>xo_init</code> 必须已经运行；必须按照与 <code>xo_save</code> 完全相同的顺序传入相同的用户钩子（空钩子列表必须保持为空）。不写入 <code>REPLY</code>；成功时返回 0，版本、清单、钩子或状态校验失败时返回 1。</p>
+<p><code>xo_load</code> 会先校验快照头、清单版本和钩子列表。然后清除当前运行时（对象、资源市场和数据类），source <code>state.sh</code>，运行用户加载钩子，并调用每个类的加载钩子。清除发生在恢复之前，因此该时间点之后的失败不会恢复先前的运行时：加载不是原子操作，也不具备回滚安全性。请使用全新的 shell，或从 <code>xo_init</code> 开始，不要把它当作热重载。</p>
+<p>如果快照包含数据类，请在调用 <code>xo_load</code> 之前 source <code>data.sh</code>。当快照不含数据类时，<code>xoe</code> 可以在没有 <code>data.sh</code> 的情况下工作。</p>
+<h3 id="类的保存加载钩子"><a class="header" href="#类的保存加载钩子">类的保存/加载钩子</a></h3>
+<p>类可以注册 <code>save_state</code> 和 <code>load_state</code> 方法。对每个对象，<code>xoe</code> 会调用该类的保存或加载钩子，并传入对象句柄以及该对象在 <code>objects/&lt;obj&gt;/</code> 下的目录。保存钩子写入文件；加载钩子恢复这些文件。普通的类方法和继承规则适用，因此当类没有定义自己的钩子时，可以继承父类的钩子。</p>
+<h3 id="xo_save_declare-file-var-"><a class="header" href="#xo_save_declare-file-var-"><code>xo_save_declare FILE VAR ...</code></a></h3>
+<p>将具名全局变量的声明写入 <code>FILE</code>，创建或截断该文件。这些声明使用 <code>declare -g</code>，并保留变量的类型和值。不存在或只读的变量会被跳过。成功时返回 0，文件无法创建或写入时返回 1。不写入 <code>REPLY</code>。</p>
+<h3 id="xo_load_declare-file"><a class="header" href="#xo_load_declare-file"><code>xo_load_declare FILE</code></a></h3>
+<p>对 <code>FILE</code> 执行 source 并返回其状态。如果 <code>FILE</code> 不存在，它会打印诊断信息并返回 1。该函数会把文件作为 shell 代码执行，因此只应加载由本库或其他可信来源生成的文件。</p>
+<h3 id="快照示例"><a class="header" href="#快照示例">快照示例</a></h3>
+<p>保存和恢复对象：</p>
+<pre><code class="language-bash">. ./src/bashlib/xoe.sh &gt;/dev/null
+
+declare -gA TinyObj=(
+    ["{CLS}$X"]=Tiny
+    ["{SUP}$X"]=Base
+    ["{FLT}$X"]=1
+    [hp]=1
+)
+XO_CLASS_FLAT_OBJ_VARS[TinyObj]=1
+XO_CLASS_METHODS[Tiny]='print born retire'
+Tiny_born () { : ; }
+Tiny_retire () { : ; }
+Tiny_print () { : ; }
+
+xo_init || exit 1
+xo_obj_born_named OBJ_tiny Tiny || exit 1
+obj=$REPLY
+declare -n self=$obj
+self[hp]=42
+
+tmp=$(mktemp -d)
+xo_save "$tmp/snap"
+self[hp]=99
+xo_load "$tmp/snap"
+printf 'hp=%s pool=%s\n' "${self[hp]}" "${XO_OBJ_POOL[$obj]}"
+rm -rf "$tmp"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/xoe.sh &gt;/dev/null
+$ declare -gA TinyObj=(
+&gt;     ["{CLS}$X"]=Tiny
+&gt;     ["{SUP}$X"]=Base
+&gt;     ["{FLT}$X"]=1
+&gt;     [hp]=1
+&gt; )
+$ XO_CLASS_FLAT_OBJ_VARS[TinyObj]=1
+$ XO_CLASS_METHODS[Tiny]='print born retire'
+$ Tiny_born () { : ; }
+$ Tiny_retire () { : ; }
+$ Tiny_print () { : ; }
+$ xo_init || exit 1
+$ xo_obj_born_named OBJ_tiny Tiny || exit 1
+$ obj=$REPLY
+$ declare -n self=$obj
+$ self[hp]=42
+$ tmp=$(mktemp -d)
+$ xo_save "$tmp/snap"
+$ self[hp]=99
+$ xo_load "$tmp/snap"
+$ printf 'hp=%s pool=%s\n' "${self[hp]}" "${XO_OBJ_POOL[$obj]}"
+hp=42 pool=Tiny
+$ rm -rf "$tmp"
+</code></pre>
+<p>用户钩子使用声明辅助函数保存和恢复额外的全局变量：</p>
+<pre><code class="language-bash">. ./src/bashlib/xoe.sh &gt;/dev/null
+xo_init || exit 1
+COUNTER=7
+TEXT=hello
+my_hook () {
+    local mode=$1 root=$2 hook_dir=$3
+    case "$mode" in
+        save) xo_save_declare "$hook_dir/vars.sh" COUNTER TEXT ;;
+        load) xo_load_declare "$hook_dir/vars.sh" ;;
+    esac
+}
+tmp=$(mktemp -d)
+xo_save "$tmp/snap" my_hook
+COUNTER=99
+TEXT=changed
+xo_load "$tmp/snap" my_hook
+printf 'COUNTER=%s TEXT=%s\n' "$COUNTER" "$TEXT"
+rm -rf "$tmp"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/xoe.sh &gt;/dev/null
+$ xo_init || exit 1
+$ COUNTER=7
+$ TEXT=hello
+$ my_hook () {
+&gt;     local mode=$1 root=$2 hook_dir=$3
+&gt;     case "$mode" in
+&gt;         save) xo_save_declare "$hook_dir/vars.sh" COUNTER TEXT ;;
+&gt;         load) xo_load_declare "$hook_dir/vars.sh" ;;
+&gt;     esac
+&gt; }
+$ tmp=$(mktemp -d)
+$ xo_save "$tmp/snap" my_hook
+$ COUNTER=99
+$ TEXT=changed
+$ xo_load "$tmp/snap" my_hook
+$ printf 'COUNTER=%s TEXT=%s\n' "$COUNTER" "$TEXT"
+COUNTER=7 TEXT=hello
+$ rm -rf "$tmp"
+</code></pre>
+<p>声明辅助函数也可以直接使用：</p>
+<pre><code class="language-bash">. ./src/bashlib/xoe.sh &gt;/dev/null
+xo_init || exit 1
+COUNTER=7
+tmp=$(mktemp)
+xo_save_declare "$tmp" COUNTER
+COUNTER=99
+xo_load_declare "$tmp"
+printf '%s\n' "$COUNTER"
+rm -f "$tmp"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/xoe.sh &gt;/dev/null
+$ xo_init || exit 1
+$ COUNTER=7
+$ tmp=$(mktemp)
+$ xo_save_declare "$tmp" COUNTER
+$ COUNTER=99
+$ xo_load_declare "$tmp"
+$ printf '%s\n' "$COUNTER"
+7
+$ rm -f "$tmp"
+</code></pre>
+<h2 id="导入"><a class="header" href="#导入">导入</a></h2>
+<p>这些文件会防止被加载两次。每个 shell 中每个模块只 source 一次。<code>xoe.sh</code> 是可选的；仅在需要快照时 source 它。除非快照中包含数据类，否则 <code>data.sh</code> 对 <code>xoe.sh</code> 是可选的。</p>
 
                     </main>
 

@@ -3,7 +3,7 @@
     <head>
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
-        <title>API 索引 - qq_bash</title>
+        <title>API 参考 - qq_bash</title>
 
 
         <!-- Custom HTML head -->
@@ -94,10 +94,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-103d8e5d.js";
+            window.path_to_searchindex_js = "../../searchindex-eaf5473c.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-e6b8e3b5.js"></script>
+        <script src="../../toc-54cf5af2.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -238,48 +238,696 @@
 
                 <div id="mdbook-content" class="content">
                     <main>
-                        <h1 id="api-索引"><a class="header" href="#api-索引">API 索引</a></h1>
-<p>本页对公开的 <code>xo</code> 函数进行分组。确切的参数和返回码规则在 <a href="https://github.com/qindapao/qq_bash/blob/main/src/bashlib/xo.sh"><code>src/bashlib/xo.sh</code></a> 和 <code>DEVELOP.md</code> 中。</p>
-<h2 id="初始化与检查"><a class="header" href="#初始化与检查">初始化与检查</a></h2>
-<pre><code class="language-text">xo_init                  解析/验证类注册
-xo_class_of              对象的类名
-xo_is_a                  继承/类型检查
-xo_class_methods_print   紧凑的方法列表
-xo_debug_classes         临时生效的类/字段/Mixin 树
-xo_dump_inher_chain      原始继承转储
+                        <h1 id="api-参考"><a class="header" href="#api-参考">API 参考</a></h1>
+<p>本页是公共 <code>xo</code> 函数的约定。每个条目说明签名、参数种类、<code>REPLY</code> 的用法，以及调用成功还是失败。教程页面解释设计；本页用于查阅。</p>
+<h2 id="阅读示例"><a class="header" href="#阅读示例">阅读示例</a></h2>
+<p>方法和若干 <code>xo</code> 辅助函数通过 shell 变量 <code>REPLY</code> 通信。分派器本身不会清空 <code>REPLY</code>；它会转发方法的结果。每个只有成功/失败结果的函数都按这种方式描述，而不是逐一列举数字代码。</p>
+<p>下面的可运行示例都从同一个测试夹具开始。在仓库根目录的 Bash shell 中运行一次测试夹具，然后在同一个 shell 中运行各示例代码块。每个示例都包装在子 shell 中，因此它从测试夹具状态开始，且其终端记录稳定。</p>
+<p>测试夹具将库加载时打印的语法表重定向到 <code>/dev/null</code>；终端记录只显示测试夹具自身的输出。</p>
+<h2 id="测试夹具"><a class="header" href="#测试夹具">测试夹具</a></h2>
+<pre><code class="language-bash">. ./src/bashlib/xo.sh &gt;/dev/null
+
+declare -ga RETIRE_LOG=()
+declare -ga CALLS=()
+
+M_Ring_ring () { REPLY=ring; }
+M_Ring_tick () { REPLY=ring; }
+M_Shield_hit () { REPLY=shield-hit; }
+M_Shield_tick () {
+    local -n s=$1
+    s[shield]=$(( s[shield] + 1 ))
+    CALLS+=(shield)
+    REPLY="shield:${s[shield]}"
+}
+M_Shield__init () {
+    local -n s=$1
+    s[shield]=1
+}
+M_Shield__cleanup () {
+    local -n s=$1
+    s[shield]=0
+}
+M_Fire_tick () {
+    CALLS+=(fire)
+    REPLY=fire
+}
+
+readonly M_RingStaticTemplate='
+    M_RingObj -&gt;
+        {CLS} =&gt; M_Ring
+        {SUP} =&gt; Base
+        {FLT} =&gt; 1
+        {REQUIRES} =&gt; FLT=1
+'
+readonly M_ShieldStaticTemplate='
+    M_ShieldObj -&gt;
+        {CLS} =&gt; M_Shield
+        {SUP} =&gt; Base
+        {FLT} =&gt; 1
+        {REQUIRES} =&gt; FLT=1 shield
+'
+readonly M_FireStaticTemplate='
+    M_FireObj -&gt;
+        {CLS} =&gt; M_Fire
+        {SUP} =&gt; Base
+        {FLT} =&gt; 1
+        {REQUIRES} =&gt; FLT=1
+'
+
+declare -gA UnitObj=(
+    ["{CLS}$X"]=Unit
+    ["{SUP}$X"]=Base
+    ["{MIX}$X"]='M_Ring'
+    ["{OBJMIX}$X"]=''
+    [hp]=10
+    [hits]=0
+    [shield]=0
+)
+Unit_born () {
+    local -n s=$1
+    s[hits]=${2:-0}
+    s[shield]=0
+}
+Unit_retire () { RETIRE_LOG+=("$1"); }
+Unit_hit () {
+    local -n s=$1
+    s[hits]=$(( s[hits] + 1 ))
+    s[hp]=$(( s[hp] - ${2:-1} ))
+    REPLY=${s[hp]}
+}
+
+readonly NodeStaticTemplate='
+    NodeObj -&gt;
+        {CLS} =&gt; Node
+        {SUP} =&gt; BaseX
+        {FLT} =&gt; 0
+        {name} =&gt; unnamed
+        {rank} =&gt; 0
+        {tags}
+            o = starter
+'
+Node_born () {
+    local -n s=$1
+    s["{name}$X"]=${2:-unnamed}
+}
+
+XO_RESET_FIELDS[Unit]='hp hits shield'
+XO_RES_LIMIT[Unit]=2
+XO_CLASS_FLAT_OBJ_VARS[UnitObj]=1
+XO_CLASS_TREE_TMPL_VARS[NodeStaticTemplate]=1
+XO_CLASS_METHODS[Unit]='born hit retire'
+XO_CLASS_METHODS[Node]='born'
+XO_MIXIN_METHODS[M_Ring]='ring tick'
+XO_MIXIN_METHODS[M_Shield]='hit tick'
+XO_MIXIN_METHODS[M_Fire]='tick'
+
+xo_init 1
+printf 'fixture: init status=%s\n' "$?"
+
+unit_state () {
+    local h=$1
+    if ! declare -p "$h" &gt;/dev/null 2&gt;&amp;1; then
+        printf '%s: variable absent\n' "$h"
+        return 0
+    fi
+    local -n r=$h
+    printf '%s: hp=%s hits=%s shield=%s\n' \
+        "$h" "${r[hp]}" "${r[hits]}" "${r[shield]}"
+    unset -n r
+}
 </code></pre>
-<h2 id="对象与存储"><a class="header" href="#对象与存储">对象与存储</a></h2>
-<pre><code class="language-text">xo_obj_born              从类创建对象
-xo_obj_born_named        创建具名对象
-xo_obj_bury              退役并移除对象
-xo_obj_hire              复用已回收实体，或 born
-xo_obj_hire_n            一次复用 N 个实体
-xo_obj_fire              退役并保留实体
-xo_fire_stats            资源市场摘要
-xo_fire_clear            清空资源市场
+<pre><code class="language-text">fixture: init status=0
 </code></pre>
-<h2 id="调用方法与字段"><a class="header" href="#调用方法与字段">调用方法与字段</a></h2>
-<pre><code class="language-text">xo_call                  调用类方法
-xo_dcall                 直接调用最终实现
-xo_obj_call              调用第一个对象 Mixin 方法，或调用类方法
-xo_obj_call_all          调用每个匹配的对象 Mixin 实现
-xo_set / xo_qset         设置树类字段（包装键）
-xo_get                   获取树类字段（包装键）
+<p><code>unit_state</code> 只是一个演示辅助函数。测试夹具不会在对象池中留下对象，也不会在市场里留下实体。</p>
+<h2 id="初始化"><a class="header" href="#初始化">初始化</a></h2>
+<h3 id="xo_init"><a class="header" href="#xo_init"><code>xo_init</code></a></h3>
+<pre><code class="language-bash">xo_init [strict]
 </code></pre>
-<p><code>xo_set</code>、<code>xo_qset</code> 和 <code>xo_get</code> 用于树类；扁平类直接使用普通 <code>field</code> 键。</p>
-<h2 id="mixin"><a class="header" href="#mixin">Mixin</a></h2>
-<pre><code class="language-text">xo_obj_mixin_add         添加对象级 Mixin
-xo_obj_mixin_delete      移除对象级 Mixin
-xo_obj_mixin_list        列出对象级 Mixin
+<ul>
+<li><strong>参数：</strong> 可选的 <code>strict</code> 标志。开发期间传入 <code>1</code>，以比较注册表与实际类和公共函数。不带标志时，<code>xo_init</code> 采用快速路径。</li>
+<li><strong>REPLY：</strong> 不使用。</li>
+<li><strong>返回状态：</strong> 构建类对象和分派函数后成功；报告注册、形态、继承或模板错误后失败。失败的初始化之后，不得继续正常使用该 shell 的类系统。</li>
+<li><strong>备注：</strong> 在所有声明和注册之后调用。成功的调用是一次性的；之后的调用是无操作，即使带有严格标志。</li>
+</ul>
+<p>上面的测试夹具就是可运行示例：它声明 <code>Unit</code>、<code>Node</code> 和三个 Mixin，注册它们，调用 <code>xo_init 1</code>，并打印测试夹具的终端记录。第二次调用是无操作：</p>
+<pre><code class="language-bash">(
+    xo_init 1
+    printf 'repeat xo_init status=%s\n' "$?"
+)
 </code></pre>
-<h2 id="创建复用与清理"><a class="header" href="#创建复用与清理">创建、复用与清理</a></h2>
-<pre><code class="language-text">born      复制类字段、分配、运行 &lt;Cls&gt;_born
-bury      运行 &lt;Cls&gt;_retire，从对象池移除
-hire      从资源市场弹出或 born
-fire      退役，然后保留实体以供复用
+<pre><code class="language-text">repeat xo_init status=0
 </code></pre>
-<p>拥有子对象的组合对象必须使用 <code>bury</code>，而不是 <code>fire</code>。对象级 Mixin 可以实现 <code>_init</code> 和 <code>_cleanup</code> 钩子；参见 <a href="mixins.html">继承与 Mixin</a>。</p>
-<p>类和注册规则见 <a href="classes.html">类定义</a>。</p>
+<h2 id="对象创建与销毁"><a class="header" href="#对象创建与销毁">对象创建与销毁</a></h2>
+<h3 id="xo_obj_born"><a class="header" href="#xo_obj_born"><code>xo_obj_born</code></a></h3>
+<pre><code class="language-bash">xo_obj_born CLASS [arguments...]
+</code></pre>
+<ul>
+<li><strong>参数：</strong> <code>CLASS</code> 是已定义的类名。其余参数传给 <code>&lt;Class&gt;_born</code>。</li>
+<li><strong>REPLY：</strong> 成功时为新句柄；失败时为空。</li>
+<li><strong>返回状态：</strong> 对象注册且 <code>born</code> 成功后成功；类未定义或 <code>born</code> 失败时失败，此时会移除新变量和池条目。</li>
+</ul>
+<pre><code class="language-bash">(
+    xo_obj_born Unit 3
+    obj=$REPLY
+    printf 'REPLY=%s\n' "$obj"
+    printf 'pool=%s\n' "${XO_OBJ_POOL[$obj]}"
+    unit_state "$obj"
+)
+</code></pre>
+<pre><code class="language-text">REPLY=OBJ_11
+pool=Unit
+OBJ_11: hp=10 hits=3 shield=0
+</code></pre>
+<h3 id="xo_obj_born_named"><a class="header" href="#xo_obj_born_named"><code>xo_obj_born_named</code></a></h3>
+<pre><code class="language-bash">xo_obj_born_named HANDLE CLASS [arguments...]
+</code></pre>
+<ul>
+<li><strong>参数：</strong> <code>HANDLE</code> 必须匹配 <code>OBJ_[A-Za-z][A-Za-z0-9_]*</code>；<code>CLASS</code> 是已定义的类名。其余参数传给 <code>born</code>。</li>
+<li><strong>REPLY：</strong> 成功时为句柄；失败时为空。</li>
+<li><strong>返回状态：</strong> 分配后成功；如果名称无效、已作为变量存在、已在对象池中、类未定义或 <code>born</code> 失败，则失败。</li>
+</ul>
+<pre><code class="language-bash">(
+    printf 'before: %s\n' \
+        "$(declare -p OBJ_api_unit &gt;/dev/null 2&gt;&amp;1 &amp;&amp; echo present || echo absent)"
+    xo_obj_born_named OBJ_api_unit Unit 4
+    printf 'REPLY=%s\n' "$REPLY"
+    printf 'pool=%s\n' "${XO_OBJ_POOL[OBJ_api_unit]}"
+    unit_state OBJ_api_unit
+)
+</code></pre>
+<pre><code class="language-text">before: absent
+REPLY=OBJ_api_unit
+pool=Unit
+OBJ_api_unit: hp=10 hits=4 shield=0
+</code></pre>
+<h3 id="xo_obj_bury"><a class="header" href="#xo_obj_bury"><code>xo_obj_bury</code></a></h3>
+<pre><code class="language-bash">xo_obj_bury HANDLE
+</code></pre>
+<ul>
+<li><strong>参数：</strong> 一个存活的对象句柄。</li>
+<li><strong>REPLY：</strong> 不使用。</li>
+<li><strong>返回状态：</strong> 在 retire 钩子、所有对象 Mixin 清理以及变量和池条目的移除之后成功；如果句柄未受管理或 retire 钩子失败，则失败。retire 失败会将对象留在对象池中。</li>
+</ul>
+<pre><code class="language-bash">(
+    xo_obj_born_named OBJ_bury Unit 2
+    printf 'before: pool=%s var=%s retire_log=%s\n' \
+        "$([[ -n ${XO_OBJ_POOL[OBJ_bury]+_} ]] &amp;&amp; echo live || echo gone)" \
+        "$(declare -p OBJ_bury &gt;/dev/null 2&gt;&amp;1 &amp;&amp; echo present || echo gone)" \
+        "${RETIRE_LOG[*]:-empty}"
+    xo_obj_bury OBJ_bury
+    printf 'after: pool=%s var=%s retire_log=%s\n' \
+        "$([[ -n ${XO_OBJ_POOL[OBJ_bury]+_} ]] &amp;&amp; echo live || echo gone)" \
+        "$(declare -p OBJ_bury &gt;/dev/null 2&gt;&amp;1 &amp;&amp; echo present || echo gone)" \
+        "${RETIRE_LOG[*]:-empty}"
+)
+</code></pre>
+<pre><code class="language-text">before: pool=live var=present retire_log=empty
+after: pool=gone var=gone retire_log=OBJ_bury
+</code></pre>
+<h3 id="xo_obj_fire"><a class="header" href="#xo_obj_fire"><code>xo_obj_fire</code></a></h3>
+<pre><code class="language-bash">xo_obj_fire HANDLE
+</code></pre>
+<ul>
+<li><strong>参数：</strong> 一个存活的对象句柄。</li>
+<li><strong>REPLY：</strong> 不使用。</li>
+<li><strong>返回状态：</strong> 在 retire、Mixin 清理和字段重置之后成功；该句柄可能位于市场中，也可能在达到上限时被销毁。如果句柄未受管理、retire 失败或重置字段未知，则失败。失败时，句柄仍在对象池中，尽管 retire/清理可能已经运行。</li>
+<li><strong>备注：</strong> 适用于简单对象。具名句柄会保留其变量，并导致后续 <code>xo_obj_born_named</code> 冲突。</li>
+</ul>
+<pre><code class="language-bash">(
+    xo_obj_born_named OBJ_fire Unit 2
+    declare -n s=OBJ_fire
+    s[hp]=4
+    s[hits]=9
+    unset -n s
+    unit_state OBJ_fire
+    printf 'before: pool=%s\n' \
+        "$([[ -n ${XO_OBJ_POOL[OBJ_fire]+_} ]] &amp;&amp; echo live || echo gone)"
+    xo_obj_fire OBJ_fire
+    unit_state OBJ_fire
+    printf 'after: pool=%s var=%s retire_log=%s\n' \
+        "$([[ -n ${XO_OBJ_POOL[OBJ_fire]+_} ]] &amp;&amp; echo live || echo gone)" \
+        "$(declare -p OBJ_fire &gt;/dev/null 2&gt;&amp;1 &amp;&amp; echo present || echo gone)" \
+        "${RETIRE_LOG[*]:-empty}"
+    xo_fire_stats Unit
+)
+</code></pre>
+<pre><code class="language-text">OBJ_fire: hp=4 hits=9 shield=0
+before: pool=live
+OBJ_fire: hp=10 hits=0 shield=0
+after: pool=gone var=present retire_log=OBJ_fire
+Unit             1 / 2
+</code></pre>
+<h3 id="xo_obj_hire"><a class="header" href="#xo_obj_hire"><code>xo_obj_hire</code></a></h3>
+<pre><code class="language-bash">xo_obj_hire CLASS [arguments...]
+</code></pre>
+<ul>
+<li><strong>参数：</strong> <code>CLASS</code> 是已定义的类名。其余参数传给被复用或新建实体的 <code>born</code>。</li>
+<li><strong>REPLY：</strong> 成功时为句柄；失败时为空。</li>
+<li><strong>返回状态：</strong> 在弹出等待实体或回退到 <code>xo_obj_born</code> 后成功；仅在回退/创建路径失败时失败。成功的 hire 会运行 <code>born</code>；不会运行 <code>retire</code>。</li>
+</ul>
+<pre><code class="language-bash">(
+    xo_obj_born Unit 2
+    h=$REPLY
+    printf 'born=%s ' "$h"
+    unit_state "$h"
+    xo_obj_fire "$h"
+    xo_obj_hire Unit 7
+    printf 'hire_REPLY=%s\n' "$REPLY"
+    unit_state "$REPLY"
+    xo_fire_stats Unit
+)
+</code></pre>
+<pre><code class="language-text">born=OBJ_11 OBJ_11: hp=10 hits=2 shield=0
+hire_REPLY=OBJ_11
+OBJ_11: hp=10 hits=7 shield=0
+Unit             0 / 2
+</code></pre>
+<h3 id="xo_obj_hire_n"><a class="header" href="#xo_obj_hire_n"><code>xo_obj_hire_n</code></a></h3>
+<pre><code class="language-bash">xo_obj_hire_n COUNT CLASS [arguments...]
+</code></pre>
+<ul>
+<li><strong>参数：</strong> <code>COUNT</code> 是非负整数；<code>CLASS</code> 是已定义的类名。其余参数会传给每个实体的 <code>born</code>。</li>
+<li><strong>REPLY：</strong> 成功时是以空格分隔的句柄。如果某次迭代失败，它包含已经 hire 的句柄。</li>
+<li><strong>返回状态：</strong> 所有 hire 都成功时成功；某次失败时失败。之前 hire 的对象保持存活，不会被回滚。</li>
+</ul>
+<pre><code class="language-bash">(
+    xo_obj_hire_n 3 Unit 9
+    printf 'REPLY=%s\n' "$REPLY"
+    for h in $REPLY; do
+        unit_state "$h"
+    done
+    xo_fire_stats Unit
+)
+</code></pre>
+<pre><code class="language-text">REPLY=OBJ_11 OBJ_12 OBJ_13
+OBJ_11: hp=10 hits=9 shield=0
+OBJ_12: hp=10 hits=9 shield=0
+OBJ_13: hp=10 hits=9 shield=0
+Unit             0 / 2
+</code></pre>
+<h2 id="资源市场检查"><a class="header" href="#资源市场检查">资源市场检查</a></h2>
+<h3 id="xo_fire_stats"><a class="header" href="#xo_fire_stats"><code>xo_fire_stats</code></a></h3>
+<pre><code class="language-bash">xo_fire_stats [CLASS]
+</code></pre>
+<ul>
+<li><strong>参数：</strong> 可选的类名。不带参数时，打印当前有市场计数的类，按名称排序。</li>
+<li><strong>REPLY：</strong> 不使用；输出打印到标准输出。</li>
+<li><strong>返回状态：</strong> 成功。没有等待实体的类在显式指定时仍会打印 <code>0 / limit</code>。</li>
+</ul>
+<pre><code class="language-bash">(
+    xo_obj_hire Unit 1; a=$REPLY
+    xo_obj_hire Unit 2; b=$REPLY
+    xo_obj_hire Unit 3; c=$REPLY
+    xo_obj_fire "$a"; xo_obj_fire "$b"; xo_obj_fire "$c"
+    printf 'a_var=%s b_var=%s c_var=%s\n' \
+        "$(declare -p "$a" &gt;/dev/null 2&gt;&amp;1 &amp;&amp; echo present || echo gone)" \
+        "$(declare -p "$b" &gt;/dev/null 2&gt;&amp;1 &amp;&amp; echo present || echo gone)" \
+        "$(declare -p "$c" &gt;/dev/null 2&gt;&amp;1 &amp;&amp; echo present || echo gone)"
+    xo_fire_stats
+    xo_fire_stats Unit
+)
+</code></pre>
+<pre><code class="language-text">a_var=present b_var=present c_var=gone
+Unit             2 / 2
+Unit             2 / 2
+</code></pre>
+<h3 id="xo_fire_clear"><a class="header" href="#xo_fire_clear"><code>xo_fire_clear</code></a></h3>
+<pre><code class="language-bash">xo_fire_clear
+</code></pre>
+<ul>
+<li><strong>参数：</strong> 无。</li>
+<li><strong>REPLY：</strong> 不使用。</li>
+<li><strong>返回状态：</strong> 成功。它 unset 所有等待变量，并清空市场及其计数器。它不会再次运行 retire/清理，不会触碰存活对象，也不会重置 <code>XO_RES_LIMIT</code>。</li>
+</ul>
+<pre><code class="language-bash">(
+    xo_obj_hire Unit 1; a=$REPLY
+    xo_obj_hire Unit 2; b=$REPLY
+    xo_obj_fire "$a"; xo_obj_fire "$b"
+    xo_fire_stats Unit
+    printf 'before: a_var=%s b_var=%s\n' \
+        "$(declare -p "$a" &gt;/dev/null 2&gt;&amp;1 &amp;&amp; echo present || echo gone)" \
+        "$(declare -p "$b" &gt;/dev/null 2&gt;&amp;1 &amp;&amp; echo present || echo gone)"
+    xo_fire_clear
+    xo_fire_stats Unit
+    printf 'after: a_var=%s b_var=%s\n' \
+        "$(declare -p "$a" &gt;/dev/null 2&gt;&amp;1 &amp;&amp; echo present || echo gone)" \
+        "$(declare -p "$b" &gt;/dev/null 2&gt;&amp;1 &amp;&amp; echo present || echo gone)"
+)
+</code></pre>
+<pre><code class="language-text">Unit             2 / 2
+before: a_var=present b_var=present
+Unit             0 / 2
+after: a_var=gone b_var=gone
+</code></pre>
+<h2 id="分派"><a class="header" href="#分派">分派</a></h2>
+<p>所有分派函数都接受一个存活的对象句柄、一个方法名和可选参数。它们不会针对对象池验证句柄。因此，失效的句柄可能产生 Bash 的 command-not-found 失败，而不是库错误。</p>
+<h3 id="xo_call"><a class="header" href="#xo_call"><code>xo_call</code></a></h3>
+<pre><code class="language-bash">xo_call HANDLE METHOD [arguments...]
+</code></pre>
+<ul>
+<li><strong>参数：</strong> <code>HANDLE</code> 是存活对象，<code>METHOD</code> 是方法名，其余是方法参数。</li>
+<li><strong>REPLY：</strong> 分派器不设置；它会转发方法的值。</li>
+<li><strong>返回状态：</strong> 方法的状态。它使用类级包装函数，因此能看到类方法、类级 Mixin 和继承方法，但看不到对象级 Mixin。</li>
+</ul>
+<pre><code class="language-bash">(
+    xo_obj_born_named OBJ_call Unit 2
+    unit_state OBJ_call
+    xo_call OBJ_call hit 3; rc=$?
+    printf 'xo_call hit: status=%s REPLY=%s\n' "$rc" "$REPLY"
+    unit_state OBJ_call
+)
+</code></pre>
+<pre><code class="language-text">OBJ_call: hp=10 hits=2 shield=0
+xo_call hit: status=0 REPLY=7
+OBJ_call: hp=7 hits=3 shield=0
+</code></pre>
+<h3 id="xo_dcall"><a class="header" href="#xo_dcall"><code>xo_dcall</code></a></h3>
+<pre><code class="language-bash">xo_dcall HANDLE METHOD [arguments...]
+</code></pre>
+<ul>
+<li><strong>参数：</strong> 与 <code>xo_call</code> 相同。</li>
+<li><strong>REPLY：</strong> 分派器不设置；它会转发方法的值。</li>
+<li><strong>返回状态：</strong> 最终类/Mixin 实现的状态。它跳过为继承方法和 Mixin 方法生成的类包装函数，但不包含对象级 Mixin。</li>
+</ul>
+<pre><code class="language-bash">(
+    xo_obj_born_named OBJ_dcall Unit
+    xo_obj_mixin_add OBJ_dcall M_Shield
+    xo_call OBJ_dcall tick; printf 'xo_call tick=%s\n' "$REPLY"
+    xo_dcall OBJ_dcall tick; printf 'xo_dcall tick=%s\n' "$REPLY"
+    xo_obj_call OBJ_dcall tick; printf 'xo_obj_call tick=%s\n' "$REPLY"
+)
+</code></pre>
+<pre><code class="language-text">xo_call tick=ring
+xo_dcall tick=ring
+xo_obj_call tick=shield:2
+</code></pre>
+<h3 id="xo_obj_call"><a class="header" href="#xo_obj_call"><code>xo_obj_call</code></a></h3>
+<pre><code class="language-bash">xo_obj_call HANDLE METHOD [arguments...]
+</code></pre>
+<ul>
+<li><strong>参数：</strong> 与 <code>xo_call</code> 相同。</li>
+<li><strong>REPLY：</strong> 分派器不设置；它会转发方法的值。</li>
+<li><strong>返回状态：</strong> 所选实现的状态。它运行提供 <code>METHOD</code> 的第一个添加的对象级 Mixin；如果没有，则回退到 <code>xo_call</code> 使用的类包装函数。回退可能是类方法、类级 Mixin 或继承方法。</li>
+</ul>
+<pre><code class="language-bash">(
+    xo_obj_born_named OBJ_objcall Unit
+    xo_obj_mixin_add OBJ_objcall M_Shield
+    xo_obj_mixin_list OBJ_objcall; printf 'mixins=%s\n' "$REPLY"
+    xo_call OBJ_objcall tick; printf 'xo_call tick=%s\n' "$REPLY"
+    xo_obj_call OBJ_objcall tick; printf 'xo_obj_call tick=%s\n' "$REPLY"
+    unit_state OBJ_objcall
+)
+</code></pre>
+<pre><code class="language-text">mixins=M_Shield
+xo_call tick=ring
+xo_obj_call tick=shield:2
+OBJ_objcall: hp=10 hits=0 shield=2
+</code></pre>
+<h3 id="xo_obj_call_all"><a class="header" href="#xo_obj_call_all"><code>xo_obj_call_all</code></a></h3>
+<pre><code class="language-bash">xo_obj_call_all HANDLE METHOD [arguments...]
+</code></pre>
+<ul>
+<li><strong>参数：</strong> 与 <code>xo_call</code> 相同。</li>
+<li><strong>REPLY：</strong> 分派器不清空也不设置；每个被调用的实现都可以设置它，因此最后一个实现的值会保留。</li>
+<li><strong>返回状态：</strong> 遍历匹配的对象级 Mixin 实现后成功。它不聚合失败，也不调用类方法或类级 Mixin。如果没有对象级 Mixin 提供 <code>METHOD</code>，它不调用任何内容就成功。</li>
+</ul>
+<pre><code class="language-bash">(
+    xo_obj_born_named OBJ_all Unit
+    xo_obj_mixin_add OBJ_all M_Shield M_Fire
+    CALLS=()
+    xo_obj_call_all OBJ_all tick; rc=$?
+    printf 'status=%s REPLY=%s CALLS=%s\n' "$rc" "$REPLY" "${CALLS[*]}"
+)
+</code></pre>
+<pre><code class="language-text">status=0 REPLY=fire CALLS=shield fire
+</code></pre>
+<h2 id="类型与类查询"><a class="header" href="#类型与类查询">类型与类查询</a></h2>
+<h3 id="xo_class_of"><a class="header" href="#xo_class_of"><code>xo_class_of</code></a></h3>
+<pre><code class="language-bash">xo_class_of HANDLE
+</code></pre>
+<ul>
+<li><strong>参数：</strong> 一个对象句柄。</li>
+<li><strong>REPLY：</strong> 类名；对于缺失或已死亡的句柄为空。</li>
+<li><strong>返回状态：</strong> 成功；此函数不验证对象池。</li>
+</ul>
+<pre><code class="language-bash">(
+    xo_obj_born_named OBJ_classof Unit
+    xo_class_of OBJ_classof
+    printf 'REPLY=%s\n' "$REPLY"
+    xo_obj_mixin_add OBJ_classof M_Shield
+    xo_class_of OBJ_classof
+    printf 'with mixin REPLY=%s\n' "$REPLY"
+)
+</code></pre>
+<pre><code class="language-text">REPLY=Unit
+with mixin REPLY=Unit
+</code></pre>
+<h3 id="xo_is_a"><a class="header" href="#xo_is_a"><code>xo_is_a</code></a></h3>
+<pre><code class="language-bash">xo_is_a HANDLE CLASS
+</code></pre>
+<ul>
+<li><strong>参数：</strong> <code>HANDLE</code> 是对象，<code>CLASS</code> 是类名。</li>
+<li><strong>REPLY：</strong> 不使用。</li>
+<li><strong>返回状态：</strong> 当对象存活且其类或某个祖先是 <code>CLASS</code> 时成功；否则失败。Mixin 不是类。</li>
+</ul>
+<pre><code class="language-bash">(
+    xo_obj_born_named OBJ_isa Unit
+    xo_is_a OBJ_isa Unit; printf 'Unit is_a Unit: %s\n' "$?"
+    xo_is_a OBJ_isa Base; printf 'Unit is_a Base: %s\n' "$?"
+    xo_is_a OBJ_isa BaseX; printf 'Unit is_a BaseX: %s\n' "$?"
+    xo_obj_born_named OBJ_isatree Node
+    xo_is_a OBJ_isatree BaseX; printf 'Node is_a BaseX: %s\n' "$?"
+    xo_is_a OBJ_isatree Base; printf 'Node is_a Base: %s\n' "$?"
+)
+</code></pre>
+<pre><code class="language-text">Unit is_a Unit: 0
+Unit is_a Base: 0
+Unit is_a BaseX: 1
+Node is_a BaseX: 0
+Node is_a Base: 0
+</code></pre>
+<h2 id="对象-mixin"><a class="header" href="#对象-mixin">对象 Mixin</a></h2>
+<h3 id="xo_obj_mixin_add"><a class="header" href="#xo_obj_mixin_add"><code>xo_obj_mixin_add</code></a></h3>
+<pre><code class="language-bash">xo_obj_mixin_add HANDLE MIXIN [MIXIN...]
+</code></pre>
+<ul>
+<li><strong>参数：</strong> 一个存活对象以及一个或多个 Mixin 名称。已经持有的名称会被跳过；同一次调用中的重复名称会在注入前被拒绝。类对象必须具有生效的 <code>{OBJMIX}</code> 字段。</li>
+<li><strong>REPLY：</strong> 不使用。</li>
+<li><strong>返回状态：</strong> 按顺序添加参数并运行每个新 Mixin 的 <code>_init</code> 后成功；没有名称、未知对象、缺少 <code>{OBJMIX}</code>、重复名称、不兼容的 <code>FLT</code>，或 Mixin 既没有公共方法也没有 <code>_init</code> 时失败。后续参数失败可能会让较早的参数仍然生效。</li>
+<li><strong>备注：</strong> 添加 Mixin 时会从 <code>XO_MIXIN_METHODS</code> 读取其公共方法。每个添加的方法都会路由到该 Mixin；对于 <code>xo_obj_call</code>，方法的第一个添加提供者胜出。</li>
+</ul>
+<pre><code class="language-bash">(
+    xo_obj_born_named OBJ_mixadd Unit
+    xo_obj_mixin_list OBJ_mixadd; printf 'before list=[%s]\n' "$REPLY"
+    unit_state OBJ_mixadd
+    xo_obj_mixin_add OBJ_mixadd M_Shield
+    xo_obj_mixin_list OBJ_mixadd; printf 'after list=[%s]\n' "$REPLY"
+    unit_state OBJ_mixadd
+    xo_obj_call OBJ_mixadd hit; printf 'obj_call hit=%s\n' "$REPLY"
+    xo_obj_call OBJ_mixadd tick; printf 'obj_call tick=%s\n' "$REPLY"
+    unit_state OBJ_mixadd
+)
+</code></pre>
+<pre><code class="language-text">before list=[]
+OBJ_mixadd: hp=10 hits=0 shield=0
+after list=[M_Shield]
+OBJ_mixadd: hp=10 hits=0 shield=1
+obj_call hit=shield-hit
+obj_call tick=shield:2
+OBJ_mixadd: hp=10 hits=0 shield=2
+</code></pre>
+<h3 id="xo_obj_mixin_delete"><a class="header" href="#xo_obj_mixin_delete"><code>xo_obj_mixin_delete</code></a></h3>
+<pre><code class="language-bash">xo_obj_mixin_delete HANDLE [MIXIN...]
+</code></pre>
+<ul>
+<li><strong>参数：</strong> 一个存活对象以及零个或多个 Mixin 名称。不带名称时，移除所有持有的对象 Mixin。未持有的名称会被忽略。一次调用中的重复名称会在清理前被拒绝。</li>
+<li><strong>REPLY：</strong> 不使用。</li>
+<li><strong>返回状态：</strong> 清理并重建路由后成功；未知对象或重复名称时失败。清理钩子的状态不会传播。</li>
+<li><strong>备注：</strong> 每个被移除 Mixin 的 <code>_cleanup</code> 会在其路由被移除之前运行。移除方法的第一个提供者会将路由重新绑定到下一个持有者，或移除路由，使 <code>xo_obj_call</code> 回退到类。</li>
+</ul>
+<pre><code class="language-bash">(
+    xo_obj_born_named OBJ_mixdel Unit
+    xo_obj_mixin_add OBJ_mixdel M_Shield
+    xo_obj_mixin_list OBJ_mixdel; printf 'before list=[%s]\n' "$REPLY"
+    unit_state OBJ_mixdel
+    xo_obj_call OBJ_mixdel tick; printf 'before tick=%s\n' "$REPLY"
+    xo_obj_mixin_delete OBJ_mixdel M_Shield
+    xo_obj_mixin_list OBJ_mixdel; printf 'after list=[%s]\n' "$REPLY"
+    unit_state OBJ_mixdel
+    xo_obj_call OBJ_mixdel tick; printf 'after tick=%s\n' "$REPLY"
+)
+</code></pre>
+<pre><code class="language-text">before list=[M_Shield]
+OBJ_mixdel: hp=10 hits=0 shield=1
+before tick=shield:2
+after list=[]
+OBJ_mixdel: hp=10 hits=0 shield=0
+after tick=ring
+</code></pre>
+<h3 id="xo_obj_mixin_list"><a class="header" href="#xo_obj_mixin_list"><code>xo_obj_mixin_list</code></a></h3>
+<pre><code class="language-bash">xo_obj_mixin_list HANDLE
+</code></pre>
+<ul>
+<li><strong>参数：</strong> 一个存活对象句柄。</li>
+<li><strong>REPLY：</strong> 以空格分隔的对象 Mixin 列表；没有时为空。</li>
+<li><strong>返回状态：</strong> 对存活对象成功。它不检查对象池；传入不存在的变量不受支持，可能失败并让 <code>REPLY</code> 保持不变。</li>
+</ul>
+<pre><code class="language-bash">(
+    xo_obj_born_named OBJ_mixlist Unit
+    xo_obj_mixin_list OBJ_mixlist; printf 'empty list=[%s]\n' "$REPLY"
+    xo_obj_mixin_add OBJ_mixlist M_Shield M_Fire
+    xo_obj_mixin_list OBJ_mixlist; printf 'list=[%s]\n' "$REPLY"
+)
+</code></pre>
+<pre><code class="language-text">empty list=[]
+list=[M_Shield M_Fire]
+</code></pre>
+<h2 id="树字段辅助函数"><a class="header" href="#树字段辅助函数">树字段辅助函数</a></h2>
+<p>这些辅助函数使用 <code>{field}$X</code> 键，仅用于树类。不要在扁平类上使用它们。<code>xo_set</code> 和 <code>xo_qset</code> 接受完整的 <code>field = value</code> 三元组；<code>xo_get</code> 接受完整的 <code>field :- variable</code> 三元组。中间标记是语法性的；第一个和第三个标记是字段和目标变量。<code>xo_set</code> 和 <code>xo_qset</code> 不使用 <code>REPLY</code>。</p>
+<p>始终传入完整的三元组。设置函数的实现不验证参数数量；不完整的一组可能使它们循环而无法推进。<code>xo_get</code> 会忽略末尾不完整的一组。</p>
+<h3 id="xo_set"><a class="header" href="#xo_set"><code>xo_set</code></a></h3>
+<pre><code class="language-bash">xo_set HANDLE FIELD = VALUE [FIELD = VALUE...]
+</code></pre>
+<ul>
+<li><strong>参数：</strong> 一个树对象以及一个或多个用于声明字段的 <code>FIELD = VALUE</code> 三元组。已存在的叶子会被直接赋值；缺失的叶子通过 <code>x</code> 插入路径创建，这仍是类声明之外的临时字段。</li>
+<li><strong>REPLY：</strong> 不使用。</li>
+<li><strong>返回状态：</strong> 处理完所有三元组后成功；创建缺失字段失败时失败。永远不要用此辅助函数覆盖容器字段。</li>
+</ul>
+<pre><code class="language-bash">(
+    xo_obj_born_named OBJ_set Node
+    xo_get OBJ_set rank :- before
+    printf 'before rank=%s\n' "$before"
+    xo_set OBJ_set rank = 7
+    xo_get OBJ_set rank :- after
+    printf 'after rank=%s\n' "$after"
+)
+</code></pre>
+<pre><code class="language-text">before rank=0
+after rank=7
+</code></pre>
+<h3 id="xo_qset"><a class="header" href="#xo_qset"><code>xo_qset</code></a></h3>
+<pre><code class="language-bash">xo_qset HANDLE FIELD = VALUE [FIELD = VALUE...]
+</code></pre>
+<ul>
+<li><strong>参数：</strong> 与 <code>xo_set</code> 形式相同，但字段必须已经存在。它直接写入包装键，不进行结构验证。</li>
+<li><strong>REPLY：</strong> 不使用。</li>
+<li><strong>返回状态：</strong> 处理完所有三元组后成功。缺失的字段会创建 <code>x</code> 遍历器看不到的幽灵键；永远不要用它添加字段。</li>
+<li><strong>备注：</strong> 这是底层快速路径。在热循环中，直接写入已存在的关联数组键，而不是为每个字段调用辅助函数。</li>
+</ul>
+<pre><code class="language-bash">(
+    xo_obj_born_named OBJ_qset Node
+    xo_get OBJ_qset rank :- before
+    printf 'before rank=%s\n' "$before"
+    xo_qset OBJ_qset rank = 9
+    xo_get OBJ_qset rank :- after
+    printf 'after rank=%s\n' "$after"
+)
+</code></pre>
+<pre><code class="language-text">before rank=0
+after rank=9
+</code></pre>
+<h3 id="xo_get"><a class="header" href="#xo_get"><code>xo_get</code></a></h3>
+<pre><code class="language-bash">xo_get HANDLE FIELD :- VARIABLE [FIELD :- VARIABLE...]
+</code></pre>
+<ul>
+<li><strong>参数：</strong> 一个树对象以及一个或多个 <code>FIELD :- VARIABLE</code> 三元组。中间标记被忽略；具名的 shell 变量接收字段值。不要使用 <code>_xo_obj</code> 作为接收变量；它由实现保留。</li>
+<li><strong>REPLY：</strong> 不使用。</li>
+<li><strong>返回状态：</strong> 每个完整三元组处理后成功。缺失字段会赋予空字符串。末尾不完整的一组会被忽略。</li>
+</ul>
+<pre><code class="language-bash">(
+    xo_obj_born_named OBJ_get Node
+    xo_set OBJ_get name = Gold
+    xo_set OBJ_get rank = 3
+    xo_get OBJ_get name :- got_name rank :- got_rank
+    printf 'name=%s rank=%s\n' "$got_name" "$got_rank"
+    xo_get OBJ_get missing :- got_missing
+    printf 'missing=%q\n' "$got_missing"
+)
+</code></pre>
+<pre><code class="language-text">name=Gold rank=3
+missing=''
+</code></pre>
+<h2 id="检查"><a class="header" href="#检查">检查</a></h2>
+<h3 id="xo_class_methods_print"><a class="header" href="#xo_class_methods_print"><code>xo_class_methods_print</code></a></h3>
+<pre><code class="language-bash">xo_class_methods_print CLASS
+</code></pre>
+<ul>
+<li><strong>参数：</strong> 一个类名。</li>
+<li><strong>REPLY：</strong> 不使用；输出打印到标准输出。</li>
+<li><strong>返回状态：</strong> 打印类的方法列表后成功；类对象未定义时失败。只有在 <code>xo_init</code> 构建生效类方法之后，列表才完整。</li>
+</ul>
+<pre><code class="language-bash">(
+    xo_class_methods_print Unit
+)
+</code></pre>
+<pre><code class="language-text">born                     (own)
+hit                      (own)
+retire                   (own)
+ring                     (from mixin M_Ring)
+tick                     (from mixin M_Ring)
+print                    (inherited from Base)
+save_state               (inherited from Base)
+load_state               (inherited from Base)
+</code></pre>
+<h3 id="xo_dump_inher_chain"><a class="header" href="#xo_dump_inher_chain"><code>xo_dump_inher_chain</code></a></h3>
+<pre><code class="language-bash">xo_dump_inher_chain
+</code></pre>
+<ul>
+<li><strong>参数：</strong> 无。</li>
+<li><strong>REPLY：</strong> 不使用；输出打印到标准输出。</li>
+<li><strong>返回状态：</strong> 转储规范继承树后成功；<code>xo_init</code> 尚未运行时失败。</li>
+<li><strong>备注：</strong> 这是原始树。转义后的 <code>\u001c</code> 标记是 <code>X_VALUE_NULL</code> 末尾的物理 <code>$X</code> 分隔符。</li>
+</ul>
+<pre><code class="language-bash">(
+    xo_dump_inher_chain
+)
+</code></pre>
+<pre><code class="language-text">XO_CLASS_INHER_TREE(1) -&gt;
+    {Base}
+        {Unit} =&gt; null\u001c
+        {BaseX}
+            {Node} =&gt; null\u001c
+    max_index =&gt; 6
+</code></pre>
+<h3 id="xo_debug_classes"><a class="header" href="#xo_debug_classes"><code>xo_debug_classes</code></a></h3>
+<pre><code class="language-bash">xo_debug_classes [INDENT]
+</code></pre>
+<ul>
+<li><strong>参数：</strong> 可选的缩进宽度；默认值为 4。</li>
+<li><strong>REPLY：</strong> 不使用；输出打印到标准输出。</li>
+<li><strong>返回状态：</strong> 构建并转储临时调试树后成功；<code>xo_init</code> 尚未运行或转储失败时失败。</li>
+<li><strong>备注：</strong> 临时树显示 <code>{@META}</code>、<code>{@ATTRIBUTES}</code>、<code>{@FUNCTIONS}</code>、<code>{@MIXINS}</code>，以及根部的 <code>{__MIXINS}</code> 部分。它不会修改规范类树。不要在热循环中调用它。</li>
+</ul>
+<pre><code class="language-bash">(
+    xo_debug_classes 2 | head -n 24
+)
+</code></pre>
+<pre><code class="language-text">_xd_tree(1) -&gt;
+  {Base}
+    {Unit}
+      {@META}
+        {SUP} =&gt; Base
+        {FLT} =&gt; 1
+        {CLS} =&gt; Unit
+        {OBJMIX} =&gt;
+        {MIX} =&gt; M_Ring
+      {@ATTRIBUTES}
+        {shield} =&gt; 0
+        {hits} =&gt; 0
+        {hp} =&gt; 10
+      {@FUNCTIONS}
+        {born} =&gt; own
+        {hit} =&gt; own
+        {retire} =&gt; own
+        {ring} =&gt; M_Ring
+        {tick} =&gt; M_Ring
+        {print} =&gt; Base
+        {save_state} =&gt; Base
+        {load_state} =&gt; Base
+      {@MIXINS}
+        {M_Ring} =&gt; 1
+</code></pre>
+<p>上面的命令打印前 24 行，到 <code>Unit</code> 块结束。完整的转储继续包含 <code>BaseX</code>、<code>Node</code>、根元数据以及 <code>{__MIXINS}</code> 清单。</p>
 
                     </main>
 

@@ -94,10 +94,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-103d8e5d.js";
+            window.path_to_searchindex_js = "../../searchindex-eaf5473c.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-e6b8e3b5.js"></script>
+        <script src="../../toc-54cf5af2.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -239,20 +239,75 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="删除"><a class="header" href="#删除">删除</a></h1>
-<p><code>x_delete</code> 删除一个节点及其下方的所有节点。</p>
-<pre><code class="language-bash">x_delete t "{a}$X{b}$X"
-x_delete t "{items}$X[1]$X"
-x_delete t ""                 # reset the whole tree, preserving the root kind
+<pre><code class="language-text">x_delete TREE PATH [OUT_ARRAY]
 </code></pre>
-<h2 id="删除的内容"><a class="header" href="#删除的内容">删除的内容</a></h2>
-<p><code>x_delete</code> 删除目标节点及其所有后代节点。它会重写父节点的子节点列表，并移除所有子节点查找项。如果没有子节点剩下，父节点会保留为空对象或数组，而不会被删除。</p>
-<h2 id="缺失与越界的路径"><a class="header" href="#缺失与越界的路径">缺失与越界的路径</a></h2>
-<p>以下情况都是幂等的，且不得修改树：</p>
+<ul>
+<li><strong>参数：</strong> 树名称；要移除的路径（<code>""</code> 重置树）；可选的调用方声明的索引数组名称。</li>
+<li><strong>读取/写入：</strong> <code>TREE</code>。</li>
+<li><strong>写入：</strong> 移除目标及其所有后代。如果 <code>OUT_ARRAY</code> 非空，则先清空它，并在确实移除节点时接收两个元素：被移除节点的 ID 及其物理路径。缺失的路径会使其保持为空。空的 <code>PATH</code> 会重置树并返回 <code>("1" "")</code>。</li>
+<li><strong>返回：</strong> <code>X_RET_ENUM_OK</code> 表示删除或幂等的缺失/越界删除；无效标记返回 <code>X_RET_ENUM_KEY_IS_INVALID</code>；空/无效分隔符返回 <code>X_RET_ENUM_KEY_IS_NULL</code>。</li>
+<li><strong>副作用：</strong> 如果最后一个子节点被移除，父节点会保留为空容器。ID 和 <code>max_index</code> 从不减小，已删除的 ID 不会被复用。</li>
+</ul>
+<pre><code class="language-bash">declare -A t=()
+x_init t "$X_TYPE_OBJ"
+x_inserts t "" "{a}$X{deep}$X" "1" "{b}$X" "2"
+declare -a removed=()
+printf '%s\n' '--- before ---'
+x_dump t
+x_delete t "{a}$X" removed
+printf 'removed id=%s key=%s\n' "${removed[0]}" "${removed[1]//$X/|}"
+printf '%s\n' '--- after ---'
+x_dump t
+</code></pre>
+<p>输出：</p>
+<pre><code class="language-text">--- before ---
+t(1) -&gt;
+    {a}(2)
+        {deep}(3) =&gt; 1
+    {b}(4) =&gt; 2
+    max_index =&gt; 5
+removed id=2 key={a}|
+--- after ---
+t(1) -&gt;
+    {b}(4) =&gt; 2
+    max_index =&gt; 5
+</code></pre>
+<p>变化：<code>{a}</code> 子树已被移除；输出对标识了被移除的节点。</p>
+<h2 id="移除了什么"><a class="header" href="#移除了什么">移除了什么</a></h2>
+<p><code>x_delete</code> 移除目标节点及其下的每个节点。它会重写父节点的子节点列表，并移除该节点的子节点查找条目。如果没有子节点剩余，父节点会保留为空对象或数组；它不会被删除。已有的兄弟节点 ID 和逻辑数组索引不会重新编号。</p>
+<p>按逻辑索引移除数组元素后，索引会恢复正常：如果删除 <code>{items}[0]</code>，原来的 <code>{items}[1]</code> 会成为新的 <code>{items}[0]</code>。它的物理 ID 不会改变。</p>
+<h2 id="缺失和越界的路径"><a class="header" href="#缺失和越界的路径">缺失和越界的路径</a></h2>
+<p>以下情况都是成功的空操作，不会修改树：</p>
 <pre><code class="language-text">ordinary missing key
 positive array index beyond the array
 negative array index whose magnitude exceeds the array length
 </code></pre>
-<p>只有格式错误的键语法或无效的标记语法才会导致失败。路径缺失不是错误；这让清理代码更简单。</p>
+<p>唯一的非成功结果是：键分隔符语法格式错误时的 <code>X_RET_ENUM_KEY_IS_NULL</code>，以及无效标记时的 <code>X_RET_ENUM_KEY_IS_INVALID</code>。缺失路径不是错误；清理代码调用 <code>x_delete</code> 时无需先检查是否存在。即使路径缺失，提供的输出数组也会被清空，因此不要把它用作先前删除操作的日志。</p>
+<h2 id="重置根节点"><a class="header" href="#重置根节点">重置根节点</a></h2>
+<p>空路径是合法的重置操作：</p>
+<pre><code class="language-bash">declare -A r=()
+x_init r "$X_TYPE_ARR"
+x_insert r "[0]$X" "x"
+printf '%s\n' '--- before ---'
+x_dump r
+x_delete r ""
+printf '%s\n' '--- after ---'
+x_dump r
+</code></pre>
+<p>输出：</p>
+<pre><code class="language-text">--- before ---
+r(1) -&gt;
+    0(2) = x
+    max_index =&gt; 3
+--- after ---
+r(1) -&gt;
+    []\u001c
+    max_index =&gt; 2
+</code></pre>
+<p>变化：根数组被保留，其子节点被移除，<code>max_index</code> 针对空树重置；根 ID 保持为 <code>X_ROOT_ID</code>。</p>
+<h2 id="被移除节点列表"><a class="header" href="#被移除节点列表">被移除节点列表</a></h2>
+<p>可选输出数组接收的是被移除节点的物理路径，而不是索引路径。这对于跟踪 ID 很有用，但该路径是内部数据，在 ID 重建后可能会改变。上面的主示例打印 <code>removed id=2 key={a}|</code>。对于数组元素，物理路径包含其 <code>&lt;id&gt;</code> 标记（例如 <code>{items}|&lt;5&gt;|</code>），而不是逻辑索引 <code>[1]</code>。</p>
+<p><a href="write.html#arrays">读取与写入</a>中的 pop/shift 辅助函数会在读取元素后调用 <code>x_delete</code>。</p>
 
                     </main>
 

@@ -3,7 +3,7 @@
     <head>
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
-        <title>API index - qq_bash</title>
+        <title>API reference - qq_bash</title>
 
 
         <!-- Custom HTML head -->
@@ -94,10 +94,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-97a225d5.js";
+            window.path_to_searchindex_js = "../../searchindex-898e5c7d.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-4206ef9d.js"></script>
+        <script src="../../toc-1df83e6a.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -238,53 +238,793 @@
 
                 <div id="mdbook-content" class="content">
                     <main>
-                        <h1 id="api-index"><a class="header" href="#api-index">API index</a></h1>
-<p>This page groups the public <code>xo</code> functions. The exact argument and return-code
-rules are in <a href="https://github.com/qindapao/qq_bash/blob/main/src/bashlib/xo.sh"><code>src/bashlib/xo.sh</code></a>
-and in <code>DEVELOP.md</code>.</p>
-<h2 id="initialization-and-inspection"><a class="header" href="#initialization-and-inspection">Initialization and inspection</a></h2>
-<pre><code class="language-text">xo_init                  parse/validate class registrations
-xo_class_of              class name of an object
-xo_is_a                  inheritance/type check
-xo_class_methods_print   compact method list
-xo_debug_classes         temporary effective class/field/mixin tree
-xo_dump_inher_chain      raw inheritance dump
+                        <h1 id="api-reference"><a class="header" href="#api-reference">API reference</a></h1>
+<p>This page is the contract for the public <code>xo</code> functions. Each entry states the
+signature, the argument kinds, how <code>REPLY</code> is used, and whether the call
+succeeds or fails. The tutorial pages explain the design; this page is for
+looking things up.</p>
+<h2 id="reading-the-examples"><a class="header" href="#reading-the-examples">Reading the examples</a></h2>
+<p>Methods and several <code>xo</code> helpers communicate through the shell variable
+<code>REPLY</code>. A dispatcher itself does not clear <code>REPLY</code>; it forwards the method’s
+result. Every function that only has success/failure results is described that
+way rather than by enumerating numeric codes.</p>
+<p>The runnable examples below start from one fixture. Run the fixture once in a
+Bash shell from the repository root, then run the example blocks in that same
+shell. Each example is wrapped in a subshell so it starts from the fixture state
+and its transcript is stable.</p>
+<p>The fixture redirects the library’s load-time banner to <code>/dev/null</code>; the
+transcript shows only the fixture’s own output.</p>
+<h2 id="fixture"><a class="header" href="#fixture">Fixture</a></h2>
+<pre><code class="language-bash">. ./src/bashlib/xo.sh &gt;/dev/null
+
+declare -ga RETIRE_LOG=()
+declare -ga CALLS=()
+
+M_Ring_ring () { REPLY=ring; }
+M_Ring_tick () { REPLY=ring; }
+M_Shield_hit () { REPLY=shield-hit; }
+M_Shield_tick () {
+    local -n s=$1
+    s[shield]=$(( s[shield] + 1 ))
+    CALLS+=(shield)
+    REPLY="shield:${s[shield]}"
+}
+M_Shield__init () {
+    local -n s=$1
+    s[shield]=1
+}
+M_Shield__cleanup () {
+    local -n s=$1
+    s[shield]=0
+}
+M_Fire_tick () {
+    CALLS+=(fire)
+    REPLY=fire
+}
+
+readonly M_RingStaticTemplate='
+    M_RingObj -&gt;
+        {CLS} =&gt; M_Ring
+        {SUP} =&gt; Base
+        {FLT} =&gt; 1
+        {REQUIRES} =&gt; FLT=1
+'
+readonly M_ShieldStaticTemplate='
+    M_ShieldObj -&gt;
+        {CLS} =&gt; M_Shield
+        {SUP} =&gt; Base
+        {FLT} =&gt; 1
+        {REQUIRES} =&gt; FLT=1 shield
+'
+readonly M_FireStaticTemplate='
+    M_FireObj -&gt;
+        {CLS} =&gt; M_Fire
+        {SUP} =&gt; Base
+        {FLT} =&gt; 1
+        {REQUIRES} =&gt; FLT=1
+'
+
+declare -gA UnitObj=(
+    ["{CLS}$X"]=Unit
+    ["{SUP}$X"]=Base
+    ["{MIX}$X"]='M_Ring'
+    ["{OBJMIX}$X"]=''
+    [hp]=10
+    [hits]=0
+    [shield]=0
+)
+Unit_born () {
+    local -n s=$1
+    s[hits]=${2:-0}
+    s[shield]=0
+}
+Unit_retire () { RETIRE_LOG+=("$1"); }
+Unit_hit () {
+    local -n s=$1
+    s[hits]=$(( s[hits] + 1 ))
+    s[hp]=$(( s[hp] - ${2:-1} ))
+    REPLY=${s[hp]}
+}
+
+readonly NodeStaticTemplate='
+    NodeObj -&gt;
+        {CLS} =&gt; Node
+        {SUP} =&gt; BaseX
+        {FLT} =&gt; 0
+        {name} =&gt; unnamed
+        {rank} =&gt; 0
+        {tags}
+            o = starter
+'
+Node_born () {
+    local -n s=$1
+    s["{name}$X"]=${2:-unnamed}
+}
+
+XO_RESET_FIELDS[Unit]='hp hits shield'
+XO_RES_LIMIT[Unit]=2
+XO_CLASS_FLAT_OBJ_VARS[UnitObj]=1
+XO_CLASS_TREE_TMPL_VARS[NodeStaticTemplate]=1
+XO_CLASS_METHODS[Unit]='born hit retire'
+XO_CLASS_METHODS[Node]='born'
+XO_MIXIN_METHODS[M_Ring]='ring tick'
+XO_MIXIN_METHODS[M_Shield]='hit tick'
+XO_MIXIN_METHODS[M_Fire]='tick'
+
+xo_init 1
+printf 'fixture: init status=%s\n' "$?"
+
+unit_state () {
+    local h=$1
+    if ! declare -p "$h" &gt;/dev/null 2&gt;&amp;1; then
+        printf '%s: variable absent\n' "$h"
+        return 0
+    fi
+    local -n r=$h
+    printf '%s: hp=%s hits=%s shield=%s\n' \
+        "$h" "${r[hp]}" "${r[hits]}" "${r[shield]}"
+    unset -n r
+}
 </code></pre>
-<h2 id="objects-and-storage"><a class="header" href="#objects-and-storage">Objects and storage</a></h2>
-<pre><code class="language-text">xo_obj_born              create an object from a class
-xo_obj_born_named        create a named object
-xo_obj_bury              retire and remove an object
-xo_obj_hire              reuse a fired body, or born
-xo_obj_hire_n            hire N bodies at once
-xo_obj_fire              retire and keep the body
-xo_fire_stats            resource-market summary
-xo_fire_clear            clear the market
+<pre><code class="language-text">fixture: init status=0
 </code></pre>
-<h2 id="calling-methods-and-fields"><a class="header" href="#calling-methods-and-fields">Calling methods and fields</a></h2>
-<pre><code class="language-text">xo_call                  call a class method
-xo_dcall                 direct call to the final implementation
-xo_obj_call              call the first object-mixin method, or the class method
-xo_obj_call_all          call every matching object-mixin implementation
-xo_set / xo_qset         set tree-class fields (wrapped keys)
-xo_get                   get a tree-class field (wrapped key)
+<p><code>unit_state</code> is only a demonstration helper. The fixture leaves no objects in
+the pool and no bodies in the market.</p>
+<h2 id="initialization"><a class="header" href="#initialization">Initialization</a></h2>
+<h3 id="xo_init"><a class="header" href="#xo_init"><code>xo_init</code></a></h3>
+<pre><code class="language-bash">xo_init [strict]
 </code></pre>
-<p><code>xo_set</code>, <code>xo_qset</code>, and <code>xo_get</code> are for tree classes; flat classes use plain
-<code>field</code> keys directly.</p>
-<h2 id="mixins"><a class="header" href="#mixins">Mixins</a></h2>
-<pre><code class="language-text">xo_obj_mixin_add         add object-level mixins
-xo_obj_mixin_delete      remove object-level mixins
-xo_obj_mixin_list        list object-level mixins
+<ul>
+<li><strong>Arguments:</strong> optional <code>strict</code> flag. Pass <code>1</code> during development to compare
+the registration tables with the actual classes and public functions. With no
+flag, <code>xo_init</code> takes the fast path.</li>
+<li><strong>REPLY:</strong> not used.</li>
+<li><strong>Return status:</strong> success after building the class objects and dispatch
+functions; failure after reporting registration, shape, inheritance, or
+template errors. A failed initialization must not be followed by normal use
+of that shell’s class system.</li>
+<li><strong>Notes:</strong> call after all declarations and registrations. A successful call is
+one-shot; later calls are no-ops, even with the strict flag.</li>
+</ul>
+<p>The fixture above is the runnable example: it declares <code>Unit</code>, <code>Node</code>, and three
+mixins, registers them, calls <code>xo_init 1</code>, and prints the fixture transcript.
+The second call is a no-op:</p>
+<pre><code class="language-bash">(
+    xo_init 1
+    printf 'repeat xo_init status=%s\n' "$?"
+)
 </code></pre>
-<h2 id="birth-reuse-and-cleanup"><a class="header" href="#birth-reuse-and-cleanup">Birth, reuse, and cleanup</a></h2>
-<pre><code class="language-text">born      copy class fields, allocate, run &lt;Cls&gt;_born
-bury      run &lt;Cls&gt;_retire, remove from pool
-hire      pop from market or born
-fire      retire, then retain body for reuse
+<pre><code class="language-text">repeat xo_init status=0
 </code></pre>
-<p>A composite object that owns children must use <code>bury</code>, not <code>fire</code>. Object-level
-mixins may implement <code>_init</code> and <code>_cleanup</code> hooks; see
-<a href="mixins.html">Inheritance and mixins</a>.</p>
-<p>For class and registration rules, see <a href="classes.html">Class definitions</a>.</p>
+<h2 id="object-creation-and-destruction"><a class="header" href="#object-creation-and-destruction">Object creation and destruction</a></h2>
+<h3 id="xo_obj_born"><a class="header" href="#xo_obj_born"><code>xo_obj_born</code></a></h3>
+<pre><code class="language-bash">xo_obj_born CLASS [arguments...]
+</code></pre>
+<ul>
+<li><strong>Arguments:</strong> <code>CLASS</code> is a defined class name. Remaining arguments are passed
+to <code>&lt;Class&gt;_born</code>.</li>
+<li><strong>REPLY:</strong> the new handle on success; empty on failure.</li>
+<li><strong>Return status:</strong> success after the object is registered and <code>born</code>
+succeeds; failure for an undefined class or a failing <code>born</code>, in which case
+the new variable and pool entry are removed.</li>
+</ul>
+<pre><code class="language-bash">(
+    xo_obj_born Unit 3
+    obj=$REPLY
+    printf 'REPLY=%s\n' "$obj"
+    printf 'pool=%s\n' "${XO_OBJ_POOL[$obj]}"
+    unit_state "$obj"
+)
+</code></pre>
+<pre><code class="language-text">REPLY=OBJ_11
+pool=Unit
+OBJ_11: hp=10 hits=3 shield=0
+</code></pre>
+<h3 id="xo_obj_born_named"><a class="header" href="#xo_obj_born_named"><code>xo_obj_born_named</code></a></h3>
+<pre><code class="language-bash">xo_obj_born_named HANDLE CLASS [arguments...]
+</code></pre>
+<ul>
+<li><strong>Arguments:</strong> <code>HANDLE</code> must match <code>OBJ_[A-Za-z][A-Za-z0-9_]*</code>; <code>CLASS</code> is a
+defined class name. Remaining arguments go to <code>born</code>.</li>
+<li><strong>REPLY:</strong> the handle on success; empty on failure.</li>
+<li><strong>Return status:</strong> success after allocation; failure if the name is invalid,
+already exists as a variable, is already in the pool, the class is undefined,
+or <code>born</code> fails.</li>
+</ul>
+<pre><code class="language-bash">(
+    printf 'before: %s\n' \
+        "$(declare -p OBJ_api_unit &gt;/dev/null 2&gt;&amp;1 &amp;&amp; echo present || echo absent)"
+    xo_obj_born_named OBJ_api_unit Unit 4
+    printf 'REPLY=%s\n' "$REPLY"
+    printf 'pool=%s\n' "${XO_OBJ_POOL[OBJ_api_unit]}"
+    unit_state OBJ_api_unit
+)
+</code></pre>
+<pre><code class="language-text">before: absent
+REPLY=OBJ_api_unit
+pool=Unit
+OBJ_api_unit: hp=10 hits=4 shield=0
+</code></pre>
+<h3 id="xo_obj_bury"><a class="header" href="#xo_obj_bury"><code>xo_obj_bury</code></a></h3>
+<pre><code class="language-bash">xo_obj_bury HANDLE
+</code></pre>
+<ul>
+<li><strong>Arguments:</strong> one live object handle.</li>
+<li><strong>REPLY:</strong> not used.</li>
+<li><strong>Return status:</strong> success after the retire hook, any object-mixin cleanups,
+and removal of the variable and pool entry; failure if the handle is not
+managed or the retire hook fails. A retire failure leaves the object in the
+pool.</li>
+</ul>
+<pre><code class="language-bash">(
+    xo_obj_born_named OBJ_bury Unit 2
+    printf 'before: pool=%s var=%s retire_log=%s\n' \
+        "$([[ -n ${XO_OBJ_POOL[OBJ_bury]+_} ]] &amp;&amp; echo live || echo gone)" \
+        "$(declare -p OBJ_bury &gt;/dev/null 2&gt;&amp;1 &amp;&amp; echo present || echo gone)" \
+        "${RETIRE_LOG[*]:-empty}"
+    xo_obj_bury OBJ_bury
+    printf 'after: pool=%s var=%s retire_log=%s\n' \
+        "$([[ -n ${XO_OBJ_POOL[OBJ_bury]+_} ]] &amp;&amp; echo live || echo gone)" \
+        "$(declare -p OBJ_bury &gt;/dev/null 2&gt;&amp;1 &amp;&amp; echo present || echo gone)" \
+        "${RETIRE_LOG[*]:-empty}"
+)
+</code></pre>
+<pre><code class="language-text">before: pool=live var=present retire_log=empty
+after: pool=gone var=gone retire_log=OBJ_bury
+</code></pre>
+<h3 id="xo_obj_fire"><a class="header" href="#xo_obj_fire"><code>xo_obj_fire</code></a></h3>
+<pre><code class="language-bash">xo_obj_fire HANDLE
+</code></pre>
+<ul>
+<li><strong>Arguments:</strong> one live object handle.</li>
+<li><strong>REPLY:</strong> not used.</li>
+<li><strong>Return status:</strong> success after retire, mixin cleanup, and field reset; the
+handle may be in the market or destroyed at the limit. Failure if the handle
+is not managed, retire fails, or a reset field is unknown. On a failure the
+handle is still in the pool, although retire/cleanup may already have run.</li>
+<li><strong>Notes:</strong> intended for simple objects. Named handles keep their variable and
+cause a later <code>xo_obj_born_named</code> collision.</li>
+</ul>
+<pre><code class="language-bash">(
+    xo_obj_born_named OBJ_fire Unit 2
+    declare -n s=OBJ_fire
+    s[hp]=4
+    s[hits]=9
+    unset -n s
+    unit_state OBJ_fire
+    printf 'before: pool=%s\n' \
+        "$([[ -n ${XO_OBJ_POOL[OBJ_fire]+_} ]] &amp;&amp; echo live || echo gone)"
+    xo_obj_fire OBJ_fire
+    unit_state OBJ_fire
+    printf 'after: pool=%s var=%s retire_log=%s\n' \
+        "$([[ -n ${XO_OBJ_POOL[OBJ_fire]+_} ]] &amp;&amp; echo live || echo gone)" \
+        "$(declare -p OBJ_fire &gt;/dev/null 2&gt;&amp;1 &amp;&amp; echo present || echo gone)" \
+        "${RETIRE_LOG[*]:-empty}"
+    xo_fire_stats Unit
+)
+</code></pre>
+<pre><code class="language-text">OBJ_fire: hp=4 hits=9 shield=0
+before: pool=live
+OBJ_fire: hp=10 hits=0 shield=0
+after: pool=gone var=present retire_log=OBJ_fire
+Unit             1 / 2
+</code></pre>
+<h3 id="xo_obj_hire"><a class="header" href="#xo_obj_hire"><code>xo_obj_hire</code></a></h3>
+<pre><code class="language-bash">xo_obj_hire CLASS [arguments...]
+</code></pre>
+<ul>
+<li><strong>Arguments:</strong> <code>CLASS</code> is a defined class name. Remaining arguments are passed
+to <code>born</code> on the reused or newly created body.</li>
+<li><strong>REPLY:</strong> the handle on success; empty on failure.</li>
+<li><strong>Return status:</strong> success after popping a waiting body or falling back to
+<code>xo_obj_born</code>; failure only if the fallback/born path fails. A successful hire
+runs <code>born</code>; it does not run <code>retire</code>.</li>
+</ul>
+<pre><code class="language-bash">(
+    xo_obj_born Unit 2
+    h=$REPLY
+    printf 'born=%s ' "$h"
+    unit_state "$h"
+    xo_obj_fire "$h"
+    xo_obj_hire Unit 7
+    printf 'hire_REPLY=%s\n' "$REPLY"
+    unit_state "$REPLY"
+    xo_fire_stats Unit
+)
+</code></pre>
+<pre><code class="language-text">born=OBJ_11 OBJ_11: hp=10 hits=2 shield=0
+hire_REPLY=OBJ_11
+OBJ_11: hp=10 hits=7 shield=0
+Unit             0 / 2
+</code></pre>
+<h3 id="xo_obj_hire_n"><a class="header" href="#xo_obj_hire_n"><code>xo_obj_hire_n</code></a></h3>
+<pre><code class="language-bash">xo_obj_hire_n COUNT CLASS [arguments...]
+</code></pre>
+<ul>
+<li><strong>Arguments:</strong> <code>COUNT</code> is a non-negative integer; <code>CLASS</code> is a defined class
+name. Remaining arguments are passed to <code>born</code> for each body.</li>
+<li><strong>REPLY:</strong> space-separated handles on success. If an iteration fails, it
+contains the handles already hired.</li>
+<li><strong>Return status:</strong> success if all hires succeed; failure if one fails. Earlier
+hired objects stay live and are not rolled back.</li>
+</ul>
+<pre><code class="language-bash">(
+    xo_obj_hire_n 3 Unit 9
+    printf 'REPLY=%s\n' "$REPLY"
+    for h in $REPLY; do
+        unit_state "$h"
+    done
+    xo_fire_stats Unit
+)
+</code></pre>
+<pre><code class="language-text">REPLY=OBJ_11 OBJ_12 OBJ_13
+OBJ_11: hp=10 hits=9 shield=0
+OBJ_12: hp=10 hits=9 shield=0
+OBJ_13: hp=10 hits=9 shield=0
+Unit             0 / 2
+</code></pre>
+<h2 id="resource-market-inspection"><a class="header" href="#resource-market-inspection">Resource market inspection</a></h2>
+<h3 id="xo_fire_stats"><a class="header" href="#xo_fire_stats"><code>xo_fire_stats</code></a></h3>
+<pre><code class="language-bash">xo_fire_stats [CLASS]
+</code></pre>
+<ul>
+<li><strong>Arguments:</strong> optional class name. With no argument, prints classes that
+currently have a market count, sorted by name.</li>
+<li><strong>REPLY:</strong> not used; output is printed to standard output.</li>
+<li><strong>Return status:</strong> success. A class with no waiting bodies still prints
+<code>0 / limit</code> when named explicitly.</li>
+</ul>
+<pre><code class="language-bash">(
+    xo_obj_hire Unit 1; a=$REPLY
+    xo_obj_hire Unit 2; b=$REPLY
+    xo_obj_hire Unit 3; c=$REPLY
+    xo_obj_fire "$a"; xo_obj_fire "$b"; xo_obj_fire "$c"
+    printf 'a_var=%s b_var=%s c_var=%s\n' \
+        "$(declare -p "$a" &gt;/dev/null 2&gt;&amp;1 &amp;&amp; echo present || echo gone)" \
+        "$(declare -p "$b" &gt;/dev/null 2&gt;&amp;1 &amp;&amp; echo present || echo gone)" \
+        "$(declare -p "$c" &gt;/dev/null 2&gt;&amp;1 &amp;&amp; echo present || echo gone)"
+    xo_fire_stats
+    xo_fire_stats Unit
+)
+</code></pre>
+<pre><code class="language-text">a_var=present b_var=present c_var=gone
+Unit             2 / 2
+Unit             2 / 2
+</code></pre>
+<h3 id="xo_fire_clear"><a class="header" href="#xo_fire_clear"><code>xo_fire_clear</code></a></h3>
+<pre><code class="language-bash">xo_fire_clear
+</code></pre>
+<ul>
+<li><strong>Arguments:</strong> none.</li>
+<li><strong>REPLY:</strong> not used.</li>
+<li><strong>Return status:</strong> success. It unsets all waiting variables and empties the
+market and its counters. It does not run retire/cleanup again, touch live
+objects, or reset <code>XO_RES_LIMIT</code>.</li>
+</ul>
+<pre><code class="language-bash">(
+    xo_obj_hire Unit 1; a=$REPLY
+    xo_obj_hire Unit 2; b=$REPLY
+    xo_obj_fire "$a"; xo_obj_fire "$b"
+    xo_fire_stats Unit
+    printf 'before: a_var=%s b_var=%s\n' \
+        "$(declare -p "$a" &gt;/dev/null 2&gt;&amp;1 &amp;&amp; echo present || echo gone)" \
+        "$(declare -p "$b" &gt;/dev/null 2&gt;&amp;1 &amp;&amp; echo present || echo gone)"
+    xo_fire_clear
+    xo_fire_stats Unit
+    printf 'after: a_var=%s b_var=%s\n' \
+        "$(declare -p "$a" &gt;/dev/null 2&gt;&amp;1 &amp;&amp; echo present || echo gone)" \
+        "$(declare -p "$b" &gt;/dev/null 2&gt;&amp;1 &amp;&amp; echo present || echo gone)"
+)
+</code></pre>
+<pre><code class="language-text">Unit             2 / 2
+before: a_var=present b_var=present
+Unit             0 / 2
+after: a_var=gone b_var=gone
+</code></pre>
+<h2 id="dispatch"><a class="header" href="#dispatch">Dispatch</a></h2>
+<p>All dispatch functions take a live object handle, a method name, and optional
+arguments. They do not validate the handle against the pool. A stale handle can
+therefore produce a Bash command-not-found failure instead of a library error.</p>
+<h3 id="xo_call"><a class="header" href="#xo_call"><code>xo_call</code></a></h3>
+<pre><code class="language-bash">xo_call HANDLE METHOD [arguments...]
+</code></pre>
+<ul>
+<li><strong>Arguments:</strong> <code>HANDLE</code> is a live object, <code>METHOD</code> is a method name, and the
+rest are method arguments.</li>
+<li><strong>REPLY:</strong> not set by the dispatcher; it forwards the method’s value.</li>
+<li><strong>Return status:</strong> the method’s status. It uses the class-level wrapper, so it
+sees class methods, class-level mixins, and inherited methods, but not
+object-level mixins.</li>
+</ul>
+<pre><code class="language-bash">(
+    xo_obj_born_named OBJ_call Unit 2
+    unit_state OBJ_call
+    xo_call OBJ_call hit 3; rc=$?
+    printf 'xo_call hit: status=%s REPLY=%s\n' "$rc" "$REPLY"
+    unit_state OBJ_call
+)
+</code></pre>
+<pre><code class="language-text">OBJ_call: hp=10 hits=2 shield=0
+xo_call hit: status=0 REPLY=7
+OBJ_call: hp=7 hits=3 shield=0
+</code></pre>
+<h3 id="xo_dcall"><a class="header" href="#xo_dcall"><code>xo_dcall</code></a></h3>
+<pre><code class="language-bash">xo_dcall HANDLE METHOD [arguments...]
+</code></pre>
+<ul>
+<li><strong>Arguments:</strong> same as <code>xo_call</code>.</li>
+<li><strong>REPLY:</strong> not set by the dispatcher; it forwards the method’s value.</li>
+<li><strong>Return status:</strong> the final class/mixin implementation’s status. It skips the
+generated class wrapper for inherited and mixin methods, but does not include
+object-level mixins.</li>
+</ul>
+<pre><code class="language-bash">(
+    xo_obj_born_named OBJ_dcall Unit
+    xo_obj_mixin_add OBJ_dcall M_Shield
+    xo_call OBJ_dcall tick; printf 'xo_call tick=%s\n' "$REPLY"
+    xo_dcall OBJ_dcall tick; printf 'xo_dcall tick=%s\n' "$REPLY"
+    xo_obj_call OBJ_dcall tick; printf 'xo_obj_call tick=%s\n' "$REPLY"
+)
+</code></pre>
+<pre><code class="language-text">xo_call tick=ring
+xo_dcall tick=ring
+xo_obj_call tick=shield:2
+</code></pre>
+<h3 id="xo_obj_call"><a class="header" href="#xo_obj_call"><code>xo_obj_call</code></a></h3>
+<pre><code class="language-bash">xo_obj_call HANDLE METHOD [arguments...]
+</code></pre>
+<ul>
+<li><strong>Arguments:</strong> same as <code>xo_call</code>.</li>
+<li><strong>REPLY:</strong> not set by the dispatcher; it forwards the method’s value.</li>
+<li><strong>Return status:</strong> the selected implementation’s status. It runs the
+first-added object-level mixin that provides <code>METHOD</code>; if none does, it falls
+back to the class wrapper used by <code>xo_call</code>. The fallback can be a class
+method, a class-level mixin, or an inherited method.</li>
+</ul>
+<pre><code class="language-bash">(
+    xo_obj_born_named OBJ_objcall Unit
+    xo_obj_mixin_add OBJ_objcall M_Shield
+    xo_obj_mixin_list OBJ_objcall; printf 'mixins=%s\n' "$REPLY"
+    xo_call OBJ_objcall tick; printf 'xo_call tick=%s\n' "$REPLY"
+    xo_obj_call OBJ_objcall tick; printf 'xo_obj_call tick=%s\n' "$REPLY"
+    unit_state OBJ_objcall
+)
+</code></pre>
+<pre><code class="language-text">mixins=M_Shield
+xo_call tick=ring
+xo_obj_call tick=shield:2
+OBJ_objcall: hp=10 hits=0 shield=2
+</code></pre>
+<h3 id="xo_obj_call_all"><a class="header" href="#xo_obj_call_all"><code>xo_obj_call_all</code></a></h3>
+<pre><code class="language-bash">xo_obj_call_all HANDLE METHOD [arguments...]
+</code></pre>
+<ul>
+<li><strong>Arguments:</strong> same as <code>xo_call</code>.</li>
+<li><strong>REPLY:</strong> not cleared or set by the dispatcher; each called implementation may
+set it, so the last implementation’s value remains.</li>
+<li><strong>Return status:</strong> success after iterating the matching object-level mixin
+implementations. It does not aggregate failures and does not call class
+methods or class-level mixins. If no object-level mixin provides <code>METHOD</code>, it
+succeeds without calling anything.</li>
+</ul>
+<pre><code class="language-bash">(
+    xo_obj_born_named OBJ_all Unit
+    xo_obj_mixin_add OBJ_all M_Shield M_Fire
+    CALLS=()
+    xo_obj_call_all OBJ_all tick; rc=$?
+    printf 'status=%s REPLY=%s CALLS=%s\n' "$rc" "$REPLY" "${CALLS[*]}"
+)
+</code></pre>
+<pre><code class="language-text">status=0 REPLY=fire CALLS=shield fire
+</code></pre>
+<h2 id="type-and-class-queries"><a class="header" href="#type-and-class-queries">Type and class queries</a></h2>
+<h3 id="xo_class_of"><a class="header" href="#xo_class_of"><code>xo_class_of</code></a></h3>
+<pre><code class="language-bash">xo_class_of HANDLE
+</code></pre>
+<ul>
+<li><strong>Arguments:</strong> an object handle.</li>
+<li><strong>REPLY:</strong> the class name, or empty for a missing/dead handle.</li>
+<li><strong>Return status:</strong> success; this function does not validate the pool.</li>
+</ul>
+<pre><code class="language-bash">(
+    xo_obj_born_named OBJ_classof Unit
+    xo_class_of OBJ_classof
+    printf 'REPLY=%s\n' "$REPLY"
+    xo_obj_mixin_add OBJ_classof M_Shield
+    xo_class_of OBJ_classof
+    printf 'with mixin REPLY=%s\n' "$REPLY"
+)
+</code></pre>
+<pre><code class="language-text">REPLY=Unit
+with mixin REPLY=Unit
+</code></pre>
+<h3 id="xo_is_a"><a class="header" href="#xo_is_a"><code>xo_is_a</code></a></h3>
+<pre><code class="language-bash">xo_is_a HANDLE CLASS
+</code></pre>
+<ul>
+<li><strong>Arguments:</strong> <code>HANDLE</code> is an object, <code>CLASS</code> is a class name.</li>
+<li><strong>REPLY:</strong> not used.</li>
+<li><strong>Return status:</strong> success when the object is live and its class or an ancestor
+is <code>CLASS</code>; failure otherwise. Mixins are not classes.</li>
+</ul>
+<pre><code class="language-bash">(
+    xo_obj_born_named OBJ_isa Unit
+    xo_is_a OBJ_isa Unit; printf 'Unit is_a Unit: %s\n' "$?"
+    xo_is_a OBJ_isa Base; printf 'Unit is_a Base: %s\n' "$?"
+    xo_is_a OBJ_isa BaseX; printf 'Unit is_a BaseX: %s\n' "$?"
+    xo_obj_born_named OBJ_isatree Node
+    xo_is_a OBJ_isatree BaseX; printf 'Node is_a BaseX: %s\n' "$?"
+    xo_is_a OBJ_isatree Base; printf 'Node is_a Base: %s\n' "$?"
+)
+</code></pre>
+<pre><code class="language-text">Unit is_a Unit: 0
+Unit is_a Base: 0
+Unit is_a BaseX: 1
+Node is_a BaseX: 0
+Node is_a Base: 0
+</code></pre>
+<h2 id="object-mixins"><a class="header" href="#object-mixins">Object mixins</a></h2>
+<h3 id="xo_obj_mixin_add"><a class="header" href="#xo_obj_mixin_add"><code>xo_obj_mixin_add</code></a></h3>
+<pre><code class="language-bash">xo_obj_mixin_add HANDLE MIXIN [MIXIN...]
+</code></pre>
+<ul>
+<li><strong>Arguments:</strong> a live object and one or more mixin names. Names already held
+are skipped; duplicate names in the same call are rejected before injection.
+The class object must have an effective <code>{OBJMIX}</code> field.</li>
+<li><strong>REPLY:</strong> not used.</li>
+<li><strong>Return status:</strong> success after adding the arguments in order and running
+each new mixin’s <code>_init</code>; failure for no names, an unknown object, a missing
+<code>{OBJMIX}</code>, duplicate names, an incompatible <code>FLT</code>, or a mixin with neither a
+public method nor <code>_init</code>. A later argument failure can leave earlier
+arguments applied.</li>
+<li><strong>Notes:</strong> a mixin’s public methods are read from <code>XO_MIXIN_METHODS</code> when it is
+added. Each added method is routed to that mixin; the first added provider of
+a method wins for <code>xo_obj_call</code>.</li>
+</ul>
+<pre><code class="language-bash">(
+    xo_obj_born_named OBJ_mixadd Unit
+    xo_obj_mixin_list OBJ_mixadd; printf 'before list=[%s]\n' "$REPLY"
+    unit_state OBJ_mixadd
+    xo_obj_mixin_add OBJ_mixadd M_Shield
+    xo_obj_mixin_list OBJ_mixadd; printf 'after list=[%s]\n' "$REPLY"
+    unit_state OBJ_mixadd
+    xo_obj_call OBJ_mixadd hit; printf 'obj_call hit=%s\n' "$REPLY"
+    xo_obj_call OBJ_mixadd tick; printf 'obj_call tick=%s\n' "$REPLY"
+    unit_state OBJ_mixadd
+)
+</code></pre>
+<pre><code class="language-text">before list=[]
+OBJ_mixadd: hp=10 hits=0 shield=0
+after list=[M_Shield]
+OBJ_mixadd: hp=10 hits=0 shield=1
+obj_call hit=shield-hit
+obj_call tick=shield:2
+OBJ_mixadd: hp=10 hits=0 shield=2
+</code></pre>
+<h3 id="xo_obj_mixin_delete"><a class="header" href="#xo_obj_mixin_delete"><code>xo_obj_mixin_delete</code></a></h3>
+<pre><code class="language-bash">xo_obj_mixin_delete HANDLE [MIXIN...]
+</code></pre>
+<ul>
+<li><strong>Arguments:</strong> a live object and zero or more mixin names. With no names, all
+held object mixins are removed. Names not held are ignored. Duplicate names in
+one call are rejected before cleanup.</li>
+<li><strong>REPLY:</strong> not used.</li>
+<li><strong>Return status:</strong> success after cleanup and route rebuilding; failure for an
+unknown object or duplicate names. Cleanup hook statuses are not propagated.</li>
+<li><strong>Notes:</strong> each removed mixin’s <code>_cleanup</code> runs before its routes are removed.
+Removing the first provider of a method rebinds the route to the next holder,
+or removes it so <code>xo_obj_call</code> falls back to the class.</li>
+</ul>
+<pre><code class="language-bash">(
+    xo_obj_born_named OBJ_mixdel Unit
+    xo_obj_mixin_add OBJ_mixdel M_Shield
+    xo_obj_mixin_list OBJ_mixdel; printf 'before list=[%s]\n' "$REPLY"
+    unit_state OBJ_mixdel
+    xo_obj_call OBJ_mixdel tick; printf 'before tick=%s\n' "$REPLY"
+    xo_obj_mixin_delete OBJ_mixdel M_Shield
+    xo_obj_mixin_list OBJ_mixdel; printf 'after list=[%s]\n' "$REPLY"
+    unit_state OBJ_mixdel
+    xo_obj_call OBJ_mixdel tick; printf 'after tick=%s\n' "$REPLY"
+)
+</code></pre>
+<pre><code class="language-text">before list=[M_Shield]
+OBJ_mixdel: hp=10 hits=0 shield=1
+before tick=shield:2
+after list=[]
+OBJ_mixdel: hp=10 hits=0 shield=0
+after tick=ring
+</code></pre>
+<h3 id="xo_obj_mixin_list"><a class="header" href="#xo_obj_mixin_list"><code>xo_obj_mixin_list</code></a></h3>
+<pre><code class="language-bash">xo_obj_mixin_list HANDLE
+</code></pre>
+<ul>
+<li><strong>Arguments:</strong> a live object handle.</li>
+<li><strong>REPLY:</strong> the space-separated object-mixin list, empty if none.</li>
+<li><strong>Return status:</strong> success for a live object. It does not check the pool;
+passing a missing variable is unsupported and can fail while leaving <code>REPLY</code>
+unchanged.</li>
+</ul>
+<pre><code class="language-bash">(
+    xo_obj_born_named OBJ_mixlist Unit
+    xo_obj_mixin_list OBJ_mixlist; printf 'empty list=[%s]\n' "$REPLY"
+    xo_obj_mixin_add OBJ_mixlist M_Shield M_Fire
+    xo_obj_mixin_list OBJ_mixlist; printf 'list=[%s]\n' "$REPLY"
+)
+</code></pre>
+<pre><code class="language-text">empty list=[]
+list=[M_Shield M_Fire]
+</code></pre>
+<h2 id="tree-field-helpers"><a class="header" href="#tree-field-helpers">Tree field helpers</a></h2>
+<p>These helpers use <code>{field}$X</code> keys and are for tree classes only. Do not use
+them on flat classes. <code>xo_set</code> and <code>xo_qset</code> take complete <code>field = value</code>
+triples; <code>xo_get</code> takes complete <code>field :- variable</code> triples. The middle token
+is syntactic; the first and third tokens are the field and destination variable.
+<code>xo_set</code> and <code>xo_qset</code> do not use <code>REPLY</code>.</p>
+<p>Always pass complete triples. The setter implementations do not validate the
+argument count; an incomplete group can make them loop without making progress.
+<code>xo_get</code> ignores a trailing incomplete group.</p>
+<h3 id="xo_set"><a class="header" href="#xo_set"><code>xo_set</code></a></h3>
+<pre><code class="language-bash">xo_set HANDLE FIELD = VALUE [FIELD = VALUE...]
+</code></pre>
+<ul>
+<li><strong>Arguments:</strong> a tree object and one or more <code>FIELD = VALUE</code> triples for
+declared fields. An existing leaf is assigned directly; a missing leaf is
+created through the <code>x</code> insert path, which is still an ad hoc field outside
+the class declaration.</li>
+<li><strong>REPLY:</strong> not used.</li>
+<li><strong>Return status:</strong> success after all triples; failure if creating a missing
+field fails. Never overwrite a container field with this helper.</li>
+</ul>
+<pre><code class="language-bash">(
+    xo_obj_born_named OBJ_set Node
+    xo_get OBJ_set rank :- before
+    printf 'before rank=%s\n' "$before"
+    xo_set OBJ_set rank = 7
+    xo_get OBJ_set rank :- after
+    printf 'after rank=%s\n' "$after"
+)
+</code></pre>
+<pre><code class="language-text">before rank=0
+after rank=7
+</code></pre>
+<h3 id="xo_qset"><a class="header" href="#xo_qset"><code>xo_qset</code></a></h3>
+<pre><code class="language-bash">xo_qset HANDLE FIELD = VALUE [FIELD = VALUE...]
+</code></pre>
+<ul>
+<li><strong>Arguments:</strong> same shape as <code>xo_set</code>, but the fields must already exist. It
+writes the wrapped key directly and performs no structural validation.</li>
+<li><strong>REPLY:</strong> not used.</li>
+<li><strong>Return status:</strong> success after all triples. A missing field creates a ghost
+key that the <code>x</code> walkers cannot see; never use it to add a field.</li>
+<li><strong>Notes:</strong> this is a low-level fast path. For a hot loop, write the existing
+associative-array key directly instead of calling a helper per field.</li>
+</ul>
+<pre><code class="language-bash">(
+    xo_obj_born_named OBJ_qset Node
+    xo_get OBJ_qset rank :- before
+    printf 'before rank=%s\n' "$before"
+    xo_qset OBJ_qset rank = 9
+    xo_get OBJ_qset rank :- after
+    printf 'after rank=%s\n' "$after"
+)
+</code></pre>
+<pre><code class="language-text">before rank=0
+after rank=9
+</code></pre>
+<h3 id="xo_get"><a class="header" href="#xo_get"><code>xo_get</code></a></h3>
+<pre><code class="language-bash">xo_get HANDLE FIELD :- VARIABLE [FIELD :- VARIABLE...]
+</code></pre>
+<ul>
+<li><strong>Arguments:</strong> a tree object and one or more <code>FIELD :- VARIABLE</code> triples. The
+middle token is ignored; the named shell variable receives the field’s value.
+Do not use <code>_xo_obj</code> as a receiver; it is reserved by the implementation.</li>
+<li><strong>REPLY:</strong> not used.</li>
+<li><strong>Return status:</strong> success after each complete triple. A missing field assigns
+the empty string. A trailing incomplete group is ignored.</li>
+</ul>
+<pre><code class="language-bash">(
+    xo_obj_born_named OBJ_get Node
+    xo_set OBJ_get name = Gold
+    xo_set OBJ_get rank = 3
+    xo_get OBJ_get name :- got_name rank :- got_rank
+    printf 'name=%s rank=%s\n' "$got_name" "$got_rank"
+    xo_get OBJ_get missing :- got_missing
+    printf 'missing=%q\n' "$got_missing"
+)
+</code></pre>
+<pre><code class="language-text">name=Gold rank=3
+missing=''
+</code></pre>
+<h2 id="inspection"><a class="header" href="#inspection">Inspection</a></h2>
+<h3 id="xo_class_methods_print"><a class="header" href="#xo_class_methods_print"><code>xo_class_methods_print</code></a></h3>
+<pre><code class="language-bash">xo_class_methods_print CLASS
+</code></pre>
+<ul>
+<li><strong>Arguments:</strong> one class name.</li>
+<li><strong>REPLY:</strong> not used; output is printed to standard output.</li>
+<li><strong>Return status:</strong> success after printing the class’s method list; failure if
+the class object is not defined. The list is only complete after <code>xo_init</code>
+has built the effective class methods.</li>
+</ul>
+<pre><code class="language-bash">(
+    xo_class_methods_print Unit
+)
+</code></pre>
+<pre><code class="language-text">born                     (own)
+hit                      (own)
+retire                   (own)
+ring                     (from mixin M_Ring)
+tick                     (from mixin M_Ring)
+print                    (inherited from Base)
+save_state               (inherited from Base)
+load_state               (inherited from Base)
+</code></pre>
+<h3 id="xo_dump_inher_chain"><a class="header" href="#xo_dump_inher_chain"><code>xo_dump_inher_chain</code></a></h3>
+<pre><code class="language-bash">xo_dump_inher_chain
+</code></pre>
+<ul>
+<li><strong>Arguments:</strong> none.</li>
+<li><strong>REPLY:</strong> not used; output is printed to standard output.</li>
+<li><strong>Return status:</strong> success after dumping the canonical inheritance tree;
+failure if <code>xo_init</code> has not run.</li>
+<li><strong>Notes:</strong> this is the raw tree. The escaped <code>\u001c</code> marker is the physical
+<code>$X</code> separator at the end of <code>X_VALUE_NULL</code>.</li>
+</ul>
+<pre><code class="language-bash">(
+    xo_dump_inher_chain
+)
+</code></pre>
+<pre><code class="language-text">XO_CLASS_INHER_TREE(1) -&gt;
+    {Base}
+        {Unit} =&gt; null\u001c
+        {BaseX}
+            {Node} =&gt; null\u001c
+    max_index =&gt; 6
+</code></pre>
+<h3 id="xo_debug_classes"><a class="header" href="#xo_debug_classes"><code>xo_debug_classes</code></a></h3>
+<pre><code class="language-bash">xo_debug_classes [INDENT]
+</code></pre>
+<ul>
+<li><strong>Arguments:</strong> optional indentation width; default 4.</li>
+<li><strong>REPLY:</strong> not used; output is printed to standard output.</li>
+<li><strong>Return status:</strong> success after building and dumping a temporary debug tree;
+failure if <code>xo_init</code> has not run or the dump fails.</li>
+<li><strong>Notes:</strong> the temporary tree shows <code>{@META}</code>, <code>{@ATTRIBUTES}</code>,
+<code>{@FUNCTIONS}</code>, <code>{@MIXINS}</code>, and a root <code>{__MIXINS}</code> section. It does not
+modify the canonical class tree. Do not call it in a hot loop.</li>
+</ul>
+<pre><code class="language-bash">(
+    xo_debug_classes 2 | head -n 24
+)
+</code></pre>
+<pre><code class="language-text">_xd_tree(1) -&gt;
+  {Base}
+    {Unit}
+      {@META}
+        {SUP} =&gt; Base
+        {FLT} =&gt; 1
+        {CLS} =&gt; Unit
+        {OBJMIX} =&gt;
+        {MIX} =&gt; M_Ring
+      {@ATTRIBUTES}
+        {shield} =&gt; 0
+        {hits} =&gt; 0
+        {hp} =&gt; 10
+      {@FUNCTIONS}
+        {born} =&gt; own
+        {hit} =&gt; own
+        {retire} =&gt; own
+        {ring} =&gt; M_Ring
+        {tick} =&gt; M_Ring
+        {print} =&gt; Base
+        {save_state} =&gt; Base
+        {load_state} =&gt; Base
+      {@MIXINS}
+        {M_Ring} =&gt; 1
+</code></pre>
+<p>The command above prints the first 24 lines, ending at the end of the <code>Unit</code>
+block. The complete dump continues with <code>BaseX</code>, <code>Node</code>, the root metadata, and
+the <code>{__MIXINS}</code> inventory.</p>
 
                     </main>
 

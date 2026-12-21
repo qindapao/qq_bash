@@ -94,10 +94,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-103d8e5d.js";
+            window.path_to_searchindex_js = "../../searchindex-eaf5473c.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-e6b8e3b5.js"></script>
+        <script src="../../toc-54cf5af2.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -239,64 +239,164 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="xo-对象系统"><a class="header" href="#xo-对象系统"><code>xo</code> 对象系统</a></h1>
-<p><code>xo</code> 为 Bash 提供一个小型对象模型，而无需单独的运行时。可以把类看作具名模板，把对象看作 Bash 关联数组，把方法看作一个普通函数，其第一个参数接收对象名。类可以是关联数组或 <code>x</code> 模板。</p>
-<p>“分派”指通过存储在变量中的名称调用方法。大多数情况下你可以直接调用方法；分派辅助函数是可选的。</p>
-<p>加载方式：</p>
-<pre><code class="language-bash">. ./src/bashlib/xo.sh
+<p><code>xo</code> 是用 Bash 编写的小型对象系统。它不引入运行时，也不引入新语法。类是数据，对象是全局关联数组，方法是第一个参数为对象名称的函数。这样整个系统对 <code>declare -p</code>、<code>set -x</code> 等普通 Bash 工具保持可见。</p>
+<p>设计规则如下：</p>
+<pre><code class="language-text">Objects are data.
+Methods are functions.
+Birth and cleanup are explicit.
+Dispatch is optional.
 </code></pre>
-<p>设计规则是：</p>
-<pre><code class="language-text">对象是数据。
-方法是函数。
-创建与清理是显式的。
-分派是可选的。
+<p>从仓库根目录加载库：</p>
+<pre><code class="language-bash">. ./src/bashlib/xo.sh &gt;/dev/null
 </code></pre>
-<p>没有编译器，也没有生成的对象堆。<code>declare -p</code> 和 <code>set -x</code> 显示内存中实际存在的内容。“创建”（born）初始化对象；“销毁”（bury）清理对象；“复用”（hire）和“回收”（fire）复用对象槽位。</p>
-<h2 id="xo-提供的内容"><a class="header" href="#xo-提供的内容"><code>xo</code> 提供的内容</a></h2>
-<pre><code class="language-text">扁平类与树类
-单继承
-只添加方法、不添加字段的 Mixin
-类级与对象级 Mixin
-对象池
-具名对象
-born / bury：创建与清理
-hire / fire：复用存储
-方法分派辅助函数
-类与方法注册检查
-</code></pre>
-<h2 id="一个最小扁平类"><a class="header" href="#一个最小扁平类">一个最小扁平类</a></h2>
-<pre><code class="language-bash">declare -gA CounterObj=(
-    [{CLS}$X]=Counter
-    [{SUP}$X]=Base
-    [{MIX}$X]=''
+<p>该设置代码块不打印任何内容。这些页面上的可运行示例都会将库加载时打印的语法表重定向到 <code>/dev/null</code>，以便终端记录只显示示例输出。如果你复制示例，可以保留该重定向，也可以按偏好移除。</p>
+<p><code>xo</code> 需要 Bash 4.4.23 或更高版本；受支持的性能目标是 Bash 5+。它使用关联数组、命名引用（nameref），以及 <code>x</code> 树层中的函数；<code>xo.sh</code> 会替你 source 该树层。</p>
+<h2 id="心智模型"><a class="header" href="#心智模型">心智模型</a></h2>
+<ul>
+<li><strong>扁平类</strong>是名为 <code>&lt;Class&gt;Obj</code> 的关联数组。它的用户字段是 <code>hp</code> 这类普通键。</li>
+<li><strong>树类</strong>通过名为 <code>&lt;Class&gt;StaticTemplate</code> 的模板声明。<code>xo_init</code> 会构建它的类对象。它的用户字段保留 <code>{hp}$X</code> 这类包装键，并支持嵌套对象和数组。</li>
+<li><strong>对象</strong>是类的一个实例，存储在名称即其<strong>句柄</strong>的全局关联数组中，例如 <code>OBJ_11</code> 或 <code>OBJ_player</code>。句柄是普通变量名，而不是指针。</li>
+<li><strong>方法</strong>是名为 <code>&lt;Class&gt;_&lt;method&gt;</code> 的函数。它把句柄作为 <code>$1</code> 接收；通常实现会用 <code>local -n self=$1</code> 绑定句柄。额外参数跟在句柄之后。</li>
+<li><strong>born</strong> 创建对象，<strong>bury</strong> 销毁对象，而 <strong>fire</strong>/<strong>hire</strong> 为简单对象复用其存储。所有这些步骤都是显式的。</li>
+<li><strong>分派</strong>是一种便利机制。你可以直接调用 <code>Class_method "$obj" args...</code>，也可以使用 <code>xo_call "$obj" method args...</code>。</li>
+</ul>
+<p><code>xo_init</code> 必须在所有类和 Mixin 都已声明并注册后运行一次。它会（在开发期间）进行验证、合并继承、注入类级 Mixin 方法，并准备分派函数。第二次 <code>xo_init</code> 是无操作；成功初始化后新增的类不会被纳入。</p>
+<h2 id="完整的扁平类示例"><a class="header" href="#完整的扁平类示例">完整的扁平类示例</a></h2>
+<p>这个程序定义、注册、初始化、创建、调用并销毁一个扁平类。将其保存为文件，或粘贴到从仓库根目录启动的 Bash 会话中。</p>
+<pre><code class="language-bash">. ./src/bashlib/xo.sh &gt;/dev/null
+
+declare -gA CounterObj=(
+    ["{CLS}$X"]=Counter
+    ["{SUP}$X"]=Base
+    ["{MIX}$X"]=''
+    ["{OBJMIX}$X"]=''
     [value]=0
 )
 
 Counter_born () {
     local -n self=$1
-    self[value]=0
+    self[value]=${2:-0}
 }
 
 Counter_inc () {
     local -n self=$1
-    self[value]=$(( ${self[value]} + 1 ))
+    local -i by=${2:-1}
+    self[value]=$(( self[value] + by ))
+    REPLY=${self[value]}
 }
 
+Counter_retire () { :; }
+
 XO_CLASS_FLAT_OBJ_VARS[CounterObj]=1
-XO_CLASS_METHODS[Counter]='born inc'
+XO_CLASS_METHODS[Counter]='born inc retire'
 
 xo_init
-xo_obj_born Counter
-xo_call "$REPLY" inc
+
+xo_obj_born Counter 2
+printf 'handle=%s\n' "$REPLY"
+obj=$REPLY
+
+xo_call "$obj" inc
+declare -n view=$obj
+printf 'inc -&gt; REPLY=%s value=%s\n' "$REPLY" "${view[value]}"
+unset -n view
+
+xo_obj_bury "$obj"
+if declare -p "$obj" &gt;/dev/null 2&gt;&amp;1; then
+    printf 'variable=live\n'
+else
+    printf 'variable=gone\n'
+fi
+if [[ -n "${XO_OBJ_POOL[$obj]+_}" ]]; then
+    printf 'pool=live\n'
+else
+    printf 'pool=gone\n'
+fi
 </code></pre>
-<h2 id="文档页面"><a class="header" href="#文档页面">文档页面</a></h2>
+<p>输出为：</p>
+<pre><code class="language-text">handle=OBJ_11
+inc -&gt; REPLY=3 value=3
+variable=gone
+pool=gone
+</code></pre>
+<p>发生了什么：</p>
+<pre><code class="language-text">CounterObj        class data; Counter is one flat class
+Counter_born      copies its arguments into the new object
+XO_CLASS_*        makes the class visible to xo_init
+xo_init           builds the class object and dispatch wrappers
+xo_obj_born       allocates OBJ_11, copies defaults, runs Counter_born
+xo_call           runs the Counter_inc implementation
+xo_obj_bury       runs Counter_retire, then removes the variable and pool entry
+</code></pre>
+<p>句柄由 <code>xo_obj_born</code> 通过 <code>REPLY</code> 返回。类自身的公共方法列在 <code>XO_CLASS_METHODS</code> 中；继承的方法不会列在那里。</p>
+<h2 id="完整的树类示例"><a class="header" href="#完整的树类示例">完整的树类示例</a></h2>
+<p>树类使用相同的生命周期，但用户字段以包装键存储，并且可以包含嵌套对象和数组。当数据天然嵌套时使用树类；对于固定记录和热点对象，使用扁平类。</p>
+<pre><code class="language-bash">. ./src/bashlib/xo.sh &gt;/dev/null
+
+readonly SquadStaticTemplate='
+    SquadObj -&gt;
+        {CLS} =&gt; Squad
+        {SUP} =&gt; BaseX
+        {FLT} =&gt; 0
+        {name} =&gt; unnamed
+        {members}
+            o = alice
+            o = bob
+'
+
+Squad_born () {
+    local -n self=$1
+    self["{name}$X"]=${2:-unnamed}
+}
+
+Squad_rename () {
+    local -n self=$1
+    self["{name}$X"]=$2
+}
+
+XO_CLASS_TREE_TMPL_VARS[SquadStaticTemplate]=1
+XO_CLASS_METHODS[Squad]='born rename'
+
+xo_init
+
+xo_obj_born Squad Blue
+obj=$REPLY
+printf 'handle=%s\n' "$obj"
+
+xo_call "$obj" rename Gold
+x_get_leaf "$obj" "{name}$X"
+printf 'name=%s\n' "$REPLY"
+x_get_leaf "$obj" "{members}$X[0]$X"
+printf 'first member=%s\n' "$REPLY"
+x_get_leaf "$obj" "{members}$X[1]$X"
+printf 'second member=%s\n' "$REPLY"
+
+xo_obj_bury "$obj"
+if declare -p "$obj" &gt;/dev/null 2&gt;&amp;1; then
+    printf 'variable=live\n'
+else
+    printf 'variable=gone\n'
+fi
+</code></pre>
+<p>输出为：</p>
+<pre><code class="language-text">handle=OBJ_11
+name=Gold
+first member=alice
+second member=bob
+variable=gone
+</code></pre>
+<p>树类实例将 <code>name</code> 存储为物理键 <code>{name}$X</code>。嵌套节点通过 <code>x</code> API 访问，例如 <code>x_get_leaf</code>、<code>x_insert</code> 和 <code>x_dump</code>。这些函数参见 <a href="../x/README.html"><code>x</code> 树</a>。对于单层的树字段，<a href="methods.html#tree-field-helpers"><code>xo_set</code>、<code>xo_qset</code> 和 <code>xo_get</code></a> 是围绕包装键约定的小型封装。</p>
+<p><code>{FLT} =&gt; 0</code> 元数据值标记一个树类。扁平类直接通过 <code>&lt;Class&gt;Obj</code> 定义，且不得使用模板；树类必须使用模板，且不得定义为数组。这两种形态不能在运行时切换。完整规则见<a href="classes.html">类定义</a>。</p>
+<h2 id="系统的其余部分"><a class="header" href="#系统的其余部分">系统的其余部分</a></h2>
 <ul>
-<li><a href="classes.html">类定义</a></li>
-<li><a href="objects.html">对象与生命周期</a></li>
-<li><a href="methods.html">方法与分派</a></li>
-<li><a href="mixins.html">继承与 Mixin</a></li>
-<li><a href="debug.html">调试与验证</a></li>
+<li><a href="classes.html">类定义</a>：扁平类与树类声明、元数据、注册、模板与验证。</li>
+<li><a href="objects.html">对象与生命周期</a>：born、bury、hire、fire、对象池、限制、具名句柄与类型检查。</li>
+<li><a href="methods.html">方法与分派</a>：方法函数、<code>xo_call</code>、<code>xo_dcall</code>、<code>xo_obj_call</code>、<code>xo_obj_call_all</code>，以及树字段辅助函数。</li>
+<li><a href="mixins.html">继承与 Mixin</a>：优先级、类级 Mixin、动态对象 Mixin，以及 <code>_init</code> / <code>_cleanup</code>。</li>
+<li><a href="debug.html">调试与验证</a>：严格初始化、类与对象检查，以及故障排查。</li>
+<li><a href="api.html">API 参考</a>：每个公共函数的签名、参数种类、<code>REPLY</code> 用法和返回状态。</li>
 </ul>
-<p>完整设计说明（包括树类模板格式和 Mixin 的 <code>{REQUIRES}</code> 规则）在 <a href="https://github.com/qindapao/qq_bash/blob/main/DEVELOP.md#the-xo-object-system"><code>DEVELOP.md</code></a> 中。</p>
+<p>快照是 <code>xoe.sh</code> 中的可选扩展，不属于 <code>xo.sh</code>。它添加 <code>xo_save</code> / <code>xo_load</code>，并为具有外部状态的对象调用从 <code>Base</code> 继承的 <code>save_state</code> / <code>load_state</code> 方法。快照约定参见<a href="../modules.html">数据、二进制、快照与语法</a>。</p>
 
                     </main>
 

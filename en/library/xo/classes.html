@@ -94,10 +94,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-97a225d5.js";
+            window.path_to_searchindex_js = "../../searchindex-898e5c7d.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-4206ef9d.js"></script>
+        <script src="../../toc-1df83e6a.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -239,66 +239,286 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="class-definitions"><a class="header" href="#class-definitions">Class definitions</a></h1>
-<p>There are two class shapes. Pick one when you define the class; you cannot switch
-a class between flat and tree at runtime.</p>
+<p>A class has one of two shapes:</p>
+<ul>
+<li><strong>Flat classes</strong> are defined directly as an associative array named
+<code>&lt;Class&gt;Obj</code>. Their fields are plain keys such as <code>hp</code>.</li>
+<li><strong>Tree classes</strong> are defined with a template named <code>&lt;Class&gt;StaticTemplate</code>.
+<code>xo_init</code> builds them. Their fields keep wrapped keys such as <code>{hp}$X</code> and
+can contain nested objects and arrays.</li>
+</ul>
+<p>Choose the shape when you define the class and keep one shape per inheritance
+chain. A flat class must be defined as <code>&lt;Class&gt;Obj</code>; a tree class must be defined
+with a template. <code>xo_init</code> rejects definition-style mismatches and a tree child
+of a flat class that has user fields. Changing shape in a subclass is not a
+supported migration path; prefer composition when a flat class needs nested
+data.</p>
+<p>Flat classes are the normal choice for small records and hot objects. Tree
+classes are for nested data and are rooted at <code>BaseX</code>.</p>
 <h2 id="flat-classes"><a class="header" href="#flat-classes">Flat classes</a></h2>
-<p>A flat class is a plain associative array named <code>&lt;Cls&gt;Obj</code>:</p>
-<pre><code class="language-bash">declare -gA EnemyObj=(
-    [{CLS}$X]=Enemy
-    [{SUP}$X]=Entity
-    [{MIX}$X]=''
-    [x]=0
-    [y]=0
-    [hp]=1
+<p>A flat class is a normal associative array. Class metadata uses wrapped keys,
+while user fields use plain keys:</p>
+<pre><code class="language-bash">declare -gA UnitObj=(
+    ["{CLS}$X"]=Unit
+    ["{SUP}$X"]=Base
+    ["{MIX}$X"]=''
+    ["{OBJMIX}$X"]=''
+    [hp]=10
+    [hits]=0
 )
+
+Unit_born () {
+    local -n self=$1
+    self[hits]=0
+}
+
+Unit_hit () {
+    local -n self=$1
+    self[hits]=$(( self[hits] + 1 ))
+    self[hp]=$(( self[hp] - ${2:-1} ))
+    REPLY=${self[hp]}
+}
+
+Unit_retire () { :; }
+
+XO_CLASS_FLAT_OBJ_VARS[UnitObj]=1
+XO_CLASS_METHODS[Unit]='born hit retire'
 </code></pre>
-<p>Fields are plain keys. Metadata keys stay wrapped with <code>$X</code>:</p>
-<pre><code class="language-text">{CLS}$X     class name
-{SUP}$X     parent class
-{MIX}$X     class-level mixin list
-{OBJMIX}$X  object-level mixin list (declare it to allow object mixins)
-{FLT}$X     flat/tree marker
-</code></pre>
-<p>Flat classes have no <code>x</code> tree nodes. Their objects are ordinary associative
-arrays.</p>
+<p>This definition prints nothing. It would be followed by <code>xo_init</code> and object
+creation in a complete program; the README has that end-to-end run.</p>
+<p>The object’s user fields are <code>self[hp]</code> and <code>self[hits]</code>. There are no <code>x</code>
+tree nodes in a flat class object, and the <code>x</code> tree accessors do not apply to
+it.</p>
+<p><code>{MIX}</code> and <code>{OBJMIX}</code> are optional when the parent already supplies them, but
+declaring them makes the intent visible. A class that wants object-level mixins
+must have an effective <code>{OBJMIX}</code> field; see
+<a href="mixins.html#object-level-mixins">Inheritance and mixins</a>.</p>
 <h2 id="tree-classes"><a class="header" href="#tree-classes">Tree classes</a></h2>
-<p>A tree class is declared with a template named <code>&lt;Cls&gt;StaticTemplate</code> and built
-into an <code>x</code> tree at <code>xo_init</code>:</p>
-<pre><code class="language-bash">readonly DivisionStaticTemplate='
-    DivisionObj -&gt;
-        {CLS} =&gt; Division
+<p>A tree class is declared as a single-quoted template string:</p>
+<pre><code class="language-bash">readonly NodeStaticTemplate='
+    NodeObj -&gt;
+        {CLS} =&gt; Node
         {SUP} =&gt; BaseX
-        {MIX} =&gt;
         {FLT} =&gt; 0
         {name} =&gt; unnamed
-        {teams} =&gt;
+        {hp} =&gt; 10
+        {stats}
+            {wins} =&gt; 0
+            {losses} =&gt; 0
+        {tags}
+            o = starter
+            o = local
 '
+
+Node_born () {
+    local -n self=$1
+    self["{name}$X"]=${2:-unnamed}
+}
+
+XO_CLASS_TREE_TMPL_VARS[NodeStaticTemplate]=1
+XO_CLASS_METHODS[Node]='born'
 </code></pre>
-<p>Tree-class instances use wrapped field keys such as <code>{name}$X</code>. The <code>{FLT} =&gt; 0</code>
-marker distinguishes the tree shape. Tree classes are for nested data; flat
-classes are the normal choice for small fixed records.</p>
-<h2 id="register-every-class"><a class="header" href="#register-every-class">Register every class</a></h2>
-<p>Every class must register itself:</p>
-<pre><code class="language-bash">XO_CLASS_FLAT_OBJ_VARS[EnemyObj]=1
-XO_CLASS_TREE_TMPL_VARS[DivisionStaticTemplate]=1
-XO_CLASS_METHODS[Enemy]='born move'
-XO_CLASS_METHODS[Division]='born'
+<p>This definition prints nothing. The tree-class transcript in the README shows
+the same declaration being initialized, born, read, and buried.</p>
+<p>The template is parsed once by <code>xo_init</code>. It creates the class object <code>NodeObj</code>
+and does not create an <code>x</code> tree per instance at definition time. Each <code>born</code>
+copies the class object into a new instance, so user fields are read and written
+with wrapped keys:</p>
+<pre><code class="language-bash">local -n self=$1
+self["{hp}$X"]=5
 </code></pre>
-<p>The registry is the list used by class validation. A method that exists as a
-function but is missing from <code>XO_CLASS_METHODS</code> is an error when validation is
-enabled (<code>xo_init 1</code> or the debug path). Normal <code>xo_init</code> does not run that
-reverse check. A class list should contain only methods defined by that class;
-inherited and mixin-injected methods are added by <code>xo_init</code>.</p>
-<h2 id="validation"><a class="header" href="#validation">Validation</a></h2>
-<p><code>xo_init</code> accepts an optional debug flag. The test suite also runs registration
-validation with <code>xo_init 1</code> or the debug CLI path. Duplicate names, an unregistered
-method, a flat class declared as a template, or a tree class declared as an
-array are rejected. A class that uses object-level mixins must declare the
-<code>{OBJMIX}</code> field; otherwise adding an object mixin is rejected.</p>
-<h2 id="mixins-are-not-classes"><a class="header" href="#mixins-are-not-classes">Mixins are not classes</a></h2>
-<p>A mixin is method-only. Its declaration stays as a template (<code>M_XxxStaticTemplate</code>)
-and is never built into an object. The consuming class lists it in <code>{MIX}</code> and
-declares its private fields if needed. See <a href="mixins.html">Inheritance and mixins</a>.</p>
+<p>Those are method fragments; they print nothing on their own. Nested fields use
+the normal <code>x</code> path syntax. The README tree transcript shows <code>x_get_leaf</code>
+printing a nested value; the full <code>x</code> path forms are documented under
+<a href="../x/README.html">the x tree</a>.</p>
+<p>The class-level <code>{MIX}</code> metadata line follows the same template rules. If a
+tree class uses class-level mixins, put a non-empty list after <code>=&gt;</code>, for
+example <code>{MIX} =&gt; M_Ring M_Dash</code>.</p>
+<h3 id="template-syntax"><a class="header" href="#template-syntax">Template syntax</a></h3>
+<p>The first line names the generated class object. It is decorative in the sense
+that the parser detects the template from the <code>StaticTemplate</code> variable name,
+but the convention is <code>&lt;Class&gt;Obj -&gt;</code>.</p>
+<p>Rules that matter in practice:</p>
+<pre><code class="language-text">{field} =&gt; value       scalar leaf; the value begins after the single space
+{field}                a container; children are indented on the following lines
+o = value              an array element
+o                      an array element that is itself a container
+# comment              ignored
+</code></pre>
+<ul>
+<li>The space after <code>=&gt;</code> is syntax. A line <code>{field} =&gt; value</code> has the value
+<code>value</code>. Leading or trailing extra spaces become part of the value. Do not
+add them unless you mean them.</li>
+<li>For an empty string value, write <code>{field} =&gt; </code> with exactly one space after
+<code>=&gt;</code> and nothing else. Writing <code>{field} =&gt;</code> without that space is a template
+error. This matters for empty <code>{MIX}</code> and <code>{OBJMIX}</code> fields.</li>
+<li>A template container needs at least one child. A bare <code>{field}</code> line with no
+children does not produce a usable node. If you need an empty object or array,
+create it in <code>born</code> with the <code>x</code> insert helpers and the <code>X_VALUE_NULL_OBJ</code> /
+<code>X_VALUE_NULL_ARR</code> sentinels. The x documentation describes the sentinel form
+if you need a static empty container.</li>
+<li>Template values are static. They are unescaped once, so <code>\\</code> in the template
+becomes <code>\</code>. Variables are not expanded while the template is parsed.</li>
+<li><code>$X</code> is the separator used inside physical keys. In a template the parser adds
+the <code>{...}</code> wrapper for you; write <code>{name}</code>, not <code>"{name}$X"</code>.</li>
+<li>Large mutable defaults are better created in <code>born</code>; every instance copies
+the class’s default tree.</li>
+</ul>
+<p>The full <code>x</code> template and tree rules, including value escaping and empty
+containers, are in <a href="../x/README.html">the x tree documentation</a>. For tree classes
+that support object-level mixins, declare the field with the trailing space
+form: <code>{OBJMIX} =&gt; </code>.</p>
+<h2 id="registration-is-mandatory"><a class="header" href="#registration-is-mandatory">Registration is mandatory</a></h2>
+<p>Every class has three registration obligations before <code>xo_init</code>:</p>
+<pre><code class="language-text">flat class      XO_CLASS_FLAT_OBJ_VARS[&lt;Class&gt;Obj]=1
+tree class      XO_CLASS_TREE_TMPL_VARS[&lt;Class&gt;StaticTemplate]=1
+every class     XO_CLASS_METHODS[&lt;Class&gt;]='own public methods'
+</code></pre>
+<p>For example:</p>
+<pre><code class="language-bash">XO_CLASS_FLAT_OBJ_VARS[UnitObj]=1
+XO_CLASS_TREE_TMPL_VARS[NodeStaticTemplate]=1
+
+XO_CLASS_METHODS[Unit]='born hit retire'
+XO_CLASS_METHODS[Node]='born'
+</code></pre>
+<p>This registration prints nothing. Note that the lists contain only the classes’
+own methods; <code>Unit</code>’s inherited <code>print</code> and <code>Node</code>’s inherited methods are not
+listed.</p>
+<p>Rules for the method list:</p>
+<ul>
+<li>List only methods defined by this class, written without the <code>&lt;Class&gt;_</code>
+prefix.</li>
+<li>Do <strong>not</strong> list inherited methods. <code>xo_init</code> appends them.</li>
+<li>Do <strong>not</strong> list methods supplied by class-level mixins. <code>xo_init</code> injects
+them.</li>
+<li>List every public function of the class, including overrides of <code>Base</code>
+methods such as <code>born</code>, <code>retire</code>, <code>print</code>, <code>save_state</code>, and <code>load_state</code>.</li>
+<li>Use an empty string (<code>''</code>) for a class with no own public methods.</li>
+<li>Register every mixin too, even a mixin with no public methods:</li>
+</ul>
+<pre><code class="language-bash">XO_MIXIN_METHODS[M_Ring]='ring tick'
+XO_MIXIN_METHODS[M_OnlyHook]=''
+</code></pre>
+<p>This registration prints nothing. <code>M_OnlyHook</code> is a hook-only mixin; it has no
+public methods but still needs its empty registry entry.</p>
+<p>A method is a public function named <code>&lt;Class&gt;_&lt;method&gt;</code> or
+<code>&lt;Mixin&gt;_&lt;method&gt;</code>. A function with two underscores after the name is private:
+<code>Unit__helper</code> or <code>M_Ring__setup</code>. Private functions are not listed in the
+registry, not inherited, and not injected into classes or objects. Mixin
+lifecycle hooks use this double-underscore form.</p>
+<p><code>Base</code> and <code>BaseX</code> are built in and already registered. Do not redeclare them.
+<code>Base</code> is the flat root and provides <code>print</code>, <code>born</code>, <code>retire</code>, <code>save_state</code>,
+and <code>load_state</code>. <code>BaseX</code> is the tree root and uses <code>x_dump</code> for <code>print</code>.</p>
+<h2 id="class-metadata"><a class="header" href="#class-metadata">Class metadata</a></h2>
+<p>Metadata keys keep their wrapped form in both flat and tree classes. <code>$X</code> is the
+internal separator variable; do not replace it with a plain underscore or a
+space.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Key</th><th>Value</th><th>Notes</th></tr>
+</thead>
+<tbody>
+<tr><td><code>{CLS}$X</code></td><td>class name</td><td>Must match the class object name.</td></tr>
+<tr><td><code>{SUP}$X</code></td><td>parent class name</td><td>Non-empty for every class except <code>Base</code>.</td></tr>
+<tr><td><code>{MIX}$X</code></td><td>space-separated class-level mixins</td><td>Inherited; earlier entries win.</td></tr>
+<tr><td><code>{OBJMIX}$X</code></td><td>runtime object-mixin list</td><td>Must exist, empty at first, for object mixins.</td></tr>
+<tr><td><code>{FLT}$X</code></td><td><code>1</code> flat, <code>0</code> tree</td><td>Inherited; <code>Base</code> is <code>1</code>, <code>BaseX</code> is <code>0</code>.</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>{CLS}</code>, <code>{SUP}</code>, <code>{MIX}</code>, <code>{OBJMIX}</code>, and <code>{FLT}</code> are the only metadata keys.
+Do not add others. They are not ordinary user fields, and user code should not
+rewrite <code>{CLS}</code>, <code>{SUP}</code>, or <code>{FLT}</code> at runtime.</p>
+<p>A class has a single parent. Child fields with the same name override parent
+fields. For tree classes, nested containers from the parent are merged with the
+child’s containers; replacing a container with a scalar, or a scalar with a
+non-empty container, is rejected at initialization. Flat classes have no
+nested fields.</p>
+<p>Fields belong to the class definition. Declare every field that a method reads
+or writes. A flat class can physically accept any new key, but an undeclared
+key is an ad hoc field and a contract bug; the framework does not validate it.
+Prefer lower snake case for public fields, a leading <code>_Class_</code> for class-private
+fields, and <code>_M_Mixin_</code> for a mixin’s private fields. Mixins never add fields,
+so the consuming class must declare the state its abilities need.</p>
+<h2 id="public-methods-and-lifecycle-hooks"><a class="header" href="#public-methods-and-lifecycle-hooks">Public methods and lifecycle hooks</a></h2>
+<p>Methods receive the handle first. The convention for values is to return them
+in <code>REPLY</code>; a method can also write to standard output. The dispatcher returns
+the method’s exit status.</p>
+<ul>
+<li><code>born</code> runs after the class fields are copied and the object is in the pool.
+It receives extra arguments passed to <code>xo_obj_born</code>. A failing <code>born</code> makes
+<code>xo_obj_born</code> remove the object and fail the birth.</li>
+<li><code>retire</code> runs when the object leaves the world, for both bury and fire. It
+should retire or release anything the object owns. A failing <code>retire</code> makes
+<code>xo_obj_bury</code> / <code>xo_obj_fire</code> stop and leave the object in the pool.</li>
+<li><code>save_state</code> and <code>load_state</code> are ordinary hooks used by the optional
+<code>xoe.sh</code> snapshots. <code>Base</code> supplies no-op implementations. They are not run
+by born, bury, hire, or fire.</li>
+<li><code>print</code> is inherited from <code>Base</code> or <code>BaseX</code>. Call it through a method call:
+<code>xo_call "$obj" print [indent] [mask]</code>. <code>Base</code> prints flat arrays; <code>BaseX</code>
+delegates to <code>x_dump</code> for tree objects.</li>
+</ul>
+<p>The defaults in <code>Base</code> mean a class does not have to define <code>born</code>, <code>retire</code>,
+<code>save_state</code>, or <code>load_state</code> unless it needs different behavior. If it does
+define one, list it in <code>XO_CLASS_METHODS</code>.</p>
+<h2 id="validation-with-xo_init"><a class="header" href="#validation-with-xo_init">Validation with <code>xo_init</code></a></h2>
+<p>Use the strict form while developing:</p>
+<pre><code class="language-bash">xo_init 1
+</code></pre>
+<p>That call prints nothing on success. The debug page has a complete failing
+transcript. With no argument, <code>xo_init</code> uses the fast build path. Both forms perform the
+structural checks that are needed to build the class tree: inheritance cycles,
+dangling parents, malformed shapes, tree field conflicts, and mixin shape
+mismatches. The strict form additionally checks the registration tables against
+the actual variables and public functions.</p>
+<p>The strict check verifies:</p>
+<ul>
+<li>every <code>*Obj</code> / <code>*StaticTemplate</code> class declaration is registered in the
+matching class table, and no registered entry is missing;</li>
+<li>every class registration has the exact set of own public functions named
+<code>&lt;Class&gt;_&lt;method&gt;</code>;</li>
+<li>every mixin registration has the exact set of own public functions named
+<code>&lt;Mixin&gt;_&lt;method&gt;</code>;</li>
+<li>no class or mixin method list contains the same method name twice;</li>
+<li>the two class tables and the method tables have the same keys as the scanned
+declarations.</li>
+</ul>
+<p>The comparison is set-based, not order-based. It does not validate the
+<code>{REQUIRES}</code> field names after the <code>FLT</code> token; those names are documentation.
+The <code>FLT</code> compatibility check is enforced separately.</p>
+<p>Typical strict failures:</p>
+<pre><code class="language-text">[ERR] XO_CLASS_METHODS key:Broken value:born retire, xo_class_methods key:Broken value:born retire unregistered
+[ERR] XO_CLASS_METHODS[Dup] duplicate method: ping
+[ERR] XO_CLASS_FLAT_OBJ_VARS keys:BaseObj xo_class_flat_obj_vars keys:BaseObj UnregObj
+[ERR] Cls:FlatBad is flat: define FlatBadObj, StaticTemplate is tree-class only
+[ERR] Cls:TreeBad is a tree class: use TreeBadStaticTemplate, not TreeBadObj
+</code></pre>
+<p>The first line is followed by a <code>Call stack:</code> diagnostic on standard error. The
+first two errors are only checked by the strict form; the shape errors are
+checked by both forms. A failed <code>xo_init</code> reports failure. Do not continue using
+the class system after an initialization failure.</p>
+<p>Reserved naming rules follow from the validation scan:</p>
+<ul>
+<li>User variables should not end in <code>Obj</code> or <code>StaticTemplate</code> unless they are
+class data. Otherwise strict validation sees them as class declarations.</li>
+<li>User functions should not start with <code>&lt;Class&gt;_</code> unless they are public
+methods of that class. A helper needed by a class uses a <code>Class__helper</code> name
+(private) or a separate <code>common_*</code> function.</li>
+<li>Class names use CamelCase; mixin names use <code>M_</code> plus CamelCase. <code>M_</code> is the
+reserved mixin namespace.</li>
+</ul>
+<p>Once <code>xo_init</code> succeeds, the effective method lists have been built and the
+dispatch functions exist. Do not edit the registry tables after that. To change
+classes, start a new shell and initialize again.</p>
+<h2 id="optional-snapshots"><a class="header" href="#optional-snapshots">Optional snapshots</a></h2>
+<p><code>xoe.sh</code> is a separate, optional file. It saves object-array state, the object
+pool, the resource market, object-mixin routing, and any data-layer handles, and
+then restores them. It calls the <code>save_state</code> / <code>load_state</code> methods on each
+object. Class definitions and functions are not stored in snapshots; source the
+class files and run <code>xo_init</code> before loading. See
+<a href="../modules.html">Data, binary, snapshots, and grammar</a> for the complete snapshot
+contract.</p>
 
                     </main>
 

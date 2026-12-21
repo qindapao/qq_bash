@@ -94,10 +94,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-97a225d5.js";
+            window.path_to_searchindex_js = "../searchindex-898e5c7d.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-4206ef9d.js"></script>
+        <script src="../toc-1df83e6a.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -299,10 +299,9 @@ different from the tree’s direct <code>o</code> key, not a file-only operation
 If your workflow needs a GUI editor, define a command using the same launcher
 you want, or use the tree/executor opening paths above.</p>
 <h2 id="environment-variables"><a class="header" href="#environment-variables">Environment variables</a></h2>
+<h3 id="lattice-editor-settings"><a class="header" href="#lattice-editor-settings">Lattice editor settings</a></h3>
 <pre><code class="language-text">LATTICE_EDITOR       editor name or absolute path
 LATTICE_OPEN_CMD     advanced full launcher used by the tree
-EDITOR               used by ordinary command templates such as edit file
-PAGER                used by command templates such as view file
 </code></pre>
 <p><code>LATTICE_EDITOR</code> is auto-detected in this order when unset:</p>
 <pre><code class="language-text">vim, vim.exe, gvim, gvim.exe
@@ -316,8 +315,45 @@ restarting or changing configuration, check the effective tmux environment:</p>
 <pre><code class="language-bash">tmux show-environment -g LATTICE_EDITOR
 command -v gvim
 </code></pre>
+<h3 id="standard-editor-and-pager"><a class="header" href="#standard-editor-and-pager">Standard <code>EDITOR</code> and <code>PAGER</code></a></h3>
+<p><code>EDITOR</code> and <code>PAGER</code> are ordinary shell variables, not Lattice settings. Lattice
+does not use them to open files from the tree or from the executor.</p>
+<p>They are used only when the executor runs the built-in command templates:</p>
+<pre><code class="language-bash"># commands.conf
+lattice_command 'edit file' 'file' 'pane' '${EDITOR:-vi} {{WB_FILE}}'
+lattice_command 'view file' 'file' 'pane' '${PAGER:-less} {{WB_FILE}}'
+</code></pre>
+<p>Therefore:</p>
+<ul>
+<li><code>EDITOR</code> is used for the palette’s <code>edit file</code> command, and <code>PAGER</code> for
+<code>view file</code>.</li>
+<li>If unset, those commands use <code>vi</code> and <code>less</code>.</li>
+<li>The variables are read in the <strong>executor shell</strong> when the command runs. They
+are not read by Lattice itself and are not the same as <code>LATTICE_EDITOR</code>.</li>
+<li>Setting <code>LATTICE_EDITOR</code> does not change <code>edit file</code>; setting <code>EDITOR</code> does not
+change the tree’s Enter action or the executor’s <code>eg</code> helper.</li>
+</ul>
+<p>To make them available in the executor, export them from a custom executor rc.
+Use <code>LATTICE_EXECUTOR_RC</code> from <code>env.conf</code>:</p>
+<pre><code class="language-bash"># ~/.lattice/env.conf
+LATTICE_EXECUTOR_RC="$HOME/.lattice/executor.rc"
+</code></pre>
+<pre><code class="language-bash"># ~/.lattice/executor.rc
+
+# Keep the built-in prompt and bracketed paste.
+. /path/to/qq_bash/src/lattice_bash/executor/rc.sh
+
+export EDITOR=vim
+export PAGER=less
+# . "$HOME/.bashrc"
+</code></pre>
+<p>The executor does not read <code>~/.bashrc</code> by default, so exporting <code>EDITOR</code> or
+<code>PAGER</code> there is not enough. Do not rely on <code>env.conf</code> to set them either:
+Lattice does not forward arbitrary variables to the executor. See
+<a href="configuration.html#executor-startup">Configuration</a> for the executor startup
+rules.</p>
 <p>Configuration precedence is documented in
-<a href="configuration.html">Configuration and portable state</a>. A value in <code>env.conf</code> or
+<a href="configuration.html">Configuration</a>. A value in <code>env.conf</code> or
 a machine env file is persistent; a one-command environment prefix wins for that
 command only.</p>
 

@@ -94,10 +94,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-97a225d5.js";
+            window.path_to_searchindex_js = "../../searchindex-898e5c7d.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-4206ef9d.js"></script>
+        <script src="../../toc-1df83e6a.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -239,57 +239,278 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="methods-and-dispatch"><a class="header" href="#methods-and-dispatch">Methods and dispatch</a></h1>
-<p>Methods are ordinary Bash functions. The first argument is always the object
-name; the object itself is the Bash associative array with that name.</p>
-<pre><code class="language-bash">Enemy_move () {
-    local -n self=$1
-    self[y]=$(( ${self[y]} + 1 ))
-}
+<p>Methods are ordinary Bash functions. The first argument is the object handle;
+the usual body binds it with <code>local -n self=$1</code>. Remaining arguments follow the
+handle. A public method is named <code>&lt;Class&gt;_&lt;method&gt;</code> or <code>&lt;Mixin&gt;_&lt;method&gt;</code>; a
+double underscore, as in <code>Card__helper</code>, marks a private helper that is not
+injected or inherited.</p>
+<p>The public registry lists only the methods a class or mixin defines itself. The
+class’s inherited and class-level mixin methods are added by <code>xo_init</code>. See
+<a href="classes.html">Class definitions</a> and <a href="mixins.html">Inheritance and mixins</a> for the
+registration rules.</p>
+<h2 id="direct-calls"><a class="header" href="#direct-calls">Direct calls</a></h2>
+<p>The fastest call for a known class is the plain function <code>Card_act "$obj" 7</code>.
+That call prints nothing by itself; the runnable example below prints the value
+left in <code>REPLY</code>. A direct call bypasses all dispatch. It also bypasses
+object-level mixins: a direct <code>Card_act</code> call never considers an ability added
+with <code>xo_obj_mixin_add</code>.</p>
+<h2 id="class-level-resolution-order"><a class="header" href="#class-level-resolution-order">Class-level resolution order</a></h2>
+<p>When <code>xo_init</code> builds the class, it resolves each method in this order:</p>
+<pre><code class="language-text">1. the class's own function          Class_method
+2. the first class-level mixin       M_Mixin_method, left to right in {MIX}
+3. the inherited effective method    the parent's final implementation
 </code></pre>
-<h2 id="direct-call"><a class="header" href="#direct-call">Direct call</a></h2>
-<p>The fastest and clearest form for known classes:</p>
-<pre><code class="language-bash">Enemy_move "$obj"
+<p>A class defines its own function to override both mixins and inheritance. The
+<code>{MIX}</code> list is inherited and re-applied at each class, so a mixin can override a
+method the parent implemented itself. The example below shows that with <code>speak</code>:
+<code>Root_speak</code> exists, but <code>M_Alpha_speak</code> wins in <code>Card</code>.</p>
+<p>The generated class method is only a dispatcher. For example, if <code>Card</code> gets
+<code>tick</code> from <code>M_Alpha</code>, then <code>Card_tick</code> calls <code>M_Alpha_tick</code>. <code>xo_dcall</code> skips
+that generated layer and calls the final implementation directly.</p>
+<h2 id="dispatch-helpers"><a class="header" href="#dispatch-helpers">Dispatch helpers</a></h2>
+<pre><code class="language-text">xo_call        class-level dispatch; no object-level mixins
+xo_dcall       final class/mixin implementation; no object-level mixins
+xo_obj_call    first object-level mixin that provides the method, else class
+xo_obj_call_all every object-level mixin that provides the method; no class
 </code></pre>
-<p>Use this in tight loops when you know the class. There is no hidden wrapper.</p>
-<h2 id="xo_call"><a class="header" href="#xo_call"><code>xo_call</code></a></h2>
-<pre><code class="language-bash">xo_call "$obj" move
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Helper</th><th>Class method</th><th>Class-level mixin</th><th>Inherited</th><th>Object-level mixin</th></tr>
+</thead>
+<tbody>
+<tr><td><code>xo_call</code></td><td>yes</td><td>yes</td><td>yes</td><td>no</td></tr>
+<tr><td><code>xo_dcall</code></td><td>yes</td><td>yes, final implementation</td><td>yes, final implementation</td><td>no</td></tr>
+<tr><td><code>xo_obj_call</code></td><td>fallback</td><td>fallback</td><td>fallback</td><td>first holder</td></tr>
+<tr><td><code>xo_obj_call_all</code></td><td>no</td><td>no</td><td>no</td><td>every holder</td></tr>
+</tbody>
+</table>
+</div>
+<p>Object-level mixins are checked only by <code>xo_obj_call</code> and <code>xo_obj_call_all</code>.
+For example, if <code>M_Shield</code> supplies <code>act</code> and the class itself also has <code>act</code>,
+<code>xo_obj_call</code> runs <code>M_Shield_act</code>, while <code>xo_call</code> and <code>xo_dcall</code> still run the
+class implementation. Removing the last object-level provider makes
+<code>xo_obj_call</code> fall back to the class wrapper.</p>
+<p><code>xo_obj_call_all</code> deliberately has no class fallback. It is for fan-out hooks
+where every ability must run its own state maintenance; a class without such a
+hook must not be invoked silently as a default. If there is no match, the call
+does nothing and still succeeds.</p>
+<p>All four helpers forward the method’s arguments. They return the selected
+method’s status unchanged. They do not clear <code>REPLY</code>; a method that returns a
+value sets it. A dispatch on a dead or invalid handle is not checked against the
+pool: it can become a Bash “command not found” failure. Check
+<code>XO_OBJ_POOL[$obj]</code> before calling if the handle may be stale.</p>
+<h2 id="runnable-dispatch-example"><a class="header" href="#runnable-dispatch-example">Runnable dispatch example</a></h2>
+<p>Run this in a fresh shell from the repository root. It defines a small
+inheritance chain, class-level mixins, and object-level mixins, then prints the
+resolution at each step.</p>
+<pre><code class="language-bash">. ./src/bashlib/xo.sh &gt;/dev/null
+
+declare -ga CALLS=()
+
+Root_born () { :; }
+Root_retire () { :; }
+Root_speak () { REPLY=root; }
+
+M_Alpha_act () { REPLY=alpha-act; }
+M_Alpha_speak () { REPLY=alpha-speak; }
+M_Alpha_tick () { REPLY=alpha; }
+M_Beta_tick () { REPLY=beta; }
+
+M_Shield_act () { REPLY=shield-act; }
+M_Shield_tick () { CALLS+=(shield); REPLY=shield; }
+M_Fire_tick () { CALLS+=(fire); REPLY=fire; }
+
+readonly M_AlphaStaticTemplate='
+    M_AlphaObj -&gt;
+        {CLS} =&gt; M_Alpha
+        {SUP} =&gt; Base
+        {FLT} =&gt; 1
+        {REQUIRES} =&gt; FLT=1
+'
+readonly M_BetaStaticTemplate='
+    M_BetaObj -&gt;
+        {CLS} =&gt; M_Beta
+        {SUP} =&gt; Base
+        {FLT} =&gt; 1
+        {REQUIRES} =&gt; FLT=1
+'
+readonly M_ShieldStaticTemplate='
+    M_ShieldObj -&gt;
+        {CLS} =&gt; M_Shield
+        {SUP} =&gt; Base
+        {FLT} =&gt; 1
+        {REQUIRES} =&gt; FLT=1
+'
+readonly M_FireStaticTemplate='
+    M_FireObj -&gt;
+        {CLS} =&gt; M_Fire
+        {SUP} =&gt; Base
+        {FLT} =&gt; 1
+        {REQUIRES} =&gt; FLT=1
+'
+
+declare -gA RootObj=(
+    ["{CLS}$X"]=Root
+    ["{SUP}$X"]=Base
+    ["{MIX}$X"]=''
+    ["{OBJMIX}$X"]=''
+)
+
+declare -gA CardObj=(
+    ["{CLS}$X"]=Card
+    ["{SUP}$X"]=Root
+    ["{MIX}$X"]='M_Alpha M_Beta'
+    ["{OBJMIX}$X"]=''
+)
+
+Card_act () { REPLY=card; }
+
+XO_CLASS_FLAT_OBJ_VARS[RootObj]=1
+XO_CLASS_METHODS[Root]='born retire speak'
+XO_CLASS_FLAT_OBJ_VARS[CardObj]=1
+XO_CLASS_METHODS[Card]='act'
+XO_MIXIN_METHODS[M_Alpha]='act speak tick'
+XO_MIXIN_METHODS[M_Beta]='tick'
+XO_MIXIN_METHODS[M_Shield]='act tick'
+XO_MIXIN_METHODS[M_Fire]='tick'
+
+xo_init 1
+
+xo_obj_born_named OBJ_card Card
+
+printf '%s\n' '--- resolution ---'
+Card_act OBJ_card
+printf 'direct act=%s\n' "$REPLY"
+xo_call OBJ_card act
+printf 'xo_call act=%s\n' "$REPLY"
+xo_call OBJ_card speak
+printf 'xo_call speak=%s\n' "$REPLY"
+xo_call OBJ_card tick
+printf 'xo_call tick=%s\n' "$REPLY"
+xo_obj_call OBJ_card act
+printf 'xo_obj_call act=%s\n' "$REPLY"
+
+printf '%s\n' '--- add M_Shield ---'
+xo_obj_mixin_add OBJ_card M_Shield
+xo_obj_mixin_list OBJ_card
+printf 'list=%s\n' "$REPLY"
+xo_call OBJ_card act
+printf 'xo_call act=%s\n' "$REPLY"
+xo_obj_call OBJ_card act
+printf 'xo_obj_call act=%s\n' "$REPLY"
+xo_dcall OBJ_card tick
+printf 'xo_dcall tick=%s\n' "$REPLY"
+
+printf '%s\n' '--- add M_Fire ---'
+xo_obj_mixin_add OBJ_card M_Fire
+CALLS=()
+xo_obj_call_all OBJ_card tick
+rc=$?
+printf 'call_all status=%s CALLS=%s\n' "$rc" "${CALLS[*]}"
+xo_call OBJ_card tick
+printf 'xo_call tick=%s\n' "$REPLY"
+
+printf '%s\n' '--- remove object mixins ---'
+xo_obj_mixin_delete OBJ_card M_Shield M_Fire
+CALLS=()
+REPLY=sentinel
+xo_obj_call_all OBJ_card tick
+rc=$?
+printf 'call_all status=%s REPLY=%s CALLS=%s\n' \
+    "$rc" "$REPLY" "${CALLS[*]:-empty}"
+xo_obj_call OBJ_card tick
+printf 'xo_obj_call tick=%s\n' "$REPLY"
 </code></pre>
-<p><code>xo_call</code> selects the method from the object’s class. Use it when the class may
-vary at runtime:</p>
-<pre><code class="language-bash">xo_call "$obj" move
-xo_call "$obj" born
+<pre><code class="language-text">--- resolution ---
+direct act=card
+xo_call act=card
+xo_call speak=alpha-speak
+xo_call tick=alpha
+xo_obj_call act=card
+--- add M_Shield ---
+list=M_Shield
+xo_call act=card
+xo_obj_call act=shield-act
+xo_dcall tick=alpha
+--- add M_Fire ---
+call_all status=0 CALLS=shield fire
+xo_call tick=alpha
+--- remove object mixins ---
+call_all status=0 REPLY=sentinel CALLS=empty
+xo_obj_call tick=alpha
 </code></pre>
-<p>Method names are registered in <code>XO_CLASS_METHODS[&lt;class&gt;]</code>. The class list
-contains only methods defined by that class; inherited and mixin methods are
-resolved by initialization.</p>
-<h2 id="xo_dcall"><a class="header" href="#xo_dcall"><code>xo_dcall</code></a></h2>
-<p><code>xo_dcall</code> calls the final implementation directly and skips the
-<code>&lt;Class&gt;_&lt;method&gt;</code> wrapper function. Use it when you know the target and want to
-avoid the extra function call.</p>
-<h2 id="xo_obj_call-and-xo_obj_call_all"><a class="header" href="#xo_obj_call-and-xo_obj_call_all"><code>xo_obj_call</code> and <code>xo_obj_call_all</code></a></h2>
-<p>Object-level mixins are called separately from class methods:</p>
-<pre><code class="language-bash">xo_obj_call "$obj" buff_tick      # first holder that provides the method
-xo_obj_call_all "$obj" buff_tick  # every holder runs
+<p>The transcript shows own <code>Card_act</code> winning over <code>M_Alpha_act</code>, and
+<code>M_Alpha_speak</code> winning over inherited <code>Root_speak</code>. <code>M_Alpha_tick</code> beats
+<code>M_Beta_tick</code> because it is earlier in <code>{MIX}</code>. Adding <code>M_Shield</code> changes
+<code>xo_obj_call act</code> but not <code>xo_call</code> or <code>xo_dcall</code>. <code>xo_obj_call_all</code> runs the
+object providers in registration order (<code>shield fire</code>). After both are removed,
+<code>xo_obj_call_all</code> leaves <code>REPLY</code> at the sentinel and does not call the class’s
+<code>tick</code>.</p>
+<h2 id="tree-field-helpers"><a class="header" href="#tree-field-helpers">Tree field helpers</a></h2>
+<p><code>xo_set</code>, <code>xo_qset</code>, and <code>xo_get</code> are for tree classes only. They operate on
+one wrapped field at a time:</p>
+<pre><code class="language-text">xo_set HANDLE FIELD = VALUE ...
+xo_qset HANDLE FIELD = VALUE ...
+xo_get HANDLE FIELD :- VARIABLE ...
 </code></pre>
-<p><code>xo_obj_call</code> calls the first active mixin that provides the method. If no
-object mixin provides it, it falls back to the object’s class method.
-<code>xo_obj_call_all</code> calls every active mixin, for example when each one must update
-its own state; it does not fall back to class methods.</p>
-<h2 id="method-naming-and-validation"><a class="header" href="#method-naming-and-validation">Method naming and validation</a></h2>
-<ul>
-<li>A method is a function named <code>&lt;Class&gt;_&lt;method&gt;</code> or <code>&lt;Mixin&gt;_&lt;method&gt;</code>.</li>
-<li><code>&lt;Class&gt;_born</code> and <code>&lt;Class&gt;_retire</code> run at birth and retirement.</li>
-<li>Declaration names in <code>XO_CLASS_METHODS</code> and <code>XO_MIXIN_METHODS</code> are checked
-against the actual functions by registration validation.</li>
-<li>A class method wins over a mixin method; mixins win over inherited methods.</li>
-<li>Do not copy parent methods into a child’s registry.</li>
-</ul>
-<h2 id="reading-methods"><a class="header" href="#reading-methods">Reading methods</a></h2>
-<pre><code class="language-bash">xo_class_methods_print Enemy
-xo_debug_classes 2
+<p>The middle token of each triple is syntactic and is ignored. <code>xo_set</code> is the
+safe setter for declared fields; if the field is missing it can create it
+through the <code>x</code> insert path, but runtime field creation is still an ad hoc field
+outside the class declaration. <code>xo_qset</code> writes the wrapped key directly and
+must only be used for fields that already exist; otherwise it creates a ghost
+key that the tree walkers cannot see. <code>xo_get</code> writes into the named shell
+variables and does not use <code>REPLY</code>. The receiver must not be named <code>_xo_obj</code>.</p>
+<p>Always pass complete triples. The setter loop does not validate the remaining
+argument count; an incomplete group can make <code>xo_set</code> or <code>xo_qset</code> spin. A
+trailing incomplete group passed to <code>xo_get</code> is ignored.</p>
+<p>Here is a runnable tree example in a fresh shell. It uses <code>xo_get</code> to print the
+field before and after, so the effect is visible.</p>
+<pre><code class="language-bash">. ./src/bashlib/xo.sh &gt;/dev/null
+
+readonly TreeNodeStaticTemplate='
+    TreeNodeObj -&gt;
+        {CLS} =&gt; TreeNode
+        {SUP} =&gt; BaseX
+        {FLT} =&gt; 0
+        {name} =&gt; unnamed
+        {rank} =&gt; 0
+'
+
+XO_CLASS_TREE_TMPL_VARS[TreeNodeStaticTemplate]=1
+XO_CLASS_METHODS[TreeNode]=''
+
+xo_init 1
+xo_obj_born_named OBJ_node TreeNode
+
+xo_get OBJ_node rank :- before
+printf 'before rank=%s\n' "$before"
+xo_set OBJ_node rank = 7
+xo_get OBJ_node rank :- after_set
+printf 'after set rank=%s\n' "$after_set"
+xo_qset OBJ_node rank = 9
+xo_get OBJ_node rank :- after_qset
+printf 'after qset rank=%s\n' "$after_qset"
+xo_get OBJ_node missing :- got_missing
+printf 'missing=%q\n' "$got_missing"
 </code></pre>
-<p><code>xo_class_methods_print</code> is the compact per-class view. <code>xo_debug_classes</code>
-shows effective fields and methods together; see <a href="debug.html">Debugging and validation</a>.</p>
+<pre><code class="language-text">before rank=0
+after set rank=7
+after qset rank=9
+missing=''
+</code></pre>
+<p><code>xo_set</code> and <code>xo_qset</code> do not use <code>REPLY</code>; their visible effect is the changed
+object field. <code>xo_qset</code> is a low-level fast path, not a routine replacement for
+<code>xo_set</code>. In a hot loop, write the existing key directly.</p>
+<h2 id="inherited-methods-and-hooks"><a class="header" href="#inherited-methods-and-hooks">Inherited methods and hooks</a></h2>
+<p>Every class ultimately inherits <code>Base</code>. <code>Base</code> supplies no-op <code>born</code> and
+<code>retire</code>, <code>print</code>, and snapshot hooks <code>save_state</code> / <code>load_state</code>. <code>BaseX</code> is
+the tree root and overrides <code>print</code> with <code>x_dump</code>. A class’s own overrides must
+be listed in <code>XO_CLASS_METHODS</code>; inherited methods must not be copied into the
+child’s registry.</p>
+<p>For higher-level views of the effective method table, use
+<code>xo_class_methods_print</code> and <code>xo_debug_classes</code>; see
+<a href="debug.html">Debugging and validation</a>.</p>
 
                     </main>
 

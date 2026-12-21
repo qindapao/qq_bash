@@ -94,10 +94,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-103d8e5d.js";
+            window.path_to_searchindex_js = "../../searchindex-eaf5473c.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-e6b8e3b5.js"></script>
+        <script src="../../toc-54cf5af2.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -239,27 +239,285 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="json-与扁平化转换"><a class="header" href="#json-与扁平化转换">JSON 与扁平化转换</a></h1>
-<h2 id="json-往返转换"><a class="header" href="#json-往返转换">JSON 往返转换</a></h2>
-<p>JSON 辅助函数位于 <code>xj.sh</code> 中，需要可选的 <code>gobolt</code> 命令：</p>
-<pre><code class="language-bash">. ./src/bashlib/x.sh
-. ./src/bashlib/xj.sh
-
-x_to_json t
-printf '%s\n' "$REPLY"
-
-declare -A t2=()
-x_from_json t2 '{"a":1,"items":[true,null]}'
+<p>JSON 辅助函数位于 <code>xj.sh</code>，需要 <code>PATH</code> 中的可选可执行文件 <code>gobolt</code>。核心树（<code>x.sh</code>）和扩展辅助函数（<code>xe.sh</code>）不依赖 <code>gobolt</code> 或 JSON。请 source 所需的层：</p>
+<pre><code class="language-bash">. ./src/bashlib/x.sh &gt;/dev/null   # core
+. ./src/bashlib/xe.sh             # flat layers, graft, push/pop, rebuild
+. ./src/bashlib/xj.sh             # x_to_json / x_from_json
 </code></pre>
-<p><code>x_to_json</code> 接受一个可选的物理路径。<code>x_from_json</code> 接受用于提取子树的可选路径参数。JSON 层将 <code>null</code>、<code>true</code>、<code>false</code>、数字、字符串、对象和数组映射到 <code>x</code> 树。</p>
+<p>输出：（无；第一次加载时的能力表已被 <code>&gt;/dev/null</code> 抑制）。</p>
+<p>扁平化示例使用此设置（与 README 中相同的测试树）。它不产生输出。</p>
+<pre><code class="language-bash">declare -gA t=()
+fixture () {
+    t=()
+    x_init t "$X_TYPE_OBJ"
+    x_inserts t "" \
+        "{name}$X" "Lattice" \
+        "{items}$X" "$X_VALUE_NULL_ARR" \
+        "{items}$X[0]$X" "one" \
+        "{items}$X[1]$X" "two" \
+        "{meta}$X" "$X_VALUE_NULL_OBJ" \
+        "{meta}$X{owner}$X" "Ada"
+}
+</code></pre>
+<p>输出：（无；仅完成设置）。</p>
+<h2 id="json-往返转换"><a class="header" href="#json-往返转换">JSON 往返转换</a></h2>
+<pre><code class="language-text">x_to_json TREE [PATH]
+</code></pre>
+<ul>
+<li><strong>参数：</strong> 关联数组名称；可选路径（为空或省略表示整棵树）。</li>
+<li><strong>读取：</strong> 树（以及可选的所选子树）。</li>
+<li><strong>写入：</strong> <code>REPLY</code> = JSON 文本。先清空 <code>REPLY</code>。</li>
+<li><strong>返回：</strong> <code>X_RET_ENUM_OK</code>；<code>X_RET_ENUM_KEY_OTHER_TOOL_NOT_INSTALLED</code>；<code>X_RET_ENUM_KEY_PARAMETER_LENGTH_EXCEEDS_LIMIT</code>（序列化后的键超过单参数限制；否则大树会回退到较慢的写入函数）；当根节点既不是对象类型也不是数组类型时返回 <code>X_RET_ENUM_TREE_NOT_HAVE_ROOT</code>；另外还有遍历产生的路径错误。</li>
+<li><strong>副作用：</strong> 无；树保持不变。JSON 由 <code>gobolt</code> 进行美化打印。</li>
+</ul>
+<p>值的映射如下：不以 <code>$X</code> 结尾的叶子字符串是 JSON 字符串；<code>X_VALUE_TRUE</code>/<code>X_VALUE_FALSE</code> 是布尔值；<code>X_VALUE_NULL</code> 是 <code>null</code>；<code>X_VALUE_NULL_OBJ</code>/<code>X_VALUE_NULL_ARR</code> 是空容器；以 <code>$X</code> 结尾的叶子字符串会写成原始 JSON 数字。这就是为什么数字 <code>42</code> 和字符串 <code>42</code> 会有两个不同的值：</p>
+<pre><code class="language-text">"42$X"   -&gt; 42
+"42"     -&gt; "42"
+</code></pre>
+<pre><code class="language-bash">declare -A j=()
+x_init j "$X_TYPE_OBJ"
+x_inserts j "" \
+    "{name}$X" "Lattice" \
+    "{count}$X" "42" \
+    "{ratio}$X" "3.5$X" \
+    "{enabled}$X" "$X_VALUE_TRUE" \
+    "{missing}$X" "$X_VALUE_NULL" \
+    "{items}$X" "$X_VALUE_NULL_ARR" \
+    "{items}$X[0]$X" "one"
+x_to_json j
+printf '%s\n' "$REPLY"
+</code></pre>
+<p>输出：</p>
+<pre><code class="language-text">{
+    "count": "42",
+    "enabled": true,
+    "items": [
+        "one"
+    ],
+    "missing": null,
+    "name": "Lattice",
+    "ratio": 3.5
+}
+</code></pre>
+<p><code>gobolt</code> 会在空树快捷路径之前检查，因此即使是空树也需要安装 <code>gobolt</code>。空的根对象会生成 <code>{}</code>，空的根数组会生成 <code>[]</code>。</p>
+<pre><code class="language-text">x_from_json OUT_ASSOC JSON_STRING [BJSON_PATH ...]
+</code></pre>
+<ul>
+<li><strong>参数：</strong> 输出关联数组名称；JSON 文本；可选的 <code>gobolt</code> bjson 路径组件，用于选择子树。</li>
+<li><strong>读取：</strong> 通过 <code>gobolt</code> 读取 JSON。</li>
+<li><strong>写入：</strong> <code>OUT_ASSOC</code>，先清空，然后写入解析后的树。数字会变成以 <code>$X</code> 结尾的叶子，布尔值/null 会变成对应的标记，字符串/空容器会变成对应的 x 值。</li>
+<li><strong>返回：</strong> <code>X_RET_ENUM_OK</code>；<code>X_RET_ENUM_KEY_OTHER_TOOL_NOT_INSTALLED</code>；当所选 JSON 值不是对象或数组（例如标量根）时返回 <code>X_RET_ENUM_KEY_BJSON_TYPE_INVALID</code>。</li>
+<li><strong>副作用：</strong> 除输出树之外没有其他副作用。当前实现使用 <code>x_insert</code> 构建树，并且不会传播每次插入的结果常量；无法表示为 x 路径的键不会作为解析错误报告。</li>
+</ul>
+<p>JSON 根必须是对象或数组。可选参数是 <code>gobolt</code> bjson 路径组件，例如 <code>0</code> 选择第一个数组元素，或 <code>nested</code> 选择某个对象键。</p>
+<pre><code class="language-bash">declare -A r=()
+x_from_json r '{"a":1,"b":[true,null],"s":"x"}'
+x_dump r
+</code></pre>
+<p>输出：</p>
+<pre><code class="language-text">r(1) -&gt;
+    {s}(2) =&gt; x
+    {b}(3)
+        0(4) = true\u001c
+        1(5) = null\u001c
+    {a}(6) =&gt; 1\u001c
+    max_index =&gt; 7
+</code></pre>
+<pre><code class="language-bash">declare -A e=()
+x_from_json e '[{"a":1},{"b":2}]' 0
+x_dump e
+</code></pre>
+<p>输出：</p>
+<pre><code class="language-text">e(1) -&gt;
+    {a}(2) =&gt; 1\u001c
+    max_index =&gt; 3
+</code></pre>
+<p><code>x_get_arg_limits</code> 报告 <code>x_to_json</code> 使用的命令行预算：</p>
+<pre><code class="language-text">x_get_arg_limits OUT_ASSOC [ARG_COUNT]
+</code></pre>
+<p>它会清空 <code>OUT_ASSOC</code>，并写入 <code>MAX_ARG_STRLEN</code> 和 <code>AVAILABLE</code>（字节数）。它返回 <code>X_RET_ENUM_OK</code>，或捕获环境时产生的错误。</p>
+<pre><code class="language-bash">declare -A lim=()
+x_get_arg_limits lim 10
+printf 'MAX_ARG_STRLEN=%s AVAILABLE=%s\n' "${lim[MAX_ARG_STRLEN]}" "${lim[AVAILABLE]}"
+</code></pre>
+<p>输出：</p>
+<pre><code class="language-text">MAX_ARG_STRLEN=31744 AVAILABLE=31724
+</code></pre>
+<p>这些值因平台和 shell 而异；此终端记录来自一个 MSYS2 检出。</p>
 <h2 id="扁平化转换"><a class="header" href="#扁平化转换">扁平化转换</a></h2>
-<p><code>x_to_flat_array</code>、<code>x_to_flat_assoc</code> 和 <code>x_layer_get_flat</code> 将一个完全扁平的树层以普通 Bash 数据的形式提供：每个子节点都必须是叶子或空容器。嵌套容器会返回 <code>X_FLAT_IS_NOT_MATCH</code>；请分别对它们做扁平化，或改为遍历树。</p>
-<p><code>x_graft</code> 将子树附加到某个前缀处。<code>x_pop_tree</code> 和 <code>x_shift_tree</code> 将一棵子树移出。<code>x_flat_to_tree</code> 是替换操作：它在写入扁平数据前删除目标子树。这些是构建器 API，有意与简单的 <code>x_get_leaf</code> 路径分开。</p>
+<p><strong>扁平层</strong>是直接子节点全部为叶子或空容器的节点。扁平化 API 不会递归地扁平化嵌套对象或数组。请求嵌套容器的层会返回 <code>X_FLAT_IS_NOT_MATCH</code>；请遍历树，或单独扁平化子树。</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>常量</th><th>含义</th></tr>
+</thead>
+<tbody>
+<tr><td><code>X_FLAT_IS_MATCH</code></td><td>节点是扁平的，并匹配所请求的形状</td></tr>
+<tr><td><code>X_FLAT_IS_NOT_MATCH</code></td><td>形状错误，或某个子节点不是扁平的</td></tr>
+<tr><td><code>X_FLAT_ARRAY_NULL</code></td><td>保留；当前实现不会产生</td></tr>
+<tr><td><code>X_FLAT_ASSOC_NULL</code></td><td>保留；当前实现不会产生</td></tr>
+</tbody>
+</table>
+</div>
+<p>对于 null 叶子目标，<code>x_layer_get_flat</code> 返回 <code>X_FLAT_IS_MATCH</code>，输出为空。对于普通叶子，它返回 <code>X_FLAT_IS_NOT_MATCH</code>；空容器和非空容器会根据所请求的形状处理。输出变量必须已声明为匹配的数组类型。</p>
+<pre><code class="language-text">x_layer_get_flat arr|obj TREE PATH OUT_VAR [NODE_ID]
+</code></pre>
+<ul>
+<li><strong>参数：</strong> 预期形状（<code>arr</code> 或 <code>obj</code>）；树名称；路径；输出变量名（<code>arr</code> 使用索引数组，<code>obj</code> 使用关联数组）；可选的已知节点 ID。</li>
+<li><strong>读取：</strong> 目标层。</li>
+<li><strong>写入：</strong> <code>OUT_VAR</code>，先清空。对于 <code>arr</code>，按数组顺序写入值；对于 <code>obj</code>，键是对象键字符串，值是叶子值。值标记会保留。空容器以标记形式出现。</li>
+<li><strong>返回：</strong> <code>X_FLAT_IS_MATCH</code>；<code>X_FLAT_IS_NOT_MATCH</code>；保留的 <code>X_FLAT_ARRAY_NULL</code>/<code>X_FLAT_ASSOC_NULL</code>；路径错误（<code>X_RET_ENUM_KEY_IS_NOTFOUND</code>、<code>X_RET_ENUM_KEY_IS_INVALID</code>、<code>X_RET_ENUM_KEY_OUT_OF_INDEX</code>、<code>X_RET_ENUM_KEY_IS_NULL</code>）；或缺少输出名称时返回 <code>X_RET_ENUM_KEY_IS_INVALID</code>。</li>
+<li><strong>副作用：</strong> 清空 <code>OUT_VAR</code>。</li>
+</ul>
+<pre><code class="language-bash">fixture
+declare -A flat=()
+if x_to_flat_assoc t "{meta}$X" flat; then
+    printf 'count=%s owner=%s\n' "${#flat[@]}" "${flat[owner]}"
+else
+    printf 'not a flat object\n'
+fi
+</code></pre>
+<p>输出：</p>
+<pre><code class="language-text">count=1 owner=Ada
+</code></pre>
+<pre><code class="language-bash">fixture
+declare -a vals=()
+if x_to_flat_array t "{items}$X" vals; then
+    printf 'values=%s\n' "${vals[*]}"
+else
+    printf 'not a flat array\n'
+fi
+</code></pre>
+<p>输出：</p>
+<pre><code class="language-text">values=one two
+</code></pre>
+<p>使用同一棵树，扁平化非扁平的根会失败（原因会报告到 stderr）：</p>
+<pre><code class="language-bash">fixture
+declare -A nf=()
+if x_to_flat_assoc t "" nf 2&gt;/dev/null; then
+    printf 'flat\n'
+else
+    printf 'not flat\n'
+fi
+</code></pre>
+<p>输出：</p>
+<pre><code class="language-text">not flat
+</code></pre>
+<p>便捷封装函数的签名如下：</p>
+<pre><code class="language-text">x_to_flat_array TREE PATH OUT_ARRAY     [NODE_ID]
+x_to_flat_assoc TREE PATH OUT_ASSOC     [NODE_ID]
+</code></pre>
+<p>两个封装函数都调用 <code>x_layer_get_flat</code>。</p>
+<p>pop/shift 扁平化封装函数会将最后一个/第一个数组元素作为扁平层读取，然后删除它。它们只在扁平化读取成功后执行操作：</p>
+<pre><code class="language-text">x_pop_to_flat_array   TREE PARENT_PATH OUT_ARRAY
+x_pop_to_flat_assoc   TREE PARENT_PATH OUT_ASSOC
+x_shift_to_flat_array TREE PARENT_PATH OUT_ARRAY
+x_shift_to_flat_assoc TREE PARENT_PATH OUT_ASSOC
+</code></pre>
+<p>它们返回扁平化/路径/删除常量。例如：</p>
+<pre><code class="language-bash">declare -A a=()
+x_init a "$X_TYPE_ARR"
+x_inserts a "" \
+    "[0]$X" "keep" \
+    "[1]$X" "$X_VALUE_NULL_ARR" \
+    "[1]$X[0]$X" "x" \
+    "[1]$X[1]$X" "y"
+declare -a out=()
+printf '%s\n' '--- before ---'
+x_dump a
+x_pop_to_flat_array a "" out
+printf 'popped=%s\n' "${out[*]}"
+printf '%s\n' '--- after ---'
+x_dump a
+</code></pre>
+<p>输出：</p>
+<pre><code class="language-text">--- before ---
+a(1) -&gt;
+    0(2) = keep
+    1(3)
+        0(4) = x
+        1(5) = y
+    max_index =&gt; 6
+popped=x y
+--- after ---
+a(1) -&gt;
+    0(2) = keep
+    max_index =&gt; 6
+</code></pre>
+<p>变化：最后一个元素已被扁平化写入 <code>out</code> 并移除。</p>
+<p><code>x_flat_to_tree</code> 将扁平层写为子树。它会先删除目标，然后插入扁平的子节点，因此已有目标会被替换。空的扁平数据会创建空容器。关联扁平数组会变成对象键；索引扁平数组会变成数组索引。</p>
+<pre><code class="language-text">x_flat_to_tree TREE TARGET_PATH FLAT_ARRAY [OUT_ARRAY]
+</code></pre>
+<ul>
+<li><strong>参数：</strong> 树名称；目标路径；索引或关联数组的名称；可选的输出数组。</li>
+<li><strong>读取：</strong> <code>FLAT_ARRAY</code> 和 <code>TREE</code>。</li>
+<li><strong>写入：</strong> 替换目标子树。如果提供了 <code>OUT_ARRAY</code>，则清空它并接收目标前缀的 <code>node_id physical_key</code> 对。</li>
+<li><strong>返回：</strong> <code>X_RET_ENUM_OK</code> 或传播的 <code>x_delete</code>/<code>x_qinserts</code> 常量（包括无效路径的 <code>X_RET_ENUM_KEY_IS_INVALID</code>）。</li>
+<li><strong>副作用：</strong> 替换目标。目标路径包含以 <code>)$X</code> 结尾的数组插入标记时属于钩子形式：在这种情况下，实现会跳过预先删除，因此该标记的插入语义会生效。</li>
+</ul>
+<pre><code class="language-bash">declare -A a=()
+x_init a "$X_TYPE_OBJ"
+x_insert a "{list}$X" "$X_VALUE_NULL_OBJ"
+x_insert a "{list}$X{old}$X" "1"
+declare -a f=("x" "y")
+printf '%s\n' '--- before ---'
+x_dump a
+x_flat_to_tree a "{list}$X" f
+printf '%s\n' '--- after ---'
+x_dump a
+</code></pre>
+<p>输出：</p>
+<pre><code class="language-text">--- before ---
+a(1) -&gt;
+    {list}(2)
+        {old}(3) =&gt; 1
+    max_index =&gt; 4
+--- after ---
+a(1) -&gt;
+    {list}(4)
+        0(5) = x
+        1(6) = y
+    max_index =&gt; 7
+</code></pre>
+<p>变化：<code>{list}</code> 下的旧对象已被扁平值组成的数组替换。</p>
+<p><code>x_push_flat</code> 和 <code>x_unshift_flat</code> 将扁平层添加为数组节点新的最后一个/第一个元素：</p>
+<pre><code class="language-text">x_push_flat    TREE ARRAY_PATH FLAT_ARRAY [OUT_ARRAY]
+x_unshift_flat TREE ARRAY_PATH FLAT_ARRAY [OUT_ARRAY]
+</code></pre>
+<p>扁平数组会成为一个新的数组元素的值；它不会拼接到父数组的元素中。空的关联扁平数据会创建空对象元素，空的索引数据会创建空数组元素。如果提供了 <code>OUT_ARRAY</code>，则清空它并接收新元素的 <code>node_id physical_key</code> 对。路径/插入常量会继续传播。</p>
+<pre><code class="language-bash">declare -A c=()
+x_init c "$X_TYPE_ARR"
+declare -a flatarr=(a b)
+printf '%s\n' '--- before ---'
+x_dump c
+x_push_flat c "" flatarr
+printf '%s\n' '--- after ---'
+x_dump c
+</code></pre>
+<p>输出：</p>
+<pre><code class="language-text">--- before ---
+c(1) -&gt;
+    []\u001c
+    max_index =&gt; 2
+--- after ---
+c(1) -&gt;
+    0(2)
+        0(3) = a
+        1(4) = b
+    max_index =&gt; 5
+</code></pre>
+<p>变化：扁平数组变成了一个新的数组元素。</p>
+<h2 id="搜索"><a class="header" href="#搜索">搜索</a></h2>
+<p><code>x_search</code> 是空的占位函数。它目前什么都不做，并返回 <code>X_RET_ENUM_OK</code>；不要依赖它。请使用自己的 <code>x_walk</code> 回调函数实现搜索，或使用 <code>x_iter</code>/<code>x_get_leaf</code> 进行直接查找。</p>
 <h2 id="重要规则"><a class="header" href="#重要规则">重要规则</a></h2>
 <pre><code class="language-text">The tree is associative data, not a hidden runtime.
 Fast insert APIs require trusted paths and shapes.
+JSON conversion requires gobolt in PATH and reports X_RET_ENUM_KEY_OTHER_TOOL_NOT_INSTALLED when it is missing.
+Flat-layer conversion is single-layer only; nested containers are not flattened.
+Do not rely on x_search; it is currently a no-op placeholder.
 Do not rely on raw CR/NUL in Microsoft/Git Bash tree data.
 </code></pre>
-<p>完整的节点状态机和性能取舍见 <a href="https://github.com/qindapao/qq_bash/blob/main/DEVELOP.md#the-x-tree"><code>DEVELOP.md</code></a>。</p>
+<p>有关完整的节点状态机和性能权衡，请阅读 <a href="https://github.com/qindapao/qq_bash/blob/main/DEVELOP.md#the-x-tree"><code>DEVELOP.md</code></a>。</p>
 
                     </main>
 

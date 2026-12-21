@@ -94,10 +94,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-103d8e5d.js";
+            window.path_to_searchindex_js = "../../searchindex-eaf5473c.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-e6b8e3b5.js"></script>
+        <script src="../../toc-54cf5af2.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -239,32 +239,122 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="节点模型与路径"><a class="header" href="#节点模型与路径">节点模型与路径</a></h1>
+<p><code>x</code> 树是一个关联数组，包含一个根节点、它的后代以及一个 <code>max_index</code> 记账条目。根节点具有常量 ID <code>X_ROOT_ID</code>。值存储在路径末端；对象和数组是带有子节点的节点。所有 API 函数接收的都是树数组的<strong>名称</strong>，而不是数组值。</p>
 <h2 id="标记"><a class="header" href="#标记">标记</a></h2>
-<p>路径是由全局分隔符 <code>$X</code> 分隔的一串标记。该哨兵是一个控制字符，因此面向用户的示例使用 <code>$X</code>，而不是字面的控制字符。</p>
-<pre><code class="language-text">{name}           object key "name"
-[0]              first array element
-[-1]             last array element, normalized when resolved
-&lt;12&gt;             physical node token
+<p>路径是由全局分隔符 <code>$X</code> 分隔并终止的一串标记。面向用户的示例写 <code>$X</code>，而不是字面的控制字符：</p>
+<pre><code class="language-text">{name}             object key "name"
+[1]                second array element (zero-based)
+[-1]               last array element; resolved when used
+(0)                insert at array position 0 (head insertion)
+&lt;12&gt;               physical node token for the node with ID 12
 </code></pre>
-<p>将路径传给基于路径的 API 时，路径必须以分隔符结尾：</p>
-<pre><code class="language-bash">x_insert t "{a}$X{b}$X" value
-x_delete t "{a}$X{q}$X{b}$X"
+<p>非空路径必须以 <code>$X</code> 结尾：</p>
+<pre><code class="language-bash">declare -A t=()
+x_init t "$X_TYPE_OBJ"
+printf '%s\n' '--- before ---'
+x_dump t
+x_insert t "{a}$X{b}$X" "value"
+printf '%s\n' '--- after ---'
+x_dump t
 </code></pre>
-<p><code>x_key_is_valid</code> 检查分隔符的位置；<code>x_insert</code> 还会检查标记语法。分隔符不是用户可见的键字符，并且在 MSYS2/Bash 上，键或值中不支持原始 CR/NUL。</p>
+<p>输出：</p>
+<pre><code class="language-text">--- before ---
+t(1) -&gt;
+    {}\u001c
+    max_index =&gt; 2
+--- after ---
+t(1) -&gt;
+    {a}(2)
+        {b}(3) =&gt; value
+    max_index =&gt; 4
+</code></pre>
+<p>变化：对象路径已创建，且 <code>{a}{b}</code> 被设置为 <code>value</code>。</p>
+<p>空路径（<code>""</code>）表示根节点，对于那些允许起始节点的 API 是合法的。<code>x_key_is_valid</code> 检查分隔符的位置：它拒绝空字符串、开头的 <code>$X</code>、相邻分隔符以及缺少末尾 <code>$X</code> 的路径。它不会验证每个标记的形状。解析标记的 API 对错误标记使用 <code>X_RET_ENUM_KEY_IS_INVALID</code>，对错误分隔符或为空的必需键使用 <code>X_RET_ENUM_KEY_IS_NULL</code>。</p>
+<p>标记 <code>{}</code> <strong>不是</strong>空对象键。它会作为无效的键标记被拒绝。空容器是下文描述的值标记，而不是路径标记。同样，<code>[]</code> 是值标记，<code>[i]</code> 是数组索引标记；<code>&lt;&gt;</code> 是物理节点 ID 的标记形状。原始 <code>$X</code> 永远不允许出现在键内部。</p>
+<h3 id="物理路径与索引路径"><a class="header" href="#物理路径与索引路径">物理路径与索引路径</a></h3>
+<p>两种形式都是以 <code>$X</code> 结尾的字符串：</p>
+<ul>
+<li><strong>索引路径</strong>对对象子节点使用 <code>{key}</code>，对数组子节点使用 <code>[i]</code>。它是常规的、面向调用方的形式，并且在删除、<code>pop</code> 或 <code>unshift</code> 导致数组元素移动后仍有意义。</li>
+<li><strong>物理路径</strong>对对象子节点使用 <code>{key}</code>，对数组子节点使用 <code>&lt;id&gt;</code>。它通过 ID 标识当前存储的节点。<code>x_walk</code> 将其作为第六个回调参数提供，<code>x_iter</code> 将其作为物理标记字段返回，<code>x_dump</code> 会打印节点 ID；转储头部显示所选节点的完整物理键。</li>
+</ul>
+<p>大多数 API 在查找路径时都能解析这两种形式。快速写入函数是有意设置的例外：<code>x_insert_dict</code> 只接受 <code>{key}</code> 和已存在的 <code>&lt;id&gt;</code> 标记，并拒绝 <code>[i]</code>/<code>()</code>；而 <code>x_insert_token_dict</code> 完全不解释数组标记（它会把它们作为字面对象键存储）。普通代码请使用索引路径；当路径可能包含数组时，请使用 <code>x_insert</code>。</p>
+<p>有些 API 接受数组插入标记：<code>(0)</code> 在开头插入，<code>(n)</code> 在位置 <code>n</code> 插入并移动后续元素。<code>[n]</code> 则直接定位位置 <code>n</code>：它替换已有元素，或用 <code>null</code> 叶子把数组扩展到该位置。负数索引对 <code>[...]</code> 有效，但对 <code>(...)</code> 无效。有关示例和返回常量，参见<a href="write.html#arrays">读取与写入</a>。</p>
+<h2 id="值标记"><a class="header" href="#值标记">值标记</a></h2>
+<p>叶子值通常是普通字符串，除非它是这些标记之一。这些常量包含末尾分隔符，因此必须作为值使用，而不能手工拼接。</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>常量</th><th>存储值</th><th>JSON 含义</th></tr>
+</thead>
+<tbody>
+<tr><td><code>X_VALUE_NULL</code></td><td><code>"null$X"</code></td><td><code>null</code></td></tr>
+<tr><td><code>X_VALUE_TRUE</code></td><td><code>"true$X"</code></td><td><code>true</code></td></tr>
+<tr><td><code>X_VALUE_FALSE</code></td><td><code>"false$X"</code></td><td><code>false</code></td></tr>
+<tr><td><code>X_VALUE_NULL_OBJ</code></td><td><code>"{}"$X</code></td><td>空对象</td></tr>
+<tr><td><code>X_VALUE_NULL_ARR</code></td><td><code>"[]"$X</code></td><td>空数组</td></tr>
+</tbody>
+</table>
+</div>
+<p>碰巧以 <code>$X</code> 结尾的普通字符串在 JSON 转换中会被视为有类型标量。例如，<code>"42$X"</code> 会变成 JSON 数字 <code>42</code>，而 <code>"42"</code> 会变成 JSON 字符串 <code>"42"</code>。只应使用你希望成为有效 JSON 数字的形式，并且永远不要给普通字符串值追加 <code>$X</code>。</p>
+<p><code>x_get_leaf</code> 返回原始存储值，包括标记末尾的分隔符。<code>x_get_node_type</code> 将 null 叶子报告为 <code>X_NODE_KIND_LEAF_NULL</code>。空对象或空数组是容器：它们有自己的节点种类，<code>x_get_leaf</code> 对它们返回 <code>X_RET_ENUM_KEY_IS_NOT_LEAF</code>。通过空容器的路径添加子节点会将其转换为普通对象或数组。</p>
+<p><a id="node-kinds"></a></p>
 <h2 id="节点种类"><a class="header" href="#节点种类">节点种类</a></h2>
-<p><code>x_get_node_type</code> 通过退出状态返回以下种类之一：</p>
-<pre><code class="language-text">object
-object-empty
-array
-array-empty
-leaf
-leaf-null
+<p><code>x_get_node_type</code> 在其<strong>退出状态</strong>中返回以下常量之一；它不会写入 <code>REPLY</code> 或其他输出变量。</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>节点种类常量</th><th>含义</th></tr>
+</thead>
+<tbody>
+<tr><td><code>X_NODE_KIND_OBJ</code></td><td>非空对象</td></tr>
+<tr><td><code>X_NODE_KIND_ARR</code></td><td>非空数组</td></tr>
+<tr><td><code>X_NODE_KIND_OBJ_EMPTY</code></td><td>空对象</td></tr>
+<tr><td><code>X_NODE_KIND_ARR_EMPTY</code></td><td>空数组</td></tr>
+<tr><td><code>X_NODE_KIND_LEAF</code></td><td>普通叶子</td></tr>
+<tr><td><code>X_NODE_KIND_LEAF_NULL</code></td><td>null 叶子</td></tr>
+<tr><td><code>X_NODE_KIND_UNKNOWN</code></td><td>无效/缺失的节点</td></tr>
+</tbody>
+</table>
+</div>
+<p>第三个参数选择查找形式。默认按节点 ID 查找：</p>
+<pre><code class="language-bash">declare -A t=()
+x_init t "$X_TYPE_OBJ"
+x_insert t "{a}$X" "1"
+x_get_node_type t "{a}$X" path
+case $? in
+    "$X_NODE_KIND_LEAF") printf 'node kind: leaf\n' ;;
+    "$X_NODE_KIND_OBJ")  printf 'node kind: object\n' ;;
+    *)                   printf 'other kind\n' ;;
+esac
 </code></pre>
-<p>在 JSON 模型中，空容器是叶子值：空对象为 <code>{}</code>，空数组为 <code>[]</code>。向空容器插入子节点会将其升级为普通对象或数组。</p>
+<p>输出：</p>
+<pre><code class="language-text">node kind: leaf
+</code></pre>
+<p><code>x_get_node_type t "$node_id"</code> 按 ID 查找。<code>X_NODE_KIND_*</code> 常量也会传给 <code>x_walk</code> 回调函数，并在启用类型字段时由 <code>x_iter</code> 返回；请将它们与常量比较，而不是与原始值比较。</p>
+<p><a id="node-ids"></a></p>
 <h2 id="节点-id"><a class="header" href="#节点-id">节点 ID</a></h2>
-<p>内部 ID 从 <code>max_index</code> 分配，不会自动复用。删除节点不会重新编号其兄弟节点。对于有序数组，删除索引 1 的元素后，其余元素仍保持逻辑顺序；它们的内部 ID 保持不变。</p>
+<ul>
+<li>根 ID 是 <code>X_ROOT_ID</code>。<code>x_init</code> 会为下一个新节点初始化 <code>max_index</code>。</li>
+<li>每个新创建的非根节点都会取用当前的 <code>max_index</code> 并推进它。对象键、数组元素和空容器都会消耗 ID。</li>
+<li>删除节点会移除它及其后代，但不会重新编号兄弟节点，也不会复用 ID。</li>
+<li>ID 只在一棵树内有效。树 <code>t</code> 中的 ID 在树 <code>u</code> 中毫无意义。</li>
+<li><code>x_get_tree</code> 将子树复制到一棵新树中；副本的根使用 <code>X_ROOT_ID</code>，而被复制的子节点 ID 保持不变，源树的 <code>max_index</code> 也会保留（因此 ID 可能稀疏）。它不会压缩 ID。</li>
+<li><code>x_graft</code>、<code>x_insert</code>、<code>x_flat_to_tree</code> 以及各个 push 辅助函数会在目标树中分配新 ID。</li>
+<li><code>x_rebuild_from_dump</code> 和 <code>x_id_rebuild</code> 会生成新的紧凑 ID。</li>
+</ul>
+<p>ID 是匹配/记账用的标记，不是稳定的业务标识符。应持久化逻辑路径、转储文本或 JSON，而不是物理 ID。如果数组元素发生移动，它的 ID 保持不变，但逻辑索引会改变。</p>
 <h2 id="重建"><a class="header" href="#重建">重建</a></h2>
-<p><code>x_id_rebuild TREE OUT</code> 将 TREE 的紧凑副本写入已声明的关联数组 OUT。输入树保持不变。在转储或比较中需要规范 ID 时使用它；重建后不会保留物理 ID。<code>x_equals</code> 比较逻辑数据，包括完整的键/值集合，不要求使用重建后的 ID。</p>
+<p><code>x_id_rebuild TREE OUT</code> 将 <code>TREE</code> 的紧凑副本写入已声明的关联数组 <code>OUT</code>。ID 在 <code>X_ROOT_ID</code> 之后按 <code>x_walk</code> 访问顺序重新分配，并将 <code>OUT[max_index]</code> 设置为下一个可用 ID。输入树保持不变。<strong>这不是原地操作：</strong> <code>OUT</code> 必须是另一个数组。如果为两个参数传入相同的名称，就会在遍历输入之前先清空它。</p>
+<p><code>x_equals A B</code> 比较逻辑数据：根种类、每个逻辑索引路径、节点种类和叶子值，包括数组顺序。它忽略物理 ID 和 <code>max_index</code>。因此，相等性比较不需要重建；仅当需要紧凑/规范 ID 时才使用 <code>x_id_rebuild</code>。参见<a href="walk.html#equality-and-ids">遍历、转储与重建</a>。</p>
+<h2 id="从转储重建"><a class="header" href="#从转储重建">从转储重建</a></h2>
+<p><code>x_dump</code> 输出逻辑树数据加上节点 ID 的可读表示。<code>x_rebuild_from_dump OUT DUMP</code> 将该表示解析为一棵新树。转储中的 <code>max_index</code> 行会被忽略；ID 和 <code>max_index</code> 会重新生成。重建支持转义的键、多行键和值、空容器以及数组。用作交换数据的转储应作为单个字符串传入，例如用 <code>dump=$(x_dump t)</code> 捕获。</p>
+<h2 id="验证与平台限制"><a class="header" href="#验证与平台限制">验证与平台限制</a></h2>
+<ul>
+<li><code>$X</code> 是保留的结构字符。树一旦存在，就不要更改 <code>X</code>；它可修改只是为了让测试能在子 shell 中覆盖它。</li>
+<li>MSYS2 Bash 构建不支持键中的原始回车符（<code>0x0D</code>），NUL 也无法在 Bash 变量中表示。请让树的键和值都不包含这两者。值中的 CR 也不是可移植的约定。</li>
+<li>调用 <code>x</code> API 时请保持默认的 <code>IFS</code>。标记列表使用默认的空格分隔符存储。</li>
+<li>树是普通的关联数组数据，但不要用 <code>declare -p</code> 对其进行序列化：请使用 JSON 或转储格式。<code>declare -p</code> 的输出是内部表示，不是兼容性约定。</li>
+</ul>
 
                     </main>
 

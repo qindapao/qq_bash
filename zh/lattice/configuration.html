@@ -3,7 +3,7 @@
     <head>
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
-        <title>配置与可移植状态 - qq_bash</title>
+        <title>配置 - qq_bash</title>
 
 
         <!-- Custom HTML head -->
@@ -94,10 +94,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-103d8e5d.js";
+            window.path_to_searchindex_js = "../searchindex-eaf5473c.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-e6b8e3b5.js"></script>
+        <script src="../toc-54cf5af2.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -238,69 +238,116 @@
 
                 <div id="mdbook-content" class="content">
                     <main>
-                        <h1 id="配置与可移植状态"><a class="header" href="#配置与可移植状态">配置与可移植状态</a></h1>
-<p>Lattice 默认将用户数据保存在仓库之外：</p>
-<pre><code class="language-text">~/.lattice/
-├── commands.user.conf
-├── commands.disabled
-├── command-order.tsv
-├── history.tsv
-├── env.conf
-├── env.d/
-│   └── &lt;machine-id&gt;.conf
-├── wb-register-A
-├── wb-register-B
-├── wb-register-C
-└── wb-clip
+                        <h1 id="配置"><a class="header" href="#配置">配置</a></h1>
+<p>Lattice 无需设置任何环境变量即可工作。默认值如下：</p>
+<pre><code class="language-text">状态目录            ~/.lattice
+基础命令            src/lattice_bash/config/commands.conf
+用户命令            ~/.lattice/commands.user.conf
+历史记录上限        512
+编辑器              在 PATH 上依次查找 vim、vim.exe、gvim、gvim.exe，取第一个
+执行器              内置的最小 rc
 </code></pre>
-<p>默认情况下，基础命令列表从仓库加载：<code>src/lattice_bash/config/commands.conf</code>。它不会自动复制到 <code>~/.lattice</code>。请在 <code>commands.user.conf</code> 中添加命令。如果将 <code>LATTICE_CONFIG</code> 设置为自定义文件，请先将基础文件复制到该位置；如果该文件缺失，Lattice 只会加载一个回退命令 <code>list directory</code>。</p>
-<p>使用 <code>--machine-id</code> 输出本机的 ID 以及 Lattice 将使用的路径：</p>
-<pre><code class="language-bash">./src/lattice_bash/lattice.sh --machine-id
-</code></pre>
-<p><code>commands.user.conf</code> 保存你的新增和覆盖内容，<code>commands.disabled</code> 保存已禁用的命令名，<code>command-order.tsv</code> 保存命令面板的顺序。仓库中的 <code>config/commands.user.example.conf</code> 是一个完整的带注释示例，但不会自动加载。请将其复制为 <code>commands.user.conf</code>，或将其作为编写自己文件的参考。</p>
-<h2 id="环境文件"><a class="header" href="#环境文件">环境文件</a></h2>
-<p><code>env.conf</code> 由所有机器共享。<code>env.d/&lt;machine-id&gt;.conf</code> 仅适用于对应机器。两者都是你信任的 Bash 文件；Lattice 会在启动时读取它们。</p>
-<p>典型的机器配置值：</p>
-<pre><code class="language-bash">LATTICE_EDITOR=gvim
-# Optional: only when the editor needs non-default arguments.
-LATTICE_OPEN_CMD='gvim --remote-silent'
-</code></pre>
-<p>如果未设置 <code>LATTICE_EDITOR</code>，Lattice 会依次尝试 <code>vim</code>、<code>vim.exe</code>、<code>gvim</code> 和 <code>gvim.exe</code>。除非显式设置，否则 <code>LATTICE_OPEN_CMD</code> 会根据所选编辑器推导；只有 <code>gvim</code>/<code>gvim.exe</code> 会附加 <code>--remote-silent</code>。关于文件树与执行器的差异，请参阅<a href="editors.html">打开文件与编辑器</a>。</p>
-<p>如果编辑器不在 <code>PATH</code> 中，请使用绝对路径；否则可使用命令名按常规方式从 <code>PATH</code> 查找。不要覆盖 <code>PATH</code>；请改为在开头或末尾添加：</p>
-<pre><code class="language-bash">export PATH="/your/tools:$PATH"
-</code></pre>
-<h2 id="哪些设置优先"><a class="header" href="#哪些设置优先">哪些设置优先</a></h2>
-<p>如果同一设置出现在多个位置，则以下列表中靠前者优先：</p>
-<pre><code class="language-text">显式环境变量
-机器专属的 env.d 文件
-共享的 env.conf
-内置默认值
-</code></pre>
-<p>常见设置包括：</p>
-<pre><code class="language-text">LATTICE_STATE_DIR       用户状态目录
-LATTICE_CONFIG          基础命令文件
-LATTICE_USER_COMMANDS_FILE  用户命令文件
-LATTICE_HISTORY_LIMIT   历史记录条目上限，默认 512
-LATTICE_EDITOR          打开文件时使用的编辑器可执行文件
-LATTICE_OPEN_CMD        文件树编辑器启动器命令
-LATTICE_MACHINE_ID      覆盖检测到的机器 ID
-</code></pre>
-<h2 id="便携式-usb-布局"><a class="header" href="#便携式-usb-布局">便携式 USB 布局</a></h2>
-<p>便携式启动器可以将 <code>LATTICE_STATE_DIR</code> 和 <code>LATTICE_CONFIG</code> 指向 U 盘。新的 <code>LATTICE_CONFIG</code> 路径下必须存在基础文件；请先复制一次。使用内联环境变量赋值，使其仅对 Lattice 生效：</p>
-<pre><code class="language-bash">cp /path/to/qq_bash/src/lattice_bash/config/commands.conf \
-   "$usb/.lattice/commands.conf"
+<p>状态目录保存你的命令、历史记录、保存的顺序、寄存器和环境文件。基础命令文件从仓库读取，不会自动复制。</p>
+<h2 id="迁移状态两个启动变量"><a class="header" href="#迁移状态两个启动变量">迁移状态：两个启动变量</a></h2>
+<p>通常你只需要这两个变量，并且仅在迁移或隔离 Lattice 状态时（例如使用 U 盘）才需要设置它们：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>变量</th><th>值</th><th>示例</th></tr>
+</thead>
+<tbody>
+<tr><td><code>LATTICE_STATE_DIR</code></td><td>状态文件所在目录</td><td><code>/mnt/usb/.lattice</code></td></tr>
+<tr><td><code>LATTICE_CONFIG</code></td><td>本 Lattice 使用的基础命令文件</td><td><code>/mnt/usb/.lattice/commands.conf</code></td></tr>
+</tbody>
+</table>
+</div>
+<p><code>LATTICE_CONFIG</code> 指向的文件必须存在。请先将仓库中的 <code>commands.conf</code> 复制到该位置一次。
+如果该文件缺失，Lattice 会回退为只有一条 <code>list directory</code> 命令。</p>
+<p>一个完整的便携启动器：</p>
+<pre><code class="language-bash">#!/usr/bin/env bash
+set -euo pipefail
 
-LATTICE_STATE_DIR="$usb/.lattice" \
-LATTICE_CONFIG="$usb/.lattice/commands.conf" \
-    /path/to/qq_bash/src/lattice_bash/lattice.sh \
-    --root "$root" --session "lattice-$(date +%s)"
+usb=${LATTICE_USB:-$HOME/qq_bash-usb}
+state="$usb/.lattice"
+repo=/path/to/qq_bash
+
+mkdir -p "$state" || exit 1
+if [[ ! -f "$state/commands.conf" ]] ; then
+    cp "$repo/src/lattice_bash/config/commands.conf" "$state/commands.conf" || exit 1
+fi
+
+LATTICE_STATE_DIR="$state" \
+LATTICE_CONFIG="$state/commands.conf" \
+    "$repo/src/lattice_bash/lattice.sh" --root "${1:-$PWD}"
 </code></pre>
-<h2 id="编辑命令"><a class="header" href="#编辑命令">编辑命令</a></h2>
-<pre><code class="language-bash">$EDITOR ~/.lattice/commands.user.conf
+<p>其他 Lattice 变量都是可选的。</p>
+<h2 id="持久设置"><a class="header" href="#持久设置">持久设置</a></h2>
+<p>启动时会加载两个受信任的 Bash 文件：</p>
+<pre><code class="language-text">~/.lattice/env.conf
+~/.lattice/env.d/&lt;machine-id&gt;.conf
 </code></pre>
-<p>然后在命令面板中按 <code>R</code>，或重启 Lattice。面板内没有添加表单。可选的 <code>src/lattice_bash/config/commands.user.example.conf</code> 是一个完整的带注释示例，不会自动加载。</p>
-<h2 id="机器-id"><a class="header" href="#机器-id">机器 ID</a></h2>
-<p>机器 ID 在 <code>/etc/machine-id</code> 可用时从中推导，否则根据 Windows 机器 GUID 或主机名推导。它不会缓存在可移植状态目录中，因为该目录可能在不同机器之间共享。</p>
+<p><code>env.conf</code> 适用于所有机器。<code>env.d/&lt;machine-id&gt;.conf</code> 仅适用于对应机器。使用 <code>./src/lattice_bash/lattice.sh --machine-id</code> 可以打印机器 ID 以及 Lattice 将使用的路径。显式设置的环境变量优先于这两个文件。</p>
+<p>一个完整的 <code>env.conf</code> 示例。删除不需要的行：</p>
+<pre><code class="language-bash"># ~/.lattice/env.conf
+
+# Editor used by the file tree and executor helpers.
+LATTICE_EDITOR=vim
+
+# Optional: only when the tree needs a full launcher command.
+# The default is derived from LATTICE_EDITOR.
+# LATTICE_OPEN_CMD='gvim --remote-silent'
+
+# History entries kept in history.tsv (default: 512).
+LATTICE_HISTORY_LIMIT=512
+
+# Optional: use your own executor startup file.
+# Create the file first, then uncomment.
+# LATTICE_EXECUTOR_RC="$HOME/.lattice/executor.rc"
+</code></pre>
+<p>如果状态目录在多台机器之间共享，请把某台机器的编辑器选择放在它自己的文件中：</p>
+<pre><code class="language-bash"># ~/.lattice/env.d/&lt;machine-id&gt;.conf
+LATTICE_EDITOR=gvim
+</code></pre>
+<p>优先级如下：</p>
+<pre><code class="language-text">显式环境变量
+&gt; env.d/&lt;machine-id&gt;.conf
+&gt; env.conf
+&gt; 内置默认值
+</code></pre>
+<h2 id="编辑器变量"><a class="header" href="#编辑器变量">编辑器变量</a></h2>
+<p>这是两个不同的系统：</p>
+<ul>
+<li><code>LATTICE_EDITOR</code> 和 <code>LATTICE_OPEN_CMD</code> 是 Lattice 用于文件树和执行器打开文件辅助脚本的设置。</li>
+<li><code>EDITOR</code> 和 <code>PAGER</code> 是标准 shell 变量，仅由内置的命令面板命令 <code>edit file</code> 和 <code>view file</code> 使用。它们由执行器求值，而不是 Lattice。如果未设置，这些命令使用 <code>vi</code> 和 <code>less</code>。</li>
+</ul>
+<p>设置 <code>LATTICE_EDITOR</code> 不会改变内置的 <code>edit file</code> 命令，设置 <code>EDITOR</code> 也不会改变文件树。完整表格和示例见<a href="editors.html">打开文件与编辑器</a>。</p>
+<p><a id="executor-startup"></a></p>
+<h2 id="执行器启动"><a class="header" href="#执行器启动">执行器启动</a></h2>
+<p>执行器是一个独立的 Bash 进程，启动方式为：</p>
+<pre><code class="language-bash">bash --noprofile --rcfile &lt;executor-rc&gt; -i
+</code></pre>
+<p>它不会读取 <code>~/.bashrc</code>。从交互式 shell 启动 Lattice 不会让执行器获得该 shell 的别名、函数或 shell 选项；导出的环境变量可能会被继承，但不要依赖这一点来完成 shell 设置。默认 rc 只设置提示符、启用括号粘贴，并定义 <code>eg</code>。</p>
+<p>要使用自己的别名、函数、<code>EDITOR</code>/<code>PAGER</code> 或 <code>~/.bashrc</code>，请创建自定义 rc，并让 <code>LATTICE_EXECUTOR_RC</code> 指向它：</p>
+<pre><code class="language-bash"># ~/.lattice/env.conf
+LATTICE_EXECUTOR_RC="$HOME/.lattice/executor.rc"
+</code></pre>
+<pre><code class="language-bash"># ~/.lattice/executor.rc
+
+# Load Lattice's default prompt/bracketed-paste helpers first.
+. /path/to/qq_bash/src/lattice_bash/executor/rc.sh
+
+# Then add your own startup.
+export EDITOR=vim
+export PAGER=less
+# . "$HOME/.bashrc"
+</code></pre>
+<p>不要为个人设置编辑仓库中的 <code>src/lattice_bash/executor/rc.sh</code>。上面的自定义 rc 是受支持的覆盖方式。</p>
+<h2 id="命令"><a class="header" href="#命令">命令</a></h2>
+<p>将命令添加到 <code>~/.lattice/commands.user.conf</code>；除非你想替换随附的 <code>commands.conf</code>，否则不要编辑它。随附的 <a href="https://github.com/qindapao/qq_bash/blob/main/src/lattice_bash/config/commands.user.example.conf"><code>commands.user.example.conf</code></a> 是一个完整的带注释示例，也在<a href="example-commands.html">完整用户命令示例</a>中重现。请将其复制到 <code>~/.lattice/commands.user.conf</code>，删除不需要的内容，或将其作为参考。</p>
+<p>编辑后，在命令面板中按 <code>R</code>，或重启 Lattice。面板内没有添加表单。要编辑该文件：</p>
+<pre><code class="language-bash">vim ~/.lattice/commands.user.conf
+</code></pre>
+<p><code>commands.disabled</code> 保存已禁用的命令名，<code>command-order.tsv</code> 保存命令面板的顺序。它们由 Lattice 维护；仅在必要时手动编辑。</p>
 
                     </main>
 

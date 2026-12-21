@@ -94,10 +94,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-103d8e5d.js";
+            window.path_to_searchindex_js = "../searchindex-eaf5473c.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-e6b8e3b5.js"></script>
+        <script src="../toc-54cf5af2.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -246,7 +246,8 @@
 </code></pre>
 <p>请在 tmux 外部运行启动器以创建会话。在已有的 tmux 会话中，直接运行 <code>lattice.sh</code> 会在当前窗格中运行 TUI，而不是创建嵌套会话。如果需要这种行为，请使用单独的终端，或对已有的拆分窗格使用 <code>--tui</code>。</p>
 <p>会话有两个窗格：左侧是 Lattice TUI（文件树和命令面板），右侧是执行器 shell。</p>
-<p>右侧窗格是执行器。Lattice 会把它标记为执行器，而不是依赖窗格顺序，因此调整窗格大小或拆分窗格不会改变哪个窗格接收命令。它的 shell 以 <code>bash --noprofile --rcfile src/lattice_bash/executor/rc.sh -i</code> 启动；它不会读取 <code>~/.bashrc</code>。请把 shell 设置放在该 rc 文件中，或从那里 source 你自己的文件。</p>
+<p>右侧窗格是执行器。Lattice 会把它标记为执行器，而不是依赖窗格顺序，因此调整窗格大小或拆分窗格不会改变哪个窗格接收命令。它是一个使用自己的 rc 文件启动的新 Bash 进程，而不是你当前的 shell。它不会读取 <code>~/.bashrc</code>；从交互式 shell 启动 Lattice 不会把别名、函数、shell 选项或未导出的变量带入执行器。导出的环境变量可能会被继承，但不要依赖这一点来完成 shell 设置。</p>
+<p>要为执行器添加自己的启动设置，请创建自定义 rc，并让 <code>LATTICE_EXECUTOR_RC</code> 指向它；见<a href="configuration.html#executor-startup">配置</a>。默认 rc 只设置提示符、启用括号粘贴并定义 <code>eg</code>。</p>
 <h2 id="启动选项"><a class="header" href="#启动选项">启动选项</a></h2>
 <pre><code class="language-text">lattice.sh --root DIR       显示在文件树中的项目根目录
 lattice.sh --session NAME   使用指定的 tmux 会话名

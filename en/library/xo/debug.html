@@ -94,10 +94,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-97a225d5.js";
+            window.path_to_searchindex_js = "../../searchindex-898e5c7d.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-4206ef9d.js"></script>
+        <script src="../../toc-1df83e6a.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -239,57 +239,268 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="debugging-and-validation"><a class="header" href="#debugging-and-validation">Debugging and validation</a></h1>
-<h2 id="class-debug-view"><a class="header" href="#class-debug-view">Class debug view</a></h2>
-<pre><code class="language-bash">xo_debug_classes       # indent 4
-xo_debug_classes 2     # indent 2
+<p><code>xo</code> keeps classes and objects in ordinary Bash variables. The diagnostic
+functions print useful views of that data without requiring a debugger. System
+behavior is still defined by the registration and lifecycle contracts; use these
+tools to see what the runtime actually built.</p>
+<h2 id="strict-initialization"><a class="header" href="#strict-initialization">Strict initialization</a></h2>
+<p>Call <code>xo_init 1</code> while developing. It compares the registration tables with the
+actual class variables and public functions:</p>
+<pre><code class="language-text">class variable suffixes        *Obj, *StaticTemplate
+class method functions        &lt;Class&gt;_&lt;method&gt;, excluding &lt;Class&gt;__&lt;private&gt;
+mixin method functions        &lt;Mixin&gt;_&lt;method&gt;, excluding &lt;Mixin&gt;__&lt;private&gt;
 </code></pre>
-<p><code>xo_debug_classes</code> builds a temporary local tree and prints it with <code>x_dump</code>. It
-does not modify class objects, the inheritance tree, method tables, or caches;
-the debug tree is discarded after printing.</p>
-<p>The output has these sections:</p>
-<pre><code class="language-text">{Base}
-  {@META}       SUP / FLT / CLS / OBJMIX / MIX
-  {@ATTRIBUTES} effective user fields
-  {@FUNCTIONS}  effective methods
-  {@MIXINS}     class-level mixins
-{__MIXINS}
-  {M_Foo}
-    {@FUNCTIONS}
-      foo =&gt; own
+<p>The check is exact and order-insensitive. It catches a missing registration, an
+extra class or mixin, a method function that is not listed, a listed method with
+no function, duplicate names, and a mismatch between a flat class and a tree
+template. The fast form, <code>xo_init</code> with no argument, still checks inheritance
+cycles, missing parents, mixed shapes, template conflicts, and <code>FLT</code> mismatches;
+it skips the reverse scan of all functions and variables.</p>
+<p>The check runs only once: after a successful initialization, another <code>xo_init 1</code>
+is a no-op. Here is a complete failing run:</p>
+<pre><code class="language-bash">. ./src/bashlib/xo.sh &gt;/dev/null
+
+declare -gA BrokenObj=(
+    ["{CLS}$X"]=Broken
+    ["{SUP}$X"]=Base
+)
+
+Broken_born () { :; }
+Broken_retire () { :; }
+Broken_unregistered () { :; }
+
+XO_CLASS_FLAT_OBJ_VARS[BrokenObj]=1
+XO_CLASS_METHODS[Broken]='born retire'
+
+xo_init 1 2&gt;&amp;1
+printf 'status=%s\n' "$?"
 </code></pre>
-<p><code>{@ATTRIBUTES}</code> lists inherited fields too, but does not record which ancestor
-defined them. Nested objects and arrays are preserved. A class field named
-<code>META</code>, <code>ATTRIBUTES</code>, <code>FUNCTIONS</code>, or <code>MIXINS</code> cannot collide with these debug
-sections because the framework uses the wrapped <code>{@...}</code> names.</p>
-<p>This is a debugging tool, not a structure for tight loops. A full game dump is
-large and takes noticeable time; do not call it from the game loop.</p>
-<h2 id="other-views"><a class="header" href="#other-views">Other views</a></h2>
-<pre><code class="language-bash">xo_dump_inher_chain Enemy     # raw inheritance dump
-xo_class_methods_print Enemy # compact method list
+<pre><code class="language-text">[ERR] XO_CLASS_METHODS key:Broken value:born retire, xo_class_methods key:Broken value:born retire unregistered
+Call stack:
+  1: _xo_assoc_equal() at ./src/bashlib/xo.sh:1244
+  2: _xo_check_statement_match() at ./src/bashlib/xo.sh:1264
+  3: xo_init() at ./src/bashlib/xo.sh:1278
+status=1
 </code></pre>
-<h2 id="class-registration-checks"><a class="header" href="#class-registration-checks">Class registration checks</a></h2>
-<p>The test suite exercises registration checks. A debug initialization rejects:</p>
-<pre><code class="language-text">a method function that is missing from its registry
-a duplicate method name
-a flat class declared as a template
-a tree class declared as an array
-a child that lists a method it does not define
+<p>The error identifies the two sides of the comparison: the registered methods
+for <code>Broken</code> are <code>born retire</code>, while the scan found <code>born retire unregistered</code>.
+A failed initialization reports failure and prints diagnostics; do not continue
+using that shell’s class system.</p>
+<p>Strict initialization does not validate <code>{REQUIRES}</code> dependency field names
+after the <code>FLT</code> token. Those names are documentation. It also does not check
+whether mixin hook return values are meaningful.</p>
+<h2 id="class-views"><a class="header" href="#class-views">Class views</a></h2>
+<p>The classes below are used for the remaining examples. The setup block prints
+nothing; it defines one flat class, one tree class, and one class-level mixin,
+then initializes them.</p>
+<pre><code class="language-bash">. ./src/bashlib/xo.sh &gt;/dev/null
+
+readonly M_TalkStaticTemplate='
+    M_TalkObj -&gt;
+        {CLS} =&gt; M_Talk
+        {SUP} =&gt; Base
+        {FLT} =&gt; 1
+        {REQUIRES} =&gt; FLT=1
+'
+
+M_Talk_tick () { REPLY=tick; }
+
+readonly NodeStaticTemplate='
+    NodeObj -&gt;
+        {CLS} =&gt; Node
+        {SUP} =&gt; BaseX
+        {FLT} =&gt; 0
+        {name} =&gt; unnamed
+        {hp} =&gt; 0
+        {stats}
+            {wins} =&gt; 0
+'
+
+Node_born () {
+    local -n s=$1
+    s["{name}$X"]=${2:-unnamed}
+}
+
+declare -gA AnimalObj=(
+    ["{CLS}$X"]=Animal
+    ["{SUP}$X"]=Base
+    ["{MIX}$X"]='M_Talk'
+    ["{OBJMIX}$X"]=''
+    [name]=cat
+    [hp]=10
+)
+
+Animal_born () {
+    local -n s=$1
+    s[name]=${2:-cat}
+    s[hp]=10
+}
+Animal_speak () { REPLY=meow; }
+
+XO_CLASS_FLAT_OBJ_VARS[AnimalObj]=1
+XO_CLASS_TREE_TMPL_VARS[NodeStaticTemplate]=1
+XO_CLASS_METHODS[Animal]='born speak'
+XO_CLASS_METHODS[Node]='born'
+XO_MIXIN_METHODS[M_Talk]='tick'
+
+xo_init 1
 </code></pre>
-<p>Run the object-system tests after changing class declarations or mixin
-registration. The current environment is also exercised through the service
-tests and the game startup path.</p>
-<h2 id="when-a-field-is-missing"><a class="header" href="#when-a-field-is-missing">When a field is missing</a></h2>
-<p>Check these in order:</p>
+<h3 id="xo_class_methods_print"><a class="header" href="#xo_class_methods_print"><code>xo_class_methods_print</code></a></h3>
+<p><code>xo_class_methods_print CLASS</code> prints one line per effective method and names
+the source. Run it after the setup:</p>
+<pre><code class="language-bash">xo_class_methods_print Animal
+</code></pre>
+<pre><code class="language-text">born                     (own)
+speak                    (own)
+tick                     (from mixin M_Talk)
+print                    (inherited from Base)
+retire                   (inherited from Base)
+save_state               (inherited from Base)
+load_state               (inherited from Base)
+</code></pre>
+<p>The label is <code>own</code> for the class’s own function, <code>from mixin M_...</code> for a
+class-level mixin injection, and <code>inherited from &lt;Class&gt;</code> for the final
+implementation reached through the parent chain.</p>
+<h3 id="xo_dump_inher_chain"><a class="header" href="#xo_dump_inher_chain"><code>xo_dump_inher_chain</code></a></h3>
+<p><code>xo_dump_inher_chain</code> prints the canonical inheritance tree. It is useful when
+the debug view is too large. This transcript is the raw dump:</p>
+<pre><code class="language-bash">xo_dump_inher_chain
+</code></pre>
+<pre><code class="language-text">XO_CLASS_INHER_TREE(1) -&gt;
+    {Base}
+        {Animal} =&gt; null\u001c
+        {BaseX}
+            {Node} =&gt; null\u001c
+    max_index =&gt; 6
+</code></pre>
+<p>The <code>\u001c</code> marker is the escaped <code>$X</code> separator that ends the x tree’s
+<code>X_VALUE_NULL</code> leaf. The tree itself is ordinary <code>x</code> data.</p>
+<h3 id="xo_debug_classes"><a class="header" href="#xo_debug_classes"><code>xo_debug_classes</code></a></h3>
+<p><code>xo_debug_classes [INDENT]</code> builds a temporary tree with metadata, effective
+attributes, effective methods, and class-level mixins, then prints it. The
+following is the first 22 lines, which cover the <code>Animal</code> section:</p>
+<pre><code class="language-bash">xo_debug_classes 2 | head -n 22
+</code></pre>
+<pre><code class="language-text">_xd_tree(1) -&gt;
+  {Base}
+    {Animal}
+      {@META}
+        {SUP} =&gt; Base
+        {FLT} =&gt; 1
+        {CLS} =&gt; Animal
+        {OBJMIX} =&gt;
+        {MIX} =&gt; M_Talk
+      {@ATTRIBUTES}
+        {hp} =&gt; 10
+        {name} =&gt; cat
+      {@FUNCTIONS}
+        {born} =&gt; own
+        {speak} =&gt; own
+        {tick} =&gt; M_Talk
+        {print} =&gt; Base
+        {retire} =&gt; Base
+        {save_state} =&gt; Base
+        {load_state} =&gt; Base
+      {@MIXINS}
+        {M_Talk} =&gt; 1
+</code></pre>
+<p>The complete dump continues with <code>BaseX</code>, <code>Node</code>, the root metadata, and a
+<code>{__MIXINS}</code> inventory of registered mixins and their public methods. The debug
+tree is disposable; it does not change <code>XO_CLASS_INHER_TREE</code>, the class objects,
+or the method tables. It is too expensive for a game loop.</p>
+<p>Interpretation:</p>
+<ul>
+<li><code>{@META}</code> copies the class’s metadata keys, including the class-level <code>{MIX}</code>
+and <code>{OBJMIX}</code> values.</li>
+<li><code>{@ATTRIBUTES}</code> lists effective user fields. Inherited fields appear here too;
+the dump does not record which ancestor defined them.</li>
+<li><code>{@FUNCTIONS}</code> maps each effective method to <code>own</code>, an ancestor class, or a
+mixin. The method origin is the final implementation, not the immediate
+parent.</li>
+<li><code>{@MIXINS}</code> lists the class-level <code>{MIX}</code> entries.</li>
+<li>Object-level mixins are not part of a class debug tree. They belong to one
+object; inspect them with <code>xo_obj_mixin_list</code>.</li>
+<li><code>{@...}</code> keys are reserved for debug sections, so user fields named <code>META</code>,
+<code>ATTRIBUTES</code>, <code>FUNCTIONS</code>, or <code>MIXINS</code> do not collide with them.</li>
+</ul>
+<h2 id="object-views"><a class="header" href="#object-views">Object views</a></h2>
+<p>The object state is separate from the class view. This block creates an
+<code>Animal</code>, shows its empty object-mixin list and live pool entry, creates a <code>Node</code>
+and dumps its tree, then fires the <code>Animal</code> to show the variable/pool distinction
+and the market count.</p>
+<pre><code class="language-bash">(
+    xo_obj_born_named OBJ_animal Animal
+    xo_obj_mixin_list OBJ_animal
+    printf 'object_mixins=[%s]\n' "$REPLY"
+    printf 'live=%s class=%s\n' \
+        "$([[ -n ${XO_OBJ_POOL[OBJ_animal]+_} ]] &amp;&amp; echo yes || echo no)" \
+        "${XO_OBJ_POOL[OBJ_animal]}"
+
+    xo_obj_born_named OBJ_node Node Oak
+    printf '%s\n' '--- x_dump OBJ_node ---'
+    x_dump OBJ_node '' 2 10
+
+    xo_fire_stats Animal
+    xo_obj_fire OBJ_animal
+    printf 'after fire: pool=%s var=%s\n' \
+        "$([[ -n ${XO_OBJ_POOL[OBJ_animal]+_} ]] &amp;&amp; echo live || echo gone)" \
+        "$(declare -p OBJ_animal &gt;/dev/null 2&gt;&amp;1 &amp;&amp; echo present || echo gone)"
+    xo_fire_stats Animal
+)
+</code></pre>
+<pre><code class="language-text">object_mixins=[]
+live=yes class=Animal
+--- x_dump OBJ_node ---
+OBJ_node(1) -&gt;
+  {CLS} =&gt; Node
+  {FLT} =&gt; 0
+  {MIX} =&gt;
+  {SUP} =&gt; BaseX
+  {hp} =&gt; 0
+  {name} =&gt; Oak
+  {stats}
+    {wins} =&gt; 0
+  max_index =&gt; 10
+Animal           0 / 512
+after fire: pool=gone var=present
+Animal           1 / 512
+</code></pre>
+<p><code>xo_obj_mixin_list</code> reports only object-level mixins; the class-level <code>M_Talk</code>
+is in the class view, not here. <code>x_dump</code> prints the tree’s wrapped fields because
+<code>Node</code> is a tree class. After firing, <code>OBJ_animal</code> still exists as a variable,
+but the pool no longer considers it live and the market count is one. Use
+<code>xo_obj_hire</code> to bring the body back, or <code>xo_fire_clear</code> to drop it.</p>
+<p>Other useful checks:</p>
+<ul>
+<li><code>declare -p "$obj"</code> prints the object’s associative array and its internal
+tree metadata. For a flat object this is a plain array; for a tree object it
+includes <code>x</code> bookkeeping such as <code>max_index</code>.</li>
+<li><code>XO_OBJ_POOL[$obj]</code> gives the live class and confirms object liveness.</li>
+<li><code>xo_fire_stats Class</code> shows the market count and limit.</li>
+<li><code>xo_obj_mixin_list "$obj"</code> shows the runtime abilities on that object.</li>
+<li><code>xo_class_methods_print Class</code> and <code>xo_debug_classes</code> show the class side.</li>
+</ul>
+<h2 id="common-failures"><a class="header" href="#common-failures">Common failures</a></h2>
+<p>Check these in order when a field or method behaves unexpectedly:</p>
 <ol>
-<li>Is the field declared in the class template or flat class array?</li>
-<li>Is the class registered in the correct <code>XO_CLASS_*</code> table?</li>
-<li>Does the method use the wrapped <code>{field}$X</code> key for a tree class or plain
-<code>field</code> for a flat class?</li>
-<li>Did <code>xo_init</code> run after the class was registered?</li>
-<li>Does registration validation report a duplicate or missing method?</li>
+<li>Is the field declared in the class definition? Flat classes use plain keys;
+tree classes use <code>{field}$X</code> keys.</li>
+<li>Is the class registered in the correct table, and is each own public method
+listed in <code>XO_CLASS_METHODS</code>?</li>
+<li>Did <code>xo_init</code> run after all declarations? A second <code>xo_init</code> does not pick up
+classes added later.</li>
+<li>Does a tree class have an effective <code>{OBJMIX}</code> field before an object-mixin
+add? A flat class uses <code>["{OBJMIX}$X"]=''</code>; a tree class needs the template
+line with its trailing space.</li>
+<li>Is the handle still live in <code>XO_OBJ_POOL</code>? A fired handle retains its
+variable but is not a live object.</li>
+<li>Does <code>xo_init 1</code> report a registration or shape error? Fix the declaration
+rather than adding a workaround at the call site.</li>
 </ol>
-<p>For the full rules, see
-<a href="https://github.com/qindapao/qq_bash/blob/main/DEVELOP.md#the-xo-object-system"><code>DEVELOP.md</code></a>.</p>
+<p>The object-system regression tests are in <code>test/bashlib/test_xo_*.sh</code>; the
+registration contract is covered by <code>test_xo_register_contract.sh</code> and the class
+debug tree by <code>test_xo_debug_classes.sh</code>. Run them after changing class or mixin
+registrations.</p>
 
                     </main>
 

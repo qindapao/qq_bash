@@ -94,10 +94,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-97a225d5.js";
+            window.path_to_searchindex_js = "../../searchindex-898e5c7d.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-4206ef9d.js"></script>
+        <script src="../../toc-1df83e6a.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -239,45 +239,187 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="node-model-and-paths"><a class="header" href="#node-model-and-paths">Node model and paths</a></h1>
+<p>An <code>x</code> tree is an associative array containing a root node, its descendants,
+and one <code>max_index</code> bookkeeping entry. The root node has the constant ID
+<code>X_ROOT_ID</code>. Values are stored at the end of a path; objects and arrays are nodes
+with children. All API functions take the <strong>name</strong> of the tree array, not the
+array value.</p>
 <h2 id="tokens"><a class="header" href="#tokens">Tokens</a></h2>
-<p>A path is a sequence of tokens separated by the global separator <code>$X</code>. The
-sentinel is a control character, so user-facing examples use <code>$X</code> rather than a
-literal control character.</p>
-<pre><code class="language-text">{name}           object key "name"
-[0]              first array element
-[-1]             last array element, normalized when resolved
-&lt;12&gt;             physical node token
+<p>A path is a sequence of tokens separated and terminated by the global separator
+<code>$X</code>. User-facing examples write <code>$X</code> instead of the literal control character:</p>
+<pre><code class="language-text">{name}             object key "name"
+[1]                second array element (zero-based)
+[-1]               last array element; resolved when used
+(0)                insert at array position 0 (head insertion)
+&lt;12&gt;               physical node token for the node with ID 12
 </code></pre>
-<p>A path must end with a separator when it is passed to the path-based APIs:</p>
-<pre><code class="language-bash">x_insert t "{a}$X{b}$X" value
-x_delete t "{a}$X{q}$X{b}$X"
+<p>A non-empty path must end with <code>$X</code>:</p>
+<pre><code class="language-bash">declare -A t=()
+x_init t "$X_TYPE_OBJ"
+printf '%s\n' '--- before ---'
+x_dump t
+x_insert t "{a}$X{b}$X" "value"
+printf '%s\n' '--- after ---'
+x_dump t
 </code></pre>
-<p><code>x_key_is_valid</code> checks the separator placement; <code>x_insert</code> also checks token
-syntax. The separator is not a user-visible key character and raw CR/NUL are not
-supported in keys or values on MSYS2/Bash.</p>
+<p>Output:</p>
+<pre><code class="language-text">--- before ---
+t(1) -&gt;
+    {}\u001c
+    max_index =&gt; 2
+--- after ---
+t(1) -&gt;
+    {a}(2)
+        {b}(3) =&gt; value
+    max_index =&gt; 4
+</code></pre>
+<p>Changed: the object path was created and <code>{a}{b}</code> was set to <code>value</code>.</p>
+<p>An empty path (<code>""</code>) means the root and is valid for APIs that allow a start
+node. <code>x_key_is_valid</code> checks separator placement: it rejects an empty string,
+a leading <code>$X</code>, adjacent separators, and a missing final <code>$X</code>. It does not
+validate the shape of every token. APIs that parse tokens use
+<code>X_RET_ENUM_KEY_IS_INVALID</code> for a bad token and <code>X_RET_ENUM_KEY_IS_NULL</code> for a
+bad separator/empty required key.</p>
+<p>The token <code>{}</code> is <strong>not</strong> an empty object key. It is rejected as an invalid key
+token. Empty containers are value markers described below, not path tokens.
+Likewise, <code>[]</code> is a value marker and <code>[i]</code> is an array-index token; <code>&lt;&gt;</code> is the
+token shape for a physical node ID. Raw <code>$X</code> is never allowed inside a key.</p>
+<h3 id="physical-and-index-paths"><a class="header" href="#physical-and-index-paths">Physical and index paths</a></h3>
+<p>Both forms are strings ending in <code>$X</code>:</p>
+<ul>
+<li>An <strong>index path</strong> uses <code>{key}</code> for object children and <code>[i]</code> for array
+children. It is the normal caller-facing form and remains meaningful when an
+array element shifts after a delete, pop, or unshift.</li>
+<li>A <strong>physical path</strong> uses <code>{key}</code> for object children and <code>&lt;id&gt;</code> for array
+children. It identifies the current stored node by ID. <code>x_walk</code> supplies it as
+its sixth callback argument, <code>x_iter</code> returns it as the physical-token field,
+and <code>x_dump</code> prints node IDs; the dump header shows the selected node’s
+physical full key.</li>
+</ul>
+<p>Most APIs resolve either form when they look up a path. The fast writers are
+deliberate exceptions: <code>x_insert_dict</code> accepts only <code>{key}</code> and existing <code>&lt;id&gt;</code>
+tokens and rejects <code>[i]</code>/<code>()</code>, while <code>x_insert_token_dict</code> does not interpret
+array tokens at all (it would store them as literal object keys). Use index
+paths for normal code and <code>x_insert</code> when a path may contain arrays.</p>
+<p>Some APIs accept an array insertion token: <code>(0)</code> prepends, and <code>(n)</code> inserts at
+position <code>n</code>, shifting later elements. <code>[n]</code> addresses position <code>n</code> instead:
+it replaces an existing element or extends the array with <code>null</code> leaves up to
+that position. Negative indexes are valid for <code>[...]</code> but not for <code>(...)</code>.
+See <a href="write.html#arrays">Reading and writing</a> for examples and return constants.</p>
+<h2 id="value-markers"><a class="header" href="#value-markers">Value markers</a></h2>
+<p>A leaf value is an ordinary string unless it is one of these markers. The
+constants include the trailing separator, which is why they must be used as
+values, not concatenated by hand.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Constant</th><th>Stored value</th><th>JSON meaning</th></tr>
+</thead>
+<tbody>
+<tr><td><code>X_VALUE_NULL</code></td><td><code>"null$X"</code></td><td><code>null</code></td></tr>
+<tr><td><code>X_VALUE_TRUE</code></td><td><code>"true$X"</code></td><td><code>true</code></td></tr>
+<tr><td><code>X_VALUE_FALSE</code></td><td><code>"false$X"</code></td><td><code>false</code></td></tr>
+<tr><td><code>X_VALUE_NULL_OBJ</code></td><td><code>"{}"$X</code></td><td>empty object</td></tr>
+<tr><td><code>X_VALUE_NULL_ARR</code></td><td><code>"[]"$X</code></td><td>empty array</td></tr>
+</tbody>
+</table>
+</div>
+<p>An ordinary string that happens to end in <code>$X</code> is a typed scalar for JSON
+conversion. For example, <code>"42$X"</code> becomes the JSON number <code>42</code>, while <code>"42"</code>
+becomes the JSON string <code>"42"</code>. Only use forms that you intend to be valid JSON
+numbers, and never append <code>$X</code> to a normal string value.</p>
+<p><code>x_get_leaf</code> returns the raw stored value, including a marker’s trailing
+separator. <code>x_get_node_type</code> reports a null leaf as <code>X_NODE_KIND_LEAF_NULL</code>.
+An empty object or array is a container: it has its own node kind, and
+<code>x_get_leaf</code> returns <code>X_RET_ENUM_KEY_IS_NOT_LEAF</code> for it. Adding a child through
+the empty container’s path converts it into a normal object or array.</p>
 <h2 id="node-kinds"><a class="header" href="#node-kinds">Node kinds</a></h2>
-<p><code>x_get_node_type</code> returns one of these kinds in its exit status:</p>
-<pre><code class="language-text">object
-object-empty
-array
-array-empty
-leaf
-leaf-null
+<p><code>x_get_node_type</code> returns one of these constants in its <strong>exit status</strong>; it does
+not write <code>REPLY</code> or another output variable.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Node kind constant</th><th>Meaning</th></tr>
+</thead>
+<tbody>
+<tr><td><code>X_NODE_KIND_OBJ</code></td><td>non-empty object</td></tr>
+<tr><td><code>X_NODE_KIND_ARR</code></td><td>non-empty array</td></tr>
+<tr><td><code>X_NODE_KIND_OBJ_EMPTY</code></td><td>empty object</td></tr>
+<tr><td><code>X_NODE_KIND_ARR_EMPTY</code></td><td>empty array</td></tr>
+<tr><td><code>X_NODE_KIND_LEAF</code></td><td>ordinary leaf</td></tr>
+<tr><td><code>X_NODE_KIND_LEAF_NULL</code></td><td>null leaf</td></tr>
+<tr><td><code>X_NODE_KIND_UNKNOWN</code></td><td>invalid/missing node</td></tr>
+</tbody>
+</table>
+</div>
+<p>The third argument selects the lookup form. The default is a node ID:</p>
+<pre><code class="language-bash">declare -A t=()
+x_init t "$X_TYPE_OBJ"
+x_insert t "{a}$X" "1"
+x_get_node_type t "{a}$X" path
+case $? in
+    "$X_NODE_KIND_LEAF") printf 'node kind: leaf\n' ;;
+    "$X_NODE_KIND_OBJ")  printf 'node kind: object\n' ;;
+    *)                   printf 'other kind\n' ;;
+esac
 </code></pre>
-<p>Empty containers are leaf values in the JSON model: an empty object is <code>{}</code> and
-an empty array is <code>[]</code>. Inserting a child into an empty container upgrades it to
-a normal object or array.</p>
+<p>Output:</p>
+<pre><code class="language-text">node kind: leaf
+</code></pre>
+<p><code>x_get_node_type t "$node_id"</code> looks up an ID. The <code>X_NODE_KIND_*</code> constants
+are also passed to <code>x_walk</code> callbacks and returned by <code>x_iter</code> when its type
+field is enabled; compare them against the constants, not their raw values.</p>
 <h2 id="node-ids"><a class="header" href="#node-ids">Node IDs</a></h2>
-<p>Internal IDs are assigned from <code>max_index</code> and are not reused automatically.
-Deleting a node does not renumber its siblings. For an ordered array, deleting
-index 1 leaves the remaining elements in logical order; their internal IDs stay
-as they are.</p>
+<ul>
+<li>The root ID is <code>X_ROOT_ID</code>. <code>x_init</code> initializes <code>max_index</code> for the next new
+node.</li>
+<li>Each newly created non-root node takes the current <code>max_index</code> and advances
+it. Object keys, array elements, and empty containers all consume IDs.</li>
+<li>Deleting a node removes it and its descendants but does not renumber
+siblings or reuse IDs.</li>
+<li>IDs are local to one tree. An ID from tree <code>t</code> is meaningless in tree <code>u</code>.</li>
+<li><code>x_get_tree</code> copies a subtree into a new tree; the copy root has
+<code>X_ROOT_ID</code>, while copied child IDs are left unchanged and the source
+<code>max_index</code> is retained (so the IDs may be sparse). It does not compact IDs.</li>
+<li><code>x_graft</code>, <code>x_insert</code>, <code>x_flat_to_tree</code>, and the push helpers allocate new
+IDs in the destination tree.</li>
+<li><code>x_rebuild_from_dump</code> and <code>x_id_rebuild</code> generate fresh, compact IDs.</li>
+</ul>
+<p>IDs are matching/bookkeeping tokens, not stable business identifiers. Persist
+logical paths, dump text, or JSON rather than physical IDs. If an array element
+shifts, its ID stays the same but its logical index changes.</p>
 <h2 id="rebuilding"><a class="header" href="#rebuilding">Rebuilding</a></h2>
-<p><code>x_id_rebuild TREE OUT</code> writes a compacted copy of TREE into the already-declared
-associative array OUT. The input tree is unchanged. Use it when you need canonical
-IDs in a dump or comparison; physical IDs are not preserved across a rebuild.
-<code>x_equals</code> compares logical data, including the complete key/value set, and does
-not require rebuilt IDs.</p>
+<p><code>x_id_rebuild TREE OUT</code> writes a compacted copy of <code>TREE</code> into the already
+declared associative array <code>OUT</code>. IDs are reassigned in <code>x_walk</code> visit order
+after <code>X_ROOT_ID</code>, and <code>OUT[max_index]</code> is set to the next free ID. The input
+tree is unchanged. <strong>This is not an in-place operation:</strong> <code>OUT</code> must be a different
+array. Passing the same name for both arguments would clear the input before it
+can be walked.</p>
+<p><code>x_equals A B</code> compares logical data: root kind, every logical index path, node
+kind, and leaf value, including array order. It ignores physical IDs and
+<code>max_index</code>. A rebuild is therefore not required for equality; use
+<code>x_id_rebuild</code> only when you need compact/canonical IDs. See <a href="walk.html#equality-and-ids">Walking, dumping,
+and rebuilding</a>.</p>
+<h2 id="rebuilding-from-dump"><a class="header" href="#rebuilding-from-dump">Rebuilding from dump</a></h2>
+<p><code>x_dump</code> emits a readable representation of logical tree data plus node IDs.
+<code>x_rebuild_from_dump OUT DUMP</code> parses that representation into a fresh tree.
+The dump’s <code>max_index</code> line is ignored; IDs and <code>max_index</code> are regenerated.
+Rebuild handles escaped keys, multiline keys and values, empty containers, and
+arrays. A dump used as interchange data should be passed as a single string, for
+example captured with <code>dump=$(x_dump t)</code>.</p>
+<h2 id="validation-and-platform-limits"><a class="header" href="#validation-and-platform-limits">Validation and platform limits</a></h2>
+<ul>
+<li><code>$X</code> is a reserved structural character. Once a tree exists, do not change
+<code>X</code>; it is only mutable so tests can override it in a subshell.</li>
+<li>Raw carriage return (<code>0x0D</code>) in keys is unsupported on MSYS2 Bash builds, and
+NUL cannot be represented in Bash variables. Keep tree keys and values free
+of both. CR in values is not a portable contract either.</li>
+<li>Keep the default <code>IFS</code> while calling <code>x</code> APIs. Token lists are stored with
+the default space separator.</li>
+<li>A tree is plain associative-array data, but do not serialize it with
+<code>declare -p</code>: use JSON or the dump format. <code>declare -p</code> output is an internal
+representation and is not a compatibility contract.</li>
+</ul>
 
                     </main>
 

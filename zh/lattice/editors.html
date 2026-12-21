@@ -94,10 +94,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-103d8e5d.js";
+            window.path_to_searchindex_js = "../searchindex-eaf5473c.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-e6b8e3b5.js"></script>
+        <script src="../toc-54cf5af2.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -276,10 +276,9 @@ directory   -&gt; 系统文件管理器
 </code></pre>
 <p>它使用执行器的 <code>EDITOR</code> 和 <code>PAGER</code> 变量，而不是 <code>LATTICE_EDITOR</code>。如果你的工作流程需要 GUI 编辑器，请使用你想要的启动器定义一个命令，或使用上面的文件树/执行器打开路径。</p>
 <h2 id="环境变量"><a class="header" href="#环境变量">环境变量</a></h2>
+<h3 id="lattice-编辑器设置"><a class="header" href="#lattice-编辑器设置">Lattice 编辑器设置</a></h3>
 <pre><code class="language-text">LATTICE_EDITOR       编辑器名称或绝对路径
 LATTICE_OPEN_CMD     文件树使用的高级完整启动命令
-EDITOR               供 edit file 等普通命令模板使用
-PAGER                供 view file 等命令模板使用
 </code></pre>
 <p>未设置 <code>LATTICE_EDITOR</code> 时，按以下顺序自动检测：</p>
 <pre><code class="language-text">vim, vim.exe, gvim, gvim.exe
@@ -289,7 +288,35 @@ PAGER                供 view file 等命令模板使用
 <pre><code class="language-bash">tmux show-environment -g LATTICE_EDITOR
 command -v gvim
 </code></pre>
-<p>配置优先级记录在<a href="configuration.html">配置与可移植状态</a>中。<code>env.conf</code> 或机器环境文件中的值是持久的；单条命令的环境变量前缀只对该命令生效。</p>
+<h3 id="标准-editor-和-pager"><a class="header" href="#标准-editor-和-pager">标准 <code>EDITOR</code> 和 <code>PAGER</code></a></h3>
+<p><code>EDITOR</code> 和 <code>PAGER</code> 是普通 shell 变量，不是 Lattice 设置。Lattice 不会用它们从文件树或执行器打开文件。</p>
+<p>它们仅在执行器运行内置命令模板时使用：</p>
+<pre><code class="language-bash"># commands.conf
+lattice_command 'edit file' 'file' 'pane' '${EDITOR:-vi} {{WB_FILE}}'
+lattice_command 'view file' 'file' 'pane' '${PAGER:-less} {{WB_FILE}}'
+</code></pre>
+<p>因此：</p>
+<ul>
+<li><code>EDITOR</code> 用于命令面板的 <code>edit file</code> 命令，<code>PAGER</code> 用于 <code>view file</code>。</li>
+<li>如果未设置，这些命令使用 <code>vi</code> 和 <code>less</code>。</li>
+<li>变量在命令运行时由<strong>执行器 shell</strong> 读取。Lattice 本身不读取它们，它们也不等同于 <code>LATTICE_EDITOR</code>。</li>
+<li>设置 <code>LATTICE_EDITOR</code> 不会改变 <code>edit file</code>；设置 <code>EDITOR</code> 不会改变文件树的 Enter 操作或执行器的 <code>eg</code> 辅助脚本。</li>
+</ul>
+<p>要让这些变量在执行器中生效，请在自定义执行器 rc 中导出它们。使用 <code>env.conf</code> 中的 <code>LATTICE_EXECUTOR_RC</code>：</p>
+<pre><code class="language-bash"># ~/.lattice/env.conf
+LATTICE_EXECUTOR_RC="$HOME/.lattice/executor.rc"
+</code></pre>
+<pre><code class="language-bash"># ~/.lattice/executor.rc
+
+# Keep the built-in prompt and bracketed paste.
+. /path/to/qq_bash/src/lattice_bash/executor/rc.sh
+
+export EDITOR=vim
+export PAGER=less
+# . "$HOME/.bashrc"
+</code></pre>
+<p>执行器默认不读取 <code>~/.bashrc</code>，因此在那里导出 <code>EDITOR</code> 或 <code>PAGER</code> 是不够的。也不要指望用 <code>env.conf</code> 设置它们：Lattice 不会把任意变量转发给执行器。执行器启动规则见<a href="configuration.html#executor-startup">配置</a>。</p>
+<p>配置优先级记录在<a href="configuration.html">配置</a>中。<code>env.conf</code> 或机器环境文件中的值是持久的；单条命令的环境变量前缀只对该命令生效。</p>
 
                     </main>
 
