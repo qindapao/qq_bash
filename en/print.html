@@ -9246,18 +9246,22 @@ generated separately with Pagefind, after the book build:</p>
 </code></pre>
 <p>That writes the search bundle to <code>docs/pagefind/</code>. Node with <code>npx</code> is required
 for this search step; the GitHub Pages workflow runs it after <code>docs/build.sh</code>.</p>
+<p>For a local preview with working search:</p>
+<pre><code class="language-bash">bash docs/serve.sh
+</code></pre>
 <p>To build and open one language directly:</p>
 <pre><code class="language-bash">mdbook build docs/config/en --open
 mdbook build docs/config/zh --open
 </code></pre>
 <p>These direct mdBook commands build the book HTML only; they do not produce the
-Pagefind search bundle. Use <code>bash docs/build.sh</code> when search is needed.</p>
+Pagefind search bundle. Use <code>bash docs/serve.sh</code> for a local search preview.</p>
 <p>After building both languages, open <code>docs/index.html</code>; it opens English by
 default. Every page has an <code>English | 简体中文</code> switch at the top. Pagefind
 requires an HTTP origin, so search does not run when <code>docs/index.html</code> is
 opened directly from disk.</p>
 <p><code>mdbook serve</code> serves only one book and does not include the shared
-<code>docs/images/</code> directory in this layout; use the build-and-open commands above.</p>
+<code>docs/images/</code> directory in this layout; use <code>bash docs/serve.sh</code> for the full
+local preview.</p>
 
                     </main>
 

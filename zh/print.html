@@ -7421,15 +7421,18 @@ bash test_x.sh
 <pre><code class="language-bash">npx --yes pagefind@1.6.0 --site docs
 </code></pre>
 <p>搜索包写入 <code>docs/pagefind/</code>。这一步需要 Node 与 <code>npx</code>；GitHub Pages workflow 会在 <code>docs/build.sh</code> 之后运行它。</p>
+<p>要在本地预览并搜索：</p>
+<pre><code class="language-bash">bash docs/serve.sh
+</code></pre>
 <p>直接构建并打开一种语言：</p>
 <pre><code class="language-bash">mdbook build docs/config/en --open
 mdbook build docs/config/zh --open
 </code></pre>
-<p>这些直接的 mdBook 命令只生成书籍 HTML，不会生成 Pagefind 搜索包。需要搜索时使用 <code>bash docs/build.sh</code>。</p>
+<p>这些直接的 mdBook 命令只生成书籍 HTML，不会生成 Pagefind 搜索包。本地需要搜索预览时使用 <code>bash docs/serve.sh</code>。</p>
 <p>两种语言都构建后，用浏览器打开 <code>docs/index.html</code>，默认进入英文文档。每个页面顶部都有
 <code>English | 简体中文</code> 切换。Pagefind 需要 HTTP 站点，因此直接通过文件路径打开 <code>docs/index.html</code> 时搜索不会运行。</p>
 <p><code>mdbook serve</code> 只服务一本书，并且不会包含这种目录结构下的共享
-<code>docs/images/</code>；请使用上面的构建并打开命令。</p>
+<code>docs/images/</code>；完整本地预览请使用 <code>bash docs/serve.sh</code>。</p>
 
                     </main>
 
