@@ -36,10 +36,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-162ef6fa.js";
+            window.path_to_searchindex_js = "searchindex-30bb56c0.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-54ba51c4.js"></script>
+        <script src="toc-65049820.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -176,9 +176,28 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="qq_bash"><a class="header" href="#qq_bash">qq_bash</a></h1>
-<p>qq_bash is a pure-Bash toolkit and a set of applications built on it. It does
-not require a Node, Python, or game runtime; the code is Bash, and the generated
-HTML documentation is the only non-Bash artifact.</p>
+<p><strong>A tmux workbench, a pure-Bash toolkit, and an ASCII shooter — all in Bash.</strong></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="images/lattice_2.png" alt="Lattice running in a real project directory"><span class="img-wrapper"><img src="images/lattice_2.png" alt="Lattice running in a real project directory"></span></label></p>
+<p>If you already work in tmux, type shell commands all day, and keep forgetting the
+exact flags of a command you use once a month, start with <strong>Lattice</strong>. It puts a
+file tree, a searchable command palette, and a normal Bash executor in one
+session. Save a command once, find it later, add the path or register you need,
+review the result, then send it.</p>
+<p><code>qq_bash</code> is also the library Lattice is built from (<code>bashlib</code>: the <code>x</code> tree,
+the <code>xo</code> object system, strings, arrays, and more), plus <code>strafe_bash</code>, an ASCII
+bullet-hell game used as a stress test for that library. There is no Node,
+Python, or game runtime; everything is Bash.</p>
+<h2 id="try-it"><a class="header" href="#try-it">Try it</a></h2>
+<ul>
+<li><a href="#installation">Installation</a> — there is no package installer; clone the
+repository and check the requirements.</li>
+<li><a href="#try-lattice">Try Lattice</a> — launch the workbench.</li>
+<li><a href="#try-strafe_bash">Try strafe_bash</a> — launch the game.</li>
+<li><a href="lattice/README.html">Lattice user guide</a> — what the workbench does and how to
+drive it.</li>
+<li><a href="strafe_bash/README.html">strafe_bash user guide</a> — controls and gameplay.</li>
+<li><a href="library/README.html">Bash library guide</a> — <code>x</code>, <code>xo</code>, and utility modules.</li>
+</ul>
 <h2 id="what-is-in-this-repository"><a class="header" href="#what-is-in-this-repository">What is in this repository?</a></h2>
 <ul>
 <li><strong>lattice_bash</strong> — a tmux workbench with a file tree, a command palette, and
@@ -190,59 +209,73 @@ object system.</li>
 <p>You should know basic Bash and how to use a terminal. Each guide explains the
 rest. The project is not a general-purpose desktop environment or a replacement
 for your existing shell.</p>
-<h2 id="requirements"><a class="header" href="#requirements">Requirements</a></h2>
-<ul>
-<li>Bash 4.4.23 or newer. Bash 5+ is the supported performance target.</li>
-<li>A UTF-8 locale for text and character-width behavior.</li>
-<li><code>tmux</code> for Lattice.</li>
-<li>GNU findutils (<code>find</code> with <code>-printf</code>) for Lattice’s tree listing.</li>
-<li><code>gobolt</code> is optional; it is needed only by the JSON helpers and the tests
-that exercise them.</li>
-</ul>
-<h2 id="start-here"><a class="header" href="#start-here">Start here</a></h2>
-<ul>
-<li><a href="#quick-start">Quick start</a> — the shortest path to running Lattice and the
-game.</li>
-<li><a href="lattice/README.html">Lattice user guide</a> — intended for users of the
-workbench.</li>
-<li><a href="strafe_bash/README.html">strafe_bash user guide</a> — controls and gameplay.</li>
-<li><a href="library/README.html">Bash library guide</a> — <code>x</code>, <code>xo</code>, and utility modules.</li>
-</ul>
 <p>The root repository <a href="https://github.com/qindapao/qq_bash">README</a> is kept
 short. The developer-oriented material lives in the repository’s <code>DEVELOP.md</code>
 and <code>CONSTITUTION.md</code> files.</p>
 <div style="break-before: page; page-break-before: always;"></div>
-<h1 id="quick-start"><a class="header" href="#quick-start">Quick start</a></h1>
-<h2 id="requirements-1"><a class="header" href="#requirements-1">Requirements</a></h2>
+<h1 id="installation"><a class="header" href="#installation">Installation</a></h1>
+<p>There is <strong>no installation step</strong> for qq_bash: no package, no installer, and no
+build. It is a source checkout that runs from the directory you clone. The
+generated HTML documentation is the only build artifact.</p>
+<h2 id="requirements"><a class="header" href="#requirements">Requirements</a></h2>
 <pre><code class="language-text">Bash 4.4.23+ (Bash 5+ recommended)
 tmux (for Lattice)
 GNU findutils (find with -printf, for Lattice's tree)
 a UTF-8 terminal
 </code></pre>
-<p>The optional <code>gobolt</code> command is only needed for JSON helpers such as
-<code>x_from_json</code> and <code>x_to_json</code>.</p>
-<h2 id="run-lattice"><a class="header" href="#run-lattice">Run Lattice</a></h2>
+<p>Install the missing tools with your operating system’s package manager. On
+macOS, install GNU findutils with <code>brew install findutils</code> and make sure the
+<code>find</code> command Lattice runs supports <code>-printf</code>. If you use a non-system Bash,
+make sure it is the one that runs <code>lattice.sh</code>.</p>
+<p><code>gobolt</code> is optional; it is needed only for the <code>x</code> JSON helpers and the tests
+that exercise them. See
+<a href="https://github.com/qindapao/common_tool">common_tool</a>. <code>jq</code> is optional and is
+needed only by the <code>@jq</code> pipeline skeleton.</p>
+<h2 id="get-the-source"><a class="header" href="#get-the-source">Get the source</a></h2>
+<pre><code class="language-bash">git clone https://github.com/qindapao/qq_bash.git
+cd qq_bash
+</code></pre>
+<p>No file needs to be copied into <code>PATH</code>, <code>~/.local</code>, or a system directory. Run
+the launchers from the checkout.</p>
+<h2 id="check-the-shell"><a class="header" href="#check-the-shell">Check the shell</a></h2>
+<pre><code class="language-bash">bash --version      # 4.4.23 or newer
+tmux -V             # required for Lattice
+find --version      # GNU findutils, required for Lattice's tree
+</code></pre>
+<h2 id="next"><a class="header" href="#next">Next</a></h2>
+<ul>
+<li>To use the workbench, continue with <a href="#try-lattice">Try Lattice</a>.</li>
+<li>To use the library directly, see the
+<a href="library/README.html">Bash library guide</a>.</li>
+</ul>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="try-qq_bash"><a class="header" href="#try-qq_bash">Try qq_bash</a></h1>
+<p>After the checkout and requirements are ready, start with whichever part
+interests you.</p>
+<h2 id="try-lattice"><a class="header" href="#try-lattice">Try Lattice</a></h2>
 <p>From the repository root:</p>
 <pre><code class="language-bash">./src/lattice_bash/lattice.sh --root "$PWD"
 </code></pre>
-<p>Lattice starts a tmux session with two panes:</p>
-<pre><code class="language-text">left  : file tree + command palette
-right : executor shell
-</code></pre>
+<p>Lattice starts a tmux session with a file tree and command palette on the left
+and an ordinary Bash executor on the right. The palette is the part to try
+first: store the commands you already retype, then add the file or directory
+context from the tree.</p>
 <p>Useful keys inside the workbench:</p>
 <pre><code class="language-text">:        open the command palette
 /        search commands
 Enter    send the selected command
 @name    (palette) insert a command skeleton without executing it
-@pipe/@grep (palette, after a partial executor line) insert a pipeline fragment
 @a/@b/@c (tree) store the selected tree path in register A / B / C
 Ctrl-t   pin the selected command to the top
 R        reload the command list
-Ctrl-g   quit
+p        preview the selected command
+Ctrl-g   quit and close the Lattice session
 </code></pre>
+<p>The complete key list, the reasons behind the bindings, and the source files to
+edit are in <a href="#keybindings">Keybindings</a>.</p>
 <p>For configuration, tmux integration, and the security model, see the
 <a href="lattice/README.html">Lattice user guide</a>.</p>
-<h2 id="run-the-game"><a class="header" href="#run-the-game">Run the game</a></h2>
+<h2 id="try-strafe_bash"><a class="header" href="#try-strafe_bash">Try strafe_bash</a></h2>
 <pre><code class="language-bash">./src/strafe_bash/strafe_bash.sh
 </code></pre>
 <p>The game is designed for a real terminal. Choose a plane with <code>1</code>-<code>4</code>, then press
@@ -252,6 +285,7 @@ Enter or Space to start. Press <code>Q</code> to quit. Run
 <ul>
 <li><a href="lattice/README.html">Lattice user guide</a></li>
 <li><a href="#pipeline-skeletons-1">Pipeline skeletons</a></li>
+<li><a href="library/README.html">Bash library guide</a></li>
 <li>The repository’s developer documentation for architecture, performance, and
 testing details.</li>
 </ul>
@@ -261,6 +295,7 @@ testing details.</li>
 Bash shell in one session. It is aimed at the command you almost remember: save
 it once, find it later, add file or directory context, and send it to the right
 pane.</p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="images/lattice_2.png" alt="Lattice command palette and executor in a real project directory"><span class="img-wrapper"><img src="images/lattice_2.png" alt="Lattice command palette and executor in a real project directory"></span></label></p>
 <h2 id="what-it-is-not"><a class="header" href="#what-it-is-not">What it is not</a></h2>
 <p>Lattice is not a full terminal emulator, a file manager with previews, or a
 plugin platform. The file tree exists to provide context for commands and to
@@ -289,7 +324,7 @@ file.</p>
 </tbody>
 </table>
 </div>
-<h2 id="requirements-2"><a class="header" href="#requirements-2">Requirements</a></h2>
+<h2 id="requirements-1"><a class="header" href="#requirements-1">Requirements</a></h2>
 <pre><code class="language-text">Bash 4.4.23+ (Bash 5+ recommended)
 tmux
 GNU findutils (find with -printf)
@@ -298,15 +333,13 @@ a UTF-8 terminal
 <p>On macOS, install GNU findutils (<code>brew install findutils</code>) and make sure the
 <code>find</code> command Lattice runs supports <code>-printf</code>.</p>
 <p><code>gobolt</code> is not required for Lattice.</p>
-<h2 id="start"><a class="header" href="#start">Start</a></h2>
+<h2 id="try-lattice-1"><a class="header" href="#try-lattice-1">Try Lattice</a></h2>
 <p>From the repository root:</p>
 <pre><code class="language-bash">./src/lattice_bash/lattice.sh --root "$PWD"
 </code></pre>
-<p>Lattice creates a tmux session with two panes:</p>
-<pre><code class="language-text">left  : file tree + command palette (Lattice TUI)
-right : executor shell (Bash with Lattice's own rc file)
-</code></pre>
-<p>The executor is started as <code>bash --noprofile --rcfile src/lattice_bash/executor/rc.sh -i</code>. It does not read <code>~/.bashrc</code> or a login
+<p>Lattice creates a tmux session with a file tree and command palette in the left
+pane and an ordinary Bash executor in the right pane. The executor is started as
+<code>bash --noprofile --rcfile src/lattice_bash/executor/rc.sh -i</code>. It does not read <code>~/.bashrc</code> or a login
 profile. Put aliases, functions, and editor environment setup in
 <code>src/lattice_bash/executor/rc.sh</code>, or source your own file from there.</p>
 <h2 id="first-five-minutes"><a class="header" href="#first-five-minutes">First five minutes</a></h2>
@@ -320,6 +353,8 @@ R        reload the command list
 p        preview the selected command (or right-click)
 Ctrl-g   quit and close the Lattice session
 </code></pre>
+<p>For the complete key list, the reasons behind the bindings, and the source
+files to edit, see <a href="#keybindings">Keybindings</a>.</p>
 <p>The directory currently open in the tree is available as <code>{{WB_DIR}}</code>. The
 selected file, if any, is <code>{{WB_FILE}}</code>; it is empty when a directory is
 selected. Registers <code>{{WB_A}}</code>, <code>{{WB_B}}</code>, <code>{{WB_C}}</code>, and the current
@@ -339,7 +374,8 @@ finished pipeline before pressing Enter. See <a href="#pipeline-skeletons-1">Pip
 <p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="images/demos/lattice-parameter-form.gif" alt="Lattice parameter form"><span class="img-wrapper"><img src="images/demos/lattice-parameter-form.gif" alt="Lattice parameter form"></span></label></p>
 <h2 id="guide"><a class="header" href="#guide">Guide</a></h2>
 <ul>
-<li><a href="#starting-lattice">Starting Lattice and the tmux layout</a></li>
+<li><a href="#try-lattice-2">Try Lattice and the tmux layout</a></li>
+<li><a href="#keybindings">Keybindings and where to change them</a></li>
 <li><a href="#the-command-palette">The command palette</a></li>
 <li><a href="#the-file-tree">The file tree</a></li>
 <li><a href="#opening-files-and-editors">Opening files and editors</a></li>
@@ -357,7 +393,8 @@ finished pipeline before pressing Enter. See <a href="#pipeline-skeletons-1">Pip
 <p>The repository also keeps the implementation notes in
 <a href="https://github.com/qindapao/qq_bash/blob/main/src/lattice_bash/DEVELOP.md"><code>src/lattice_bash/DEVELOP.md</code></a>.</p>
 <div style="break-before: page; page-break-before: always;"></div>
-<h1 id="starting-lattice"><a class="header" href="#starting-lattice">Starting Lattice</a></h1>
+<h1 id="try-lattice-2"><a class="header" href="#try-lattice-2">Try Lattice</a></h1>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="images/lattice_2.png" alt="Lattice command palette and executor in a real project directory"><span class="img-wrapper"><img src="images/lattice_2.png" alt="Lattice command palette and executor in a real project directory"></span></label></p>
 <h2 id="requirements-and-launch"><a class="header" href="#requirements-and-launch">Requirements and launch</a></h2>
 <pre><code class="language-bash">cd /path/to/qq_bash
 ./src/lattice_bash/lattice.sh --root "$PWD"
@@ -366,12 +403,8 @@ finished pipeline before pressing Enter. See <a href="#pipeline-skeletons-1">Pip
 session, plain <code>lattice.sh</code> runs the TUI in the current pane instead of creating
 a nested session. Use a separate terminal, or <code>--tui</code> for an existing split,
 when you want that behavior.</p>
-<p>The session has two panes:</p>
-<pre><code class="language-text">┌──────────────────────────┬──────────────────────────────────────────────┐
-│ Lattice TUI              │ executor shell                               │
-│ file tree + commands     │ Bash shell started by Lattice                │
-└──────────────────────────┴──────────────────────────────────────────────┘
-</code></pre>
+<p>The session has two panes: the Lattice TUI (file tree and command palette) on the
+left and the executor shell on the right.</p>
 <p>The right pane is the executor. Lattice marks it as the executor instead of
 relying on pane order, so resizing or splitting panes does not change which pane
 receives commands. Its shell is started as <code>bash --noprofile --rcfile src/lattice_bash/executor/rc.sh -i</code>; it does not read <code>~/.bashrc</code>. Put shell
@@ -436,6 +469,94 @@ not affect command sending.</li>
 <li>If the TUI is started without an executor pane, sending a command reports an
 error. Start the workbench from the launcher, not inside an arbitrary split.</li>
 </ul>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="keybindings"><a class="header" href="#keybindings">Keybindings</a></h1>
+<p>Lattice has two kinds of keys: keys handled by the Bash TUI in the left pane,
+and tmux prefix bindings that work from any pane. The TUI keys are deliberately
+small and mostly follow the conventions of <code>less</code>, <code>vim</code>, and a file tree.</p>
+<h2 id="tree-pane"><a class="header" href="#tree-pane">Tree pane</a></h2>
+<pre><code class="language-text">j/k, Up/Down     move the selection
+Home/End         first/last entry
+Enter            enter a directory or open a file
+h, Backspace     parent directory
+r                refresh the tree
+.                toggle hidden files
+o                open the selected directory in the file manager
+y                copy the selected path to the clipboard
+@a/@b/@c         store the selected path in register A/B/C
+:                open the command palette
+/                search the tree
+H                command history
+Ctrl-r           recent commands
+R                reload commands.conf
+?                help
+Ctrl-g           quit and close the Lattice session
+</code></pre>
+<p>In the tree, plain <code>q</code> is intentionally disabled: <code>q</code> is too easy to hit by
+accident, so <code>Ctrl-g</code> is the explicit quit key.</p>
+<h2 id="command-palette-and-history"><a class="header" href="#command-palette-and-history">Command palette and history</a></h2>
+<pre><code class="language-text">Enter            send the selected command
+p                preview the selected command
+Esc              leave the current list/form
+/                search commands
+Alt-Up/Down      move a command in the palette order
+Ctrl-t           pin the selected command to the top
+@name            insert a command skeleton without executing it
+R                reload commands.conf
+</code></pre>
+<p>A command whose name starts with <code>@</code> is insert-only. Lattice pastes it into the
+executor without pressing Enter and moves focus there. This is a guard against
+an accidental submission, not a sandbox: a user can still press Enter, and a
+command without <code>@</code> still runs when sent with Enter. Raw <code>[{NAME}]</code> placeholders
+also force insert-only mode. See <a href="#security-and-trust">Security and trust</a> for the exact
+trust model.</p>
+<h2 id="tmux-prefix-bindings"><a class="header" href="#tmux-prefix-bindings">tmux prefix bindings</a></h2>
+<p>Lattice keeps the normal tmux prefix, so the following combinations start with
+<code>Ctrl-b</code> and work from any pane:</p>
+<pre><code class="language-text">Ctrl-b a/b/c     store the system clipboard in register A/B/C
+Ctrl-b v         refresh the WB_CLIP value
+Ctrl-b e         open the tmux buffer as a file[:line] or directory
+Ctrl-b z         zoom the pane (asks for confirmation)
+Ctrl-b x         close the pane; protected for the TUI and executor
+Ctrl-b d         detach; the session remains
+</code></pre>
+<p><code>Ctrl-b c</code> is overridden to store register C, so it no longer opens a new
+window while Lattice is running. The <a href="#tmux-integration">tmux integration</a> page explains
+how to restore it and lists the mouse bindings.</p>
+<h2 id="why-the-keys-look-like-this"><a class="header" href="#why-the-keys-look-like-this">Why the keys look like this</a></h2>
+<ul>
+<li><code>j/k</code> and the arrow keys are both accepted so the tree and palette work with
+either a vi or a terminal-navigation habit. <code>Home</code>/<code>End</code> and <code>Ctrl-n/p</code> cover
+the other common navigation style.</li>
+<li><code>Ctrl-b</code> is left as the tmux prefix. Lattice does not introduce a second
+prefix; it adds a few prefix bindings for registers, the editor opener,
+zooming, and protected closing, and documents the tmux bindings it overrides.</li>
+<li><code>Enter</code> sends the selected ordinary command; <code>p</code> opens a preview first. <code>@</code>
+commands and raw placeholders are inserted for review instead of being sent.</li>
+<li><code>@</code> marks the two “attach something” actions in the UI: a register target in
+the tree and an insert-only command skeleton in the palette.</li>
+<li>Plain <code>q</code> is disabled in the tree because it is an easy accidental exit;
+<code>Ctrl-g</code> is the explicit close key shown in the help overlay. tmux’s own
+detach and kill bindings still apply.</li>
+</ul>
+<h2 id="where-to-change-them"><a class="header" href="#where-to-change-them">Where to change them</a></h2>
+<p>There is no separate keymap file. The keys are implemented in the source and
+documented in the help overlay:</p>
+<pre><code class="language-text">src/lattice_bash/ui/event.sh     TUI key handlers
+src/lattice_bash/ui/render.sh    help overlay and footer text
+src/lattice_bash/cmd/tmux.sh     tmux prefix and mouse bindings
+src/lattice_bash/config/commands.conf
+                                  built-in commands and @ skeletons
+</code></pre>
+<p>In <code>event.sh</code>, the main handlers are <code>lattice_handle_tree_key</code>,
+<code>lattice_handle_commands_key</code>, <code>lattice_handle_history_key</code>,
+<code>lattice_handle_form_key</code>, and <code>lattice_handle_key</code>. The tmux prefix and mouse
+bindings are installed by <code>lattice_tmux_mouse_on</code>.</p>
+<p>When you change a key, update the matching line in <code>lattice_render_help</code> (and
+the footer, if it mentions the key) so pressing <code>?</code> still tells the truth.
+Restart the Lattice session after changing TUI or tmux bindings; <code>R</code> reloads
+commands only. Defining an <code>@</code> command in <code>commands.user.conf</code> changes the
+palette’s insert-only behavior, not the keymap.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="the-command-palette"><a class="header" href="#the-command-palette">The command palette</a></h1>
 <p>Press <code>:</code> from the file tree to open the command palette. The palette is a
@@ -1341,10 +1462,12 @@ OSC links or clipboard access
 <p>These codes can break the TUI or the tmux paste used to send the command. If a
 command needs that kind of terminal control, put it in a script and run the
 script instead.</p>
-<h2 id="lattice-cannot-prevent-a-deliberate-enter"><a class="header" href="#lattice-cannot-prevent-a-deliberate-enter">Lattice cannot prevent a deliberate Enter</a></h2>
-<p>A user can run any command they type or paste. Lattice prevents an accidental
-run of a dangerous skeleton; it cannot prevent someone from pressing Enter on
-purpose. Treat the executor as the user’s normal shell.</p>
+<h2 id="insert-only-is-a-guard-not-a-sandbox"><a class="header" href="#insert-only-is-a-guard-not-a-sandbox">Insert-only is a guard, not a sandbox</a></h2>
+<p>An <code>@</code> command is sent in insert mode: Lattice pastes it into the executor
+without pressing Enter, then moves focus there. That reduces accidental
+submission, but it is not a guarantee or a security boundary. A user can still
+press Enter, a command without <code>@</code> can run when sent, and configuration files
+are trusted Bash. Treat the executor as the user’s normal shell.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="tmux-integration"><a class="header" href="#tmux-integration">tmux integration</a></h1>
 <p>Lattice runs inside a normal tmux session. The left pane is the Bash TUI; the
@@ -1469,7 +1592,7 @@ one argument.</p>
 <h2 id="the-workbench-pane-is-too-narrow"><a class="header" href="#the-workbench-pane-is-too-narrow">The workbench pane is too narrow</a></h2>
 <p>The TUI needs roughly 24 columns. Resize with tmux’s native bindings; border
 dragging is disabled by default because it can collapse the TUI before a resize
-event arrives. See <a href="#starting-lattice">Starting Lattice</a>.</p>
+event arrives. See <a href="#try-lattice-2">Try Lattice</a>.</p>
 <h2 id="history-contains-sensitive-values"><a class="header" href="#history-contains-sensitive-values">History contains sensitive values</a></h2>
 <p>History stores the final expanded command. A template using <code>{{WB_CLIP}}</code>
 therefore stores the clipboard text. Clear or protect <code>history.tsv</code> if that
@@ -1486,7 +1609,8 @@ crash bypasses cleanup, use <code>reset</code> or a fresh terminal.</p>
 dodge many bullets, and shoot automatically. It is written in Bash. It also
 exercises the project’s object system and tree. The game is about positioning,
 timing, choosing a plane, and surviving bosses.</p>
-<h2 id="start-1"><a class="header" href="#start-1">Start</a></h2>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="images/strafe_bash.gif" alt="strafe_bash gameplay"><span class="img-wrapper"><img src="images/strafe_bash.gif" alt="strafe_bash gameplay"></span></label></p>
+<h2 id="try-strafe_bash-1"><a class="header" href="#try-strafe_bash-1">Try strafe_bash</a></h2>
 <pre><code class="language-bash">cd /path/to/qq_bash
 ./src/strafe_bash/strafe_bash.sh
 ./src/strafe_bash/strafe_bash.sh -t light
@@ -1508,7 +1632,6 @@ S          save while paused
 two cells below the plane. Mouse capture is enabled during play, so terminal
 text selection is unavailable until the game exits.</p>
 <h2 id="demos-1"><a class="header" href="#demos-1">Demos</a></h2>
-<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="images/strafe_bash.gif" alt="strafe_bash gameplay"><span class="img-wrapper"><img src="images/strafe_bash.gif" alt="strafe_bash gameplay"></span></label></p>
 <p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="images/demos/strafe-plane-select.gif" alt="strafe_bash plane selection"><span class="img-wrapper"><img src="images/demos/strafe-plane-select.gif" alt="strafe_bash plane selection"></span></label></p>
 <p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="images/demos/strafe-boss-phase.gif" alt="strafe_bash boss phase"><span class="img-wrapper"><img src="images/demos/strafe-boss-phase.gif" alt="strafe_bash boss phase"></span></label></p>
 <h2 id="manual"><a class="header" href="#manual">Manual</a></h2>

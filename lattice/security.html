@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-162ef6fa.js";
+            window.path_to_searchindex_js = "../searchindex-30bb56c0.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-54ba51c4.js"></script>
+        <script src="../toc-65049820.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -226,10 +226,12 @@ OSC links or clipboard access
 <p>These codes can break the TUI or the tmux paste used to send the command. If a
 command needs that kind of terminal control, put it in a script and run the
 script instead.</p>
-<h2 id="lattice-cannot-prevent-a-deliberate-enter"><a class="header" href="#lattice-cannot-prevent-a-deliberate-enter">Lattice cannot prevent a deliberate Enter</a></h2>
-<p>A user can run any command they type or paste. Lattice prevents an accidental
-run of a dangerous skeleton; it cannot prevent someone from pressing Enter on
-purpose. Treat the executor as the user’s normal shell.</p>
+<h2 id="insert-only-is-a-guard-not-a-sandbox"><a class="header" href="#insert-only-is-a-guard-not-a-sandbox">Insert-only is a guard, not a sandbox</a></h2>
+<p>An <code>@</code> command is sent in insert mode: Lattice pastes it into the executor
+without pressing Enter, then moves focus there. That reduces accidental
+submission, but it is not a guarantee or a security boundary. A user can still
+press Enter, a command without <code>@</code> can run when sent, and configuration files
+are trusted Bash. Treat the executor as the user’s normal shell.</p>
 
                     </main>
 

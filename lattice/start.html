@@ -3,7 +3,7 @@
     <head>
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
-        <title>Starting Lattice - qq_bash</title>
+        <title>Try Lattice - qq_bash</title>
 
 
         <!-- Custom HTML head -->
@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-162ef6fa.js";
+            window.path_to_searchindex_js = "../searchindex-30bb56c0.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-54ba51c4.js"></script>
+        <script src="../toc-65049820.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -174,7 +174,8 @@
 
                 <div id="mdbook-content" class="content">
                     <main>
-                        <h1 id="starting-lattice"><a class="header" href="#starting-lattice">Starting Lattice</a></h1>
+                        <h1 id="try-lattice"><a class="header" href="#try-lattice">Try Lattice</a></h1>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="../images/lattice_2.png" alt="Lattice command palette and executor in a real project directory"><span class="img-wrapper"><img src="../images/lattice_2.png" alt="Lattice command palette and executor in a real project directory"></span></label></p>
 <h2 id="requirements-and-launch"><a class="header" href="#requirements-and-launch">Requirements and launch</a></h2>
 <pre><code class="language-bash">cd /path/to/qq_bash
 ./src/lattice_bash/lattice.sh --root "$PWD"
@@ -183,12 +184,8 @@
 session, plain <code>lattice.sh</code> runs the TUI in the current pane instead of creating
 a nested session. Use a separate terminal, or <code>--tui</code> for an existing split,
 when you want that behavior.</p>
-<p>The session has two panes:</p>
-<pre><code class="language-text">┌──────────────────────────┬──────────────────────────────────────────────┐
-│ Lattice TUI              │ executor shell                               │
-│ file tree + commands     │ Bash shell started by Lattice                │
-└──────────────────────────┴──────────────────────────────────────────────┘
-</code></pre>
+<p>The session has two panes: the Lattice TUI (file tree and command palette) on the
+left and the executor shell on the right.</p>
 <p>The right pane is the executor. Lattice marks it as the executor instead of
 relying on pane order, so resizing or splitting panes does not change which pane
 receives commands. Its shell is started as <code>bash --noprofile --rcfile src/lattice_bash/executor/rc.sh -i</code>; it does not read <code>~/.bashrc</code>. Put shell
@@ -262,7 +259,7 @@ error. Start the workbench from the launcher, not inside an arbitrary split.</li
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
-                            <a rel="next prefetch" href="../lattice/palette.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="../lattice/keybindings.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -276,7 +273,7 @@ error. Start the workbench from the launcher, not inside an arbitrary split.</li
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
-                    <a rel="next prefetch" href="../lattice/palette.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="../lattice/keybindings.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>

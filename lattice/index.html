@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-162ef6fa.js";
+            window.path_to_searchindex_js = "../searchindex-30bb56c0.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-54ba51c4.js"></script>
+        <script src="../toc-65049820.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -179,6 +179,7 @@
 Bash shell in one session. It is aimed at the command you almost remember: save
 it once, find it later, add file or directory context, and send it to the right
 pane.</p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="../images/lattice_2.png" alt="Lattice command palette and executor in a real project directory"><span class="img-wrapper"><img src="../images/lattice_2.png" alt="Lattice command palette and executor in a real project directory"></span></label></p>
 <h2 id="what-it-is-not"><a class="header" href="#what-it-is-not">What it is not</a></h2>
 <p>Lattice is not a full terminal emulator, a file manager with previews, or a
 plugin platform. The file tree exists to provide context for commands and to
@@ -216,15 +217,13 @@ a UTF-8 terminal
 <p>On macOS, install GNU findutils (<code>brew install findutils</code>) and make sure the
 <code>find</code> command Lattice runs supports <code>-printf</code>.</p>
 <p><code>gobolt</code> is not required for Lattice.</p>
-<h2 id="start"><a class="header" href="#start">Start</a></h2>
+<h2 id="try-lattice"><a class="header" href="#try-lattice">Try Lattice</a></h2>
 <p>From the repository root:</p>
 <pre><code class="language-bash">./src/lattice_bash/lattice.sh --root "$PWD"
 </code></pre>
-<p>Lattice creates a tmux session with two panes:</p>
-<pre><code class="language-text">left  : file tree + command palette (Lattice TUI)
-right : executor shell (Bash with Lattice's own rc file)
-</code></pre>
-<p>The executor is started as <code>bash --noprofile --rcfile src/lattice_bash/executor/rc.sh -i</code>. It does not read <code>~/.bashrc</code> or a login
+<p>Lattice creates a tmux session with a file tree and command palette in the left
+pane and an ordinary Bash executor in the right pane. The executor is started as
+<code>bash --noprofile --rcfile src/lattice_bash/executor/rc.sh -i</code>. It does not read <code>~/.bashrc</code> or a login
 profile. Put aliases, functions, and editor environment setup in
 <code>src/lattice_bash/executor/rc.sh</code>, or source your own file from there.</p>
 <h2 id="first-five-minutes"><a class="header" href="#first-five-minutes">First five minutes</a></h2>
@@ -238,6 +237,8 @@ R        reload the command list
 p        preview the selected command (or right-click)
 Ctrl-g   quit and close the Lattice session
 </code></pre>
+<p>For the complete key list, the reasons behind the bindings, and the source
+files to edit, see <a href="keybindings.html">Keybindings</a>.</p>
 <p>The directory currently open in the tree is available as <code>{{WB_DIR}}</code>. The
 selected file, if any, is <code>{{WB_FILE}}</code>; it is empty when a directory is
 selected. Registers <code>{{WB_A}}</code>, <code>{{WB_B}}</code>, <code>{{WB_C}}</code>, and the current
@@ -257,7 +258,8 @@ finished pipeline before pressing Enter. See <a href="pipelines.html">Pipeline s
 <p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="../images/demos/lattice-parameter-form.gif" alt="Lattice parameter form"><span class="img-wrapper"><img src="../images/demos/lattice-parameter-form.gif" alt="Lattice parameter form"></span></label></p>
 <h2 id="guide"><a class="header" href="#guide">Guide</a></h2>
 <ul>
-<li><a href="start.html">Starting Lattice and the tmux layout</a></li>
+<li><a href="start.html">Try Lattice and the tmux layout</a></li>
+<li><a href="keybindings.html">Keybindings and where to change them</a></li>
 <li><a href="palette.html">The command palette</a></li>
 <li><a href="tree.html">The file tree</a></li>
 <li><a href="editors.html">Opening files and editors</a></li>
@@ -279,7 +281,7 @@ finished pipeline before pressing Enter. See <a href="pipelines.html">Pipeline s
 
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="../quick-start.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <a rel="prev" href="../try-it.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
@@ -293,7 +295,7 @@ finished pipeline before pressing Enter. See <a href="pipelines.html">Pipeline s
             </div>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="../quick-start.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                    <a rel="prev" href="../try-it.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 

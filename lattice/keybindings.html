@@ -3,7 +3,7 @@
     <head>
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
-        <title>Quick start - qq_bash</title>
+        <title>Keybindings - qq_bash</title>
 
 
         <!-- Custom HTML head -->
@@ -12,33 +12,33 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="theme-color" content="#ffffff">
 
-        <link rel="icon" href="favicon-de23e50b.svg">
-        <link rel="shortcut icon" href="favicon-8114d1fc.png">
-        <link rel="stylesheet" href="css/variables-8adf115d.css">
-        <link rel="stylesheet" href="css/general-e96d0476.css">
-        <link rel="stylesheet" href="css/chrome-d279d366.css">
-        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+        <link rel="icon" href="../favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="../favicon-8114d1fc.png">
+        <link rel="stylesheet" href="../css/variables-8adf115d.css">
+        <link rel="stylesheet" href="../css/general-e96d0476.css">
+        <link rel="stylesheet" href="../css/chrome-d279d366.css">
+        <link rel="stylesheet" href="../css/print-9e4910d8.css" media="print">
 
         <!-- Fonts -->
-        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+        <link rel="stylesheet" href="../fonts/fonts-9644e21d.css">
 
         <!-- Highlight.js Stylesheets -->
-        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
-        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
-        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+        <link rel="stylesheet" id="mdbook-highlight-css" href="../highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="../tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
 
 
         <!-- Provide site root and default themes to javascript -->
         <script>
-            const path_to_root = "";
+            const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-162ef6fa.js";
+            window.path_to_searchindex_js = "../searchindex-30bb56c0.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-54ba51c4.js"></script>
+        <script src="../toc-65049820.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -105,7 +105,7 @@
             <!-- populated by js -->
             <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
             <noscript>
-                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+                <iframe class="sidebar-iframe-outer" src="../toc.html"></iframe>
             </noscript>
             <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
                 <div class="sidebar-resize-indicator"></div>
@@ -140,7 +140,7 @@
                     <h1 class="menu-title">qq_bash</h1>
 
                     <div class="right-buttons">
-                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                        <a href="../print.html" title="Print this book" aria-label="Print this book">
                             <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
                         </a>
 
@@ -174,59 +174,103 @@
 
                 <div id="mdbook-content" class="content">
                     <main>
-                        <h1 id="quick-start"><a class="header" href="#quick-start">Quick start</a></h1>
-<h2 id="requirements"><a class="header" href="#requirements">Requirements</a></h2>
-<pre><code class="language-text">Bash 4.4.23+ (Bash 5+ recommended)
-tmux (for Lattice)
-GNU findutils (find with -printf, for Lattice's tree)
-a UTF-8 terminal
+                        <h1 id="keybindings"><a class="header" href="#keybindings">Keybindings</a></h1>
+<p>Lattice has two kinds of keys: keys handled by the Bash TUI in the left pane,
+and tmux prefix bindings that work from any pane. The TUI keys are deliberately
+small and mostly follow the conventions of <code>less</code>, <code>vim</code>, and a file tree.</p>
+<h2 id="tree-pane"><a class="header" href="#tree-pane">Tree pane</a></h2>
+<pre><code class="language-text">j/k, Up/Down     move the selection
+Home/End         first/last entry
+Enter            enter a directory or open a file
+h, Backspace     parent directory
+r                refresh the tree
+.                toggle hidden files
+o                open the selected directory in the file manager
+y                copy the selected path to the clipboard
+@a/@b/@c         store the selected path in register A/B/C
+:                open the command palette
+/                search the tree
+H                command history
+Ctrl-r           recent commands
+R                reload commands.conf
+?                help
+Ctrl-g           quit and close the Lattice session
 </code></pre>
-<p>The optional <code>gobolt</code> command is only needed for JSON helpers such as
-<code>x_from_json</code> and <code>x_to_json</code>.</p>
-<h2 id="run-lattice"><a class="header" href="#run-lattice">Run Lattice</a></h2>
-<p>From the repository root:</p>
-<pre><code class="language-bash">./src/lattice_bash/lattice.sh --root "$PWD"
+<p>In the tree, plain <code>q</code> is intentionally disabled: <code>q</code> is too easy to hit by
+accident, so <code>Ctrl-g</code> is the explicit quit key.</p>
+<h2 id="command-palette-and-history"><a class="header" href="#command-palette-and-history">Command palette and history</a></h2>
+<pre><code class="language-text">Enter            send the selected command
+p                preview the selected command
+Esc              leave the current list/form
+/                search commands
+Alt-Up/Down      move a command in the palette order
+Ctrl-t           pin the selected command to the top
+@name            insert a command skeleton without executing it
+R                reload commands.conf
 </code></pre>
-<p>Lattice starts a tmux session with two panes:</p>
-<pre><code class="language-text">left  : file tree + command palette
-right : executor shell
+<p>A command whose name starts with <code>@</code> is insert-only. Lattice pastes it into the
+executor without pressing Enter and moves focus there. This is a guard against
+an accidental submission, not a sandbox: a user can still press Enter, and a
+command without <code>@</code> still runs when sent with Enter. Raw <code>[{NAME}]</code> placeholders
+also force insert-only mode. See <a href="security.html">Security and trust</a> for the exact
+trust model.</p>
+<h2 id="tmux-prefix-bindings"><a class="header" href="#tmux-prefix-bindings">tmux prefix bindings</a></h2>
+<p>Lattice keeps the normal tmux prefix, so the following combinations start with
+<code>Ctrl-b</code> and work from any pane:</p>
+<pre><code class="language-text">Ctrl-b a/b/c     store the system clipboard in register A/B/C
+Ctrl-b v         refresh the WB_CLIP value
+Ctrl-b e         open the tmux buffer as a file[:line] or directory
+Ctrl-b z         zoom the pane (asks for confirmation)
+Ctrl-b x         close the pane; protected for the TUI and executor
+Ctrl-b d         detach; the session remains
 </code></pre>
-<p>Useful keys inside the workbench:</p>
-<pre><code class="language-text">:        open the command palette
-/        search commands
-Enter    send the selected command
-@name    (palette) insert a command skeleton without executing it
-@pipe/@grep (palette, after a partial executor line) insert a pipeline fragment
-@a/@b/@c (tree) store the selected tree path in register A / B / C
-Ctrl-t   pin the selected command to the top
-R        reload the command list
-Ctrl-g   quit
-</code></pre>
-<p>For configuration, tmux integration, and the security model, see the
-<a href="lattice/README.html">Lattice user guide</a>.</p>
-<h2 id="run-the-game"><a class="header" href="#run-the-game">Run the game</a></h2>
-<pre><code class="language-bash">./src/strafe_bash/strafe_bash.sh
-</code></pre>
-<p>The game is designed for a real terminal. Choose a plane with <code>1</code>-<code>4</code>, then press
-Enter or Space to start. Press <code>Q</code> to quit. Run
-<code>./src/strafe_bash/strafe_bash.sh -h</code> for options and controls.</p>
-<h2 id="next-steps"><a class="header" href="#next-steps">Next steps</a></h2>
+<p><code>Ctrl-b c</code> is overridden to store register C, so it no longer opens a new
+window while Lattice is running. The <a href="tmux.html">tmux integration</a> page explains
+how to restore it and lists the mouse bindings.</p>
+<h2 id="why-the-keys-look-like-this"><a class="header" href="#why-the-keys-look-like-this">Why the keys look like this</a></h2>
 <ul>
-<li><a href="lattice/README.html">Lattice user guide</a></li>
-<li><a href="lattice/pipelines.html">Pipeline skeletons</a></li>
-<li>The repository’s developer documentation for architecture, performance, and
-testing details.</li>
+<li><code>j/k</code> and the arrow keys are both accepted so the tree and palette work with
+either a vi or a terminal-navigation habit. <code>Home</code>/<code>End</code> and <code>Ctrl-n/p</code> cover
+the other common navigation style.</li>
+<li><code>Ctrl-b</code> is left as the tmux prefix. Lattice does not introduce a second
+prefix; it adds a few prefix bindings for registers, the editor opener,
+zooming, and protected closing, and documents the tmux bindings it overrides.</li>
+<li><code>Enter</code> sends the selected ordinary command; <code>p</code> opens a preview first. <code>@</code>
+commands and raw placeholders are inserted for review instead of being sent.</li>
+<li><code>@</code> marks the two “attach something” actions in the UI: a register target in
+the tree and an insert-only command skeleton in the palette.</li>
+<li>Plain <code>q</code> is disabled in the tree because it is an easy accidental exit;
+<code>Ctrl-g</code> is the explicit close key shown in the help overlay. tmux’s own
+detach and kill bindings still apply.</li>
 </ul>
+<h2 id="where-to-change-them"><a class="header" href="#where-to-change-them">Where to change them</a></h2>
+<p>There is no separate keymap file. The keys are implemented in the source and
+documented in the help overlay:</p>
+<pre><code class="language-text">src/lattice_bash/ui/event.sh     TUI key handlers
+src/lattice_bash/ui/render.sh    help overlay and footer text
+src/lattice_bash/cmd/tmux.sh     tmux prefix and mouse bindings
+src/lattice_bash/config/commands.conf
+                                  built-in commands and @ skeletons
+</code></pre>
+<p>In <code>event.sh</code>, the main handlers are <code>lattice_handle_tree_key</code>,
+<code>lattice_handle_commands_key</code>, <code>lattice_handle_history_key</code>,
+<code>lattice_handle_form_key</code>, and <code>lattice_handle_key</code>. The tmux prefix and mouse
+bindings are installed by <code>lattice_tmux_mouse_on</code>.</p>
+<p>When you change a key, update the matching line in <code>lattice_render_help</code> (and
+the footer, if it mentions the key) so pressing <code>?</code> still tells the truth.
+Restart the Lattice session after changing TUI or tmux bindings; <code>R</code> reloads
+commands only. Defining an <code>@</code> command in <code>commands.user.conf</code> changes the
+palette’s insert-only behavior, not the keymap.</p>
 
                     </main>
 
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="index.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <a rel="prev" href="../lattice/start.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
-                            <a rel="next prefetch" href="lattice/index.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="../lattice/palette.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -236,11 +280,11 @@ testing details.</li>
             </div>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="index.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                    <a rel="prev" href="../lattice/start.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
-                    <a rel="next prefetch" href="lattice/index.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="../lattice/palette.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>
@@ -260,13 +304,13 @@ testing details.</li>
         </script>
 
 
-        <script src="elasticlunr-ef4e11c1.min.js"></script>
-        <script src="mark-09e88c2c.min.js"></script>
-        <script src="searcher-09f2665d.js"></script>
+        <script src="../elasticlunr-ef4e11c1.min.js"></script>
+        <script src="../mark-09e88c2c.min.js"></script>
+        <script src="../searcher-09f2665d.js"></script>
 
-        <script src="clipboard-1626706a.min.js"></script>
-        <script src="highlight-abc7f01d.js"></script>
-        <script src="book-609e4cb8.js"></script>
+        <script src="../clipboard-1626706a.min.js"></script>
+        <script src="../highlight-abc7f01d.js"></script>
+        <script src="../book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
 

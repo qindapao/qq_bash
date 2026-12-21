@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-162ef6fa.js";
+            window.path_to_searchindex_js = "searchindex-30bb56c0.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-54ba51c4.js"></script>
+        <script src="toc-65049820.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -175,9 +175,28 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="qq_bash"><a class="header" href="#qq_bash">qq_bash</a></h1>
-<p>qq_bash is a pure-Bash toolkit and a set of applications built on it. It does
-not require a Node, Python, or game runtime; the code is Bash, and the generated
-HTML documentation is the only non-Bash artifact.</p>
+<p><strong>A tmux workbench, a pure-Bash toolkit, and an ASCII shooter — all in Bash.</strong></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="images/lattice_2.png" alt="Lattice running in a real project directory"><span class="img-wrapper"><img src="images/lattice_2.png" alt="Lattice running in a real project directory"></span></label></p>
+<p>If you already work in tmux, type shell commands all day, and keep forgetting the
+exact flags of a command you use once a month, start with <strong>Lattice</strong>. It puts a
+file tree, a searchable command palette, and a normal Bash executor in one
+session. Save a command once, find it later, add the path or register you need,
+review the result, then send it.</p>
+<p><code>qq_bash</code> is also the library Lattice is built from (<code>bashlib</code>: the <code>x</code> tree,
+the <code>xo</code> object system, strings, arrays, and more), plus <code>strafe_bash</code>, an ASCII
+bullet-hell game used as a stress test for that library. There is no Node,
+Python, or game runtime; everything is Bash.</p>
+<h2 id="try-it"><a class="header" href="#try-it">Try it</a></h2>
+<ul>
+<li><a href="installation.html">Installation</a> — there is no package installer; clone the
+repository and check the requirements.</li>
+<li><a href="try-it.html#try-lattice">Try Lattice</a> — launch the workbench.</li>
+<li><a href="try-it.html#try-strafe_bash">Try strafe_bash</a> — launch the game.</li>
+<li><a href="lattice/README.html">Lattice user guide</a> — what the workbench does and how to
+drive it.</li>
+<li><a href="strafe_bash/README.html">strafe_bash user guide</a> — controls and gameplay.</li>
+<li><a href="library/README.html">Bash library guide</a> — <code>x</code>, <code>xo</code>, and utility modules.</li>
+</ul>
 <h2 id="what-is-in-this-repository"><a class="header" href="#what-is-in-this-repository">What is in this repository?</a></h2>
 <ul>
 <li><strong>lattice_bash</strong> — a tmux workbench with a file tree, a command palette, and
@@ -189,24 +208,6 @@ object system.</li>
 <p>You should know basic Bash and how to use a terminal. Each guide explains the
 rest. The project is not a general-purpose desktop environment or a replacement
 for your existing shell.</p>
-<h2 id="requirements"><a class="header" href="#requirements">Requirements</a></h2>
-<ul>
-<li>Bash 4.4.23 or newer. Bash 5+ is the supported performance target.</li>
-<li>A UTF-8 locale for text and character-width behavior.</li>
-<li><code>tmux</code> for Lattice.</li>
-<li>GNU findutils (<code>find</code> with <code>-printf</code>) for Lattice’s tree listing.</li>
-<li><code>gobolt</code> is optional; it is needed only by the JSON helpers and the tests
-that exercise them.</li>
-</ul>
-<h2 id="start-here"><a class="header" href="#start-here">Start here</a></h2>
-<ul>
-<li><a href="quick-start.html">Quick start</a> — the shortest path to running Lattice and the
-game.</li>
-<li><a href="lattice/README.html">Lattice user guide</a> — intended for users of the
-workbench.</li>
-<li><a href="strafe_bash/README.html">strafe_bash user guide</a> — controls and gameplay.</li>
-<li><a href="library/README.html">Bash library guide</a> — <code>x</code>, <code>xo</code>, and utility modules.</li>
-</ul>
 <p>The root repository <a href="https://github.com/qindapao/qq_bash">README</a> is kept
 short. The developer-oriented material lives in the repository’s <code>DEVELOP.md</code>
 and <code>CONSTITUTION.md</code> files.</p>
@@ -216,7 +217,7 @@ and <code>CONSTITUTION.md</code> files.</p>
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
 
-                            <a rel="next prefetch" href="quick-start.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="installation.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -227,7 +228,7 @@ and <code>CONSTITUTION.md</code> files.</p>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
 
-                    <a rel="next prefetch" href="quick-start.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="installation.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>
