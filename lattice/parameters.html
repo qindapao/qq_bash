@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-30bb56c0.js";
+            window.path_to_searchindex_js = "../searchindex-df4d83e5.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-65049820.js"></script>
+        <script src="../toc-4206ef9d.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -197,9 +197,10 @@ grep -- "{{PATTERN}}" {{WB_DIR}}    # wrong: placeholder is inside quotes
 </code></pre>
 <p>They cannot be declared as user parameters. Do not write <code>$WB_DIR</code> or <code>$LP_*</code>
 in a template; those names are rejected when you send the command. The executor
-receives the final command text; Lattice adds no hidden environment variables.</p>
+receives the final command text; parameter values are not passed through
+environment variables.</p>
 <h2 id="parameters"><a class="header" href="#parameters">Parameters</a></h2>
-<p>The last argument of <code>lattice_command</code> is a parameter list. Each argument is one
+<p>The arguments after the snapshot are parameters. Each argument is one
 parameter:</p>
 <pre><code class="language-bash">lattice_command 'grep current tree' 'dir' 'pane' \
   'grep -rn --color=auto -- {{PATTERN}} {{WB_DIR}}' \
@@ -207,11 +208,12 @@ parameter:</p>
   'PATTERN'
 </code></pre>
 <p>When the command is selected, a form opens instead of sending immediately.
-Values are plain input strings, not shell fragments. Lattice wraps each value
-with Bash’s <code>${value@Q}</code> quoting and substitutes it. It does not use <code>eval</code>;
-there is no <code>LP_</code> variable family. The form shows one field per parameter;
-defaults are prefilled, and the active field uses the terminal cursor. Confirm
-the form to send; Escape cancels it.</p>
+Values are plain input strings, not shell fragments. Lattice normally wraps each
+value with Bash’s <code>${value@Q}</code> quoting and substitutes it; the <code>$'...'</code> and raw
+exceptions are described below. It does not use <code>eval</code>; there is no <code>LP_</code>
+variable family. The form shows one field per parameter; defaults are prefilled,
+and the active field uses the terminal cursor. Confirm the form to send; Escape
+cancels it.</p>
 <p>Defaults use <code>NAME=default</code>. For example, the shipped <code>printf two params</code>
 command declares one parameter with no default and one with a default:</p>
 <pre><code class="language-bash">lattice_command 'printf two params' 'dir' 'pane' \
@@ -252,7 +254,8 @@ lattice_command 'brace range' 'dir' 'pane' \
 </code></pre>
 <p>Raw values are for globs and brace expansion. They are not validated. A command
 containing a raw placeholder is forced to insert-only mode; the user reviews it
-in the executor and presses Enter.</p>
+in the executor and presses Enter. Raw-placeholder and <code>$'...'</code> previews replace
+the current executor line; <code>@</code> skeletons append to it.</p>
 <p>Do not write <code>{{{NAME}}}</code>. A malformed placeholder is an error and the command
 is not sent.</p>
 <h2 id="preview-and-history"><a class="header" href="#preview-and-history">Preview and history</a></h2>

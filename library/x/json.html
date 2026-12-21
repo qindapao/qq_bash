@@ -35,10 +35,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-30bb56c0.js";
+            window.path_to_searchindex_js = "../../searchindex-df4d83e5.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-65049820.js"></script>
+        <script src="../../toc-4206ef9d.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -189,16 +189,15 @@ x_from_json t2 '{"a":1,"items":[true,null]}'
 <p><code>x_to_json</code> accepts an optional physical path. <code>x_from_json</code> accepts optional
 path arguments for extracting a subtree. The JSON layer maps <code>null</code>, <code>true</code>,
 <code>false</code>, numbers, strings, objects, and arrays to the <code>x</code> tree.</p>
-<p>The JSON tests require a matching gobolt build; older gobolt binaries can have
-different gjson/sjson behavior. See the repository’s <code>test_gobolt_xj.sh</code> for the
-version check and quote-key regression cases.</p>
 <h2 id="flat-conversion"><a class="header" href="#flat-conversion">Flat conversion</a></h2>
-<p><code>x_to_flat_array</code>, <code>x_to_flat_assoc</code>, and <code>x_layer_get_flat</code> expose one tree
-layer as ordinary Bash data. Use these when a caller needs plain arrays rather
-than tree paths.</p>
+<p><code>x_to_flat_array</code>, <code>x_to_flat_assoc</code>, and <code>x_layer_get_flat</code> expose one fully
+flat tree layer as ordinary Bash data: every child must be a leaf or an empty
+container. Nested containers return <code>X_FLAT_IS_NOT_MATCH</code>; flatten them
+separately or walk the tree instead.</p>
 <p><code>x_graft</code> attaches a subtree at a prefix. <code>x_pop_tree</code> and <code>x_shift_tree</code> move a
-subtree out. These are builder APIs; they are intentionally separate from the
-simple <code>x_get_leaf</code> path.</p>
+subtree out. <code>x_flat_to_tree</code> is a replacement: it deletes the target subtree
+before writing the flat data. These are builder APIs, intentionally separate
+from the simple <code>x_get_leaf</code> path.</p>
 <h2 id="important-rules"><a class="header" href="#important-rules">Important rules</a></h2>
 <pre><code class="language-text">The tree is associative data, not a hidden runtime.
 Fast insert APIs require trusted paths and shapes.

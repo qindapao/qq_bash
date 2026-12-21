@@ -35,10 +35,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-30bb56c0.js";
+            window.path_to_searchindex_js = "../../searchindex-df4d83e5.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-65049820.js"></script>
+        <script src="../../toc-4206ef9d.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -207,9 +207,10 @@ avoid the extra function call.</p>
 <pre><code class="language-bash">xo_obj_call "$obj" buff_tick      # first holder that provides the method
 xo_obj_call_all "$obj" buff_tick  # every holder runs
 </code></pre>
-<p><code>xo_obj_call</code> calls the first active mixin that provides the method.
+<p><code>xo_obj_call</code> calls the first active mixin that provides the method. If no
+object mixin provides it, it falls back to the object’s class method.
 <code>xo_obj_call_all</code> calls every active mixin, for example when each one must update
-its own state.</p>
+its own state; it does not fall back to class methods.</p>
 <h2 id="method-naming-and-validation"><a class="header" href="#method-naming-and-validation">Method naming and validation</a></h2>
 <ul>
 <li>A method is a function named <code>&lt;Class&gt;_&lt;method&gt;</code> or <code>&lt;Mixin&gt;_&lt;method&gt;</code>.</li>

@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-30bb56c0.js";
+            window.path_to_searchindex_js = "../searchindex-df4d83e5.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-65049820.js"></script>
+        <script src="../toc-4206ef9d.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -185,7 +185,7 @@ Enter            enter a directory or open a file
 h, Backspace     parent directory
 r                refresh the tree
 .                toggle hidden files
-o                open the selected directory in the file manager
+o                open the selected directory in the file manager (a file opens its parent)
 y                copy the selected path to the clipboard
 @a/@b/@c         store the selected path in register A/B/C
 :                open the command palette
@@ -194,17 +194,18 @@ H                command history
 Ctrl-r           recent commands
 R                reload commands.conf
 ?                help
-Ctrl-g           quit and close the Lattice session
+Ctrl-g           quit (closes the session when Lattice owns it)
 </code></pre>
 <p>In the tree, plain <code>q</code> is intentionally disabled: <code>q</code> is too easy to hit by
 accident, so <code>Ctrl-g</code> is the explicit quit key.</p>
 <h2 id="command-palette-and-history"><a class="header" href="#command-palette-and-history">Command palette and history</a></h2>
-<pre><code class="language-text">Enter            send the selected command
+<pre><code class="language-text">Enter            send the selected command; commands with parameters open a form first
 p                preview the selected command
 Esc              leave the current list/form
 /                search commands
 Alt-Up/Down      move a command in the palette order
 Ctrl-t           pin the selected command to the top
+D                disable the selected command (type y to confirm)
 @name            insert a command skeleton without executing it
 R                reload commands.conf
 </code></pre>
@@ -218,15 +219,16 @@ trust model.</p>
 <p>Lattice keeps the normal tmux prefix, so the following combinations start with
 <code>Ctrl-b</code> and work from any pane:</p>
 <pre><code class="language-text">Ctrl-b a/b/c     store the system clipboard in register A/B/C
-Ctrl-b v         refresh the WB_CLIP value
+Ctrl-b v         refresh the clipboard status preview only
 Ctrl-b e         open the tmux buffer as a file[:line] or directory
 Ctrl-b z         zoom the pane (asks for confirmation)
 Ctrl-b x         close the pane; protected for the TUI and executor
 Ctrl-b d         detach; the session remains
 </code></pre>
-<p><code>Ctrl-b c</code> is overridden to store register C, so it no longer opens a new
-window while Lattice is running. The <a href="tmux.html">tmux integration</a> page explains
-how to restore it and lists the mouse bindings.</p>
+<p><code>Ctrl-b c</code> is overridden to store register C. The binding is server-wide and is
+not restored on exit, so it remains until you run
+<code>tmux bind -T prefix c new-window</code> or restart the tmux server. The
+<a href="tmux.html">tmux integration</a> page lists the other persistent tmux changes.</p>
 <h2 id="why-the-keys-look-like-this"><a class="header" href="#why-the-keys-look-like-this">Why the keys look like this</a></h2>
 <ul>
 <li><code>j/k</code> and the arrow keys are both accepted so the tree and palette work with

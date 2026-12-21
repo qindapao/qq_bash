@@ -36,10 +36,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-30bb56c0.js";
+            window.path_to_searchindex_js = "searchindex-df4d83e5.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-65049820.js"></script>
+        <script src="toc-4206ef9d.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -215,8 +215,7 @@ and <code>CONSTITUTION.md</code> files.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="installation"><a class="header" href="#installation">Installation</a></h1>
 <p>There is <strong>no installation step</strong> for qq_bash: no package, no installer, and no
-build. It is a source checkout that runs from the directory you clone. The
-generated HTML documentation is the only build artifact.</p>
+build. It is a source checkout that runs from the directory you clone.</p>
 <h2 id="requirements"><a class="header" href="#requirements">Requirements</a></h2>
 <pre><code class="language-text">Bash 4.4.23+ (Bash 5+ recommended)
 tmux (for Lattice)
@@ -263,13 +262,13 @@ context from the tree.</p>
 <p>Useful keys inside the workbench:</p>
 <pre><code class="language-text">:        open the command palette
 /        search commands
-Enter    send the selected command
+Enter    send the selected command (parameterized commands open a form first)
 @name    (palette) insert a command skeleton without executing it
 @a/@b/@c (tree) store the selected tree path in register A / B / C
 Ctrl-t   pin the selected command to the top
 R        reload the command list
 p        preview the selected command
-Ctrl-g   quit and close the Lattice session
+Ctrl-g   quit Lattice (closes the session when Lattice owns it)
 </code></pre>
 <p>The complete key list, the reasons behind the bindings, and the source files to
 edit are in <a href="#keybindings">Keybindings</a>.</p>
@@ -351,7 +350,7 @@ Enter    (palette) send the selected command
 Ctrl-t   pin the selected command to the top
 R        reload the command list
 p        preview the selected command (or right-click)
-Ctrl-g   quit and close the Lattice session
+Ctrl-g   quit (closes the session when Lattice owns it)
 </code></pre>
 <p>For the complete key list, the reasons behind the bindings, and the source
 files to edit, see <a href="#keybindings">Keybindings</a>.</p>
@@ -361,8 +360,8 @@ selected. Registers <code>{{WB_A}}</code>, <code>{{WB_B}}</code>, <code>{{WB_C}}
 clipboard <code>{{WB_CLIP}}</code> are available as well. Selecting a subdirectory does not
 change <code>{{WB_DIR}}</code> until you enter it.</p>
 <p>To fill a register, select a file or directory in the tree and press <code>@</code> then
-<code>a</code>, <code>b</code>, or <code>c</code>. To fill it from the system clipboard, focus the executor and
-press <code>Ctrl-b</code> then <code>a</code>, <code>b</code>, or <code>c</code>. See
+<code>a</code>, <code>b</code>, or <code>c</code>. To fill it from the system clipboard, press <code>Ctrl-b</code> then <code>a</code>,
+<code>b</code>, or <code>c</code> from any pane. See
 <a href="#registers-and-clipboard-1">Registers and clipboard</a> for exact steps and an example.</p>
 <p>Pipeline skeletons are a first-class part of the palette. Type the left side of
 a pipeline in the executor, move to the TUI, then insert <code>@grep</code>, <code>@awk</code>,
@@ -413,12 +412,16 @@ setup in that rc file or source your own file from it.</p>
 <pre><code class="language-text">lattice.sh --root DIR       project root shown in the tree
 lattice.sh --session NAME   use a specific tmux session name
 lattice.sh --config FILE    use a specific command configuration
+lattice.sh --tui            run the TUI inside an existing tmux pane
+lattice.sh --no-tmux        run the TUI without looking for an executor
+lattice.sh --list-commands  print configured commands
+lattice.sh --print-command NAME print one expanded command
 lattice.sh --version        print the Lattice version
 lattice.sh --machine-id     print this machine's ID and config paths
+lattice.sh --help           show usage
 </code></pre>
-<p><code>--tui</code> starts only the TUI inside an existing tmux pane. It does not create a
-split. If no executor exists, it reports an error instead of trying to split from
-inside the TUI.</p>
+<p><code>--tui</code> starts only the TUI inside an existing tmux pane and does not create a
+split. If no executor exists, sending a command reports an error.</p>
 <p>A launcher function can keep user state on a portable USB stick:</p>
 <pre><code class="language-bash">lattice() {
     local root=${1:-$PWD}
@@ -481,7 +484,7 @@ Enter            enter a directory or open a file
 h, Backspace     parent directory
 r                refresh the tree
 .                toggle hidden files
-o                open the selected directory in the file manager
+o                open the selected directory in the file manager (a file opens its parent)
 y                copy the selected path to the clipboard
 @a/@b/@c         store the selected path in register A/B/C
 :                open the command palette
@@ -490,17 +493,18 @@ H                command history
 Ctrl-r           recent commands
 R                reload commands.conf
 ?                help
-Ctrl-g           quit and close the Lattice session
+Ctrl-g           quit (closes the session when Lattice owns it)
 </code></pre>
 <p>In the tree, plain <code>q</code> is intentionally disabled: <code>q</code> is too easy to hit by
 accident, so <code>Ctrl-g</code> is the explicit quit key.</p>
 <h2 id="command-palette-and-history"><a class="header" href="#command-palette-and-history">Command palette and history</a></h2>
-<pre><code class="language-text">Enter            send the selected command
+<pre><code class="language-text">Enter            send the selected command; commands with parameters open a form first
 p                preview the selected command
 Esc              leave the current list/form
 /                search commands
 Alt-Up/Down      move a command in the palette order
 Ctrl-t           pin the selected command to the top
+D                disable the selected command (type y to confirm)
 @name            insert a command skeleton without executing it
 R                reload commands.conf
 </code></pre>
@@ -514,15 +518,16 @@ trust model.</p>
 <p>Lattice keeps the normal tmux prefix, so the following combinations start with
 <code>Ctrl-b</code> and work from any pane:</p>
 <pre><code class="language-text">Ctrl-b a/b/c     store the system clipboard in register A/B/C
-Ctrl-b v         refresh the WB_CLIP value
+Ctrl-b v         refresh the clipboard status preview only
 Ctrl-b e         open the tmux buffer as a file[:line] or directory
 Ctrl-b z         zoom the pane (asks for confirmation)
 Ctrl-b x         close the pane; protected for the TUI and executor
 Ctrl-b d         detach; the session remains
 </code></pre>
-<p><code>Ctrl-b c</code> is overridden to store register C, so it no longer opens a new
-window while Lattice is running. The <a href="#tmux-integration">tmux integration</a> page explains
-how to restore it and lists the mouse bindings.</p>
+<p><code>Ctrl-b c</code> is overridden to store register C. The binding is server-wide and is
+not restored on exit, so it remains until you run
+<code>tmux bind -T prefix c new-window</code> or restart the tmux server. The
+<a href="#tmux-integration">tmux integration</a> page lists the other persistent tmux changes.</p>
 <h2 id="why-the-keys-look-like-this"><a class="header" href="#why-the-keys-look-like-this">Why the keys look like this</a></h2>
 <ul>
 <li><code>j/k</code> and the arrow keys are both accepted so the tree and palette work with
@@ -572,23 +577,25 @@ palette. While search is active, printable characters go into the query.
 Shortcuts such as <code>p</code>, <code>D</code>, and <code>R</code> only apply when search is not active.</p>
 <p>Search matches the command name, scope, target, command body, snapshot, and
 parameter list. The header shows the visible range, and the tmux status bar
-shows the current search text. The palette stays open after you send a command,
-so you can send several commands in one visit.</p>
+shows the current search text. The palette stays open after you send an ordinary
+command, so you can send several commands in one visit.</p>
 <h2 id="rows-and-preview"><a class="header" href="#rows-and-preview">Rows and preview</a></h2>
 <p>Each row shows:</p>
-<pre><code class="language-text">*  command name   scope   target
+<pre><code class="language-text">snapmark usermark command name scope target
 </code></pre>
-<p><code>*</code> marks a command with a snapshot. <code>+</code> marks a command added by the user. The
-command body is not rendered in the row, but it is searchable. Press <code>p</code> or
-right-click a row to open the preview popup. The popup shows the command body,
-and the snapshot too when one is defined. Moving to another row, clicking
-elsewhere, or pressing Esc or <code>q</code> dismisses it.</p>
+<p><code>*</code> marks a command with a snapshot. <code>+</code> marks a command added by the user; both
+can appear on one row. The first line of the selected command body is always
+shown on a preview line below the list, and the body is searchable. Press <code>p</code> or
+right-click a row for the full popup: body plus snapshot. Moving to another row,
+clicking elsewhere, or pressing Esc or <code>q</code> dismisses it.</p>
 <h2 id="sending-and-inserting"><a class="header" href="#sending-and-inserting">Sending and inserting</a></h2>
 <ul>
-<li><code>Enter</code> sends the selected command.</li>
-<li>A command whose name starts with <code>@</code> is insert-only: it is pasted without
-Enter and is not written to history.</li>
-<li>A command containing a raw placeholder (<code>[{NAME}]</code>) is also insert-only.</li>
+<li><code>Enter</code> sends the selected command; commands with parameters open a form first.</li>
+<li>A command whose name starts with <code>@</code> is insert-only: it appends to the current
+executor line without Enter and is not written to history.</li>
+<li>A raw-placeholder (<code>[{NAME}]</code>) or <code>$'...'</code> preview command is insert-only but
+replaces the current executor line. It is added to history before review, and
+rerunning that history entry executes it immediately.</li>
 <li>An ordinary command is sent and focus stays in the palette.</li>
 <li>An insert-only command moves focus to the executor for review.</li>
 </ul>
@@ -597,9 +604,11 @@ path. See <a href="#pipeline-skeletons-1">Pipeline skeletons</a> for the workflo
 <h2 id="managing-commands"><a class="header" href="#managing-commands">Managing commands</a></h2>
 <pre><code class="language-text">Alt-Up / Alt-Down   reorder the selected command
 Ctrl-t              pin the selected command to the top
-D                   disable the selected command
+D                   disable the selected command (type y to confirm)
 R                   reload commands after editing commands.user.conf
 </code></pre>
+<p>A disabled command is added to <code>commands.disabled</code>. There is no in-panel
+re-enable action; remove its name from that file and reload to restore it.</p>
 <p>The list order is stored separately from the command bodies in
 <code>command-order.tsv</code>. Order changes are saved immediately. New commands missing
 from the order file are appended in configuration order. Deleted command names
@@ -616,7 +625,7 @@ Enter              enter a directory, or open a file in the editor
 h / Backspace      go to the parent directory
 r                  refresh the directory listing
 .                  toggle hidden files
-o                  open the directory in the system file manager
+o                  open the selected directory in the file manager (a selected file opens its parent directory)
 y                  copy the selected path to the clipboard (clip.exe, pbcopy, wl-copy, or xclip)
 @a / @b / @c       copy the selected full path to register A / B / C (press @, then a/b/c)
 /                  filter names in the current tree
@@ -642,9 +651,7 @@ normal shell commands; see <a href="#defining-commands">Defining commands</a>.
 For the three different editor-opening modes in the tree, executor, and command
 palette, see <a href="#opening-files-and-editors">Opening files and editors</a>.</p>
 <h2 id="paths-and-display"><a class="header" href="#paths-and-display">Paths and display</a></h2>
-<p>Long names are truncated in the row; the footer shows the full selected path.
-The tree does not wrap names because wrapping breaks the one-entry-per-row model.
-The executor prompt uses <code>PROMPT_DIRTRIM=2</code> for deep directories.</p>
+<p>Long names are truncated in the row; the footer shows the full selected path.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="opening-files-and-editors"><a class="header" href="#opening-files-and-editors">Opening files and editors</a></h1>
 <p>There are several ways to open a file, and they do not all use the same editor
@@ -662,11 +669,11 @@ explicitly:</p>
 <pre><code class="language-text">vim / vim.exe       -&gt; &lt;editor&gt;
 gvim / gvim.exe     -&gt; &lt;editor&gt; --remote-silent
 </code></pre>
-<p>The property of <code>gvim</code> is that it detaches its GUI; no <code>&amp;</code> is needed in the
-template. If the editor is a terminal editor, it runs in the executor pane.</p>
+<p>If the editor is a terminal editor, it runs in the executor pane.</p>
 <p>The tree’s <code>o</code> command is different: it opens the selected directory in the
-platform’s file manager. It is not an editor action. Enter on a directory
-navigates into it in the tree; <code>o</code> opens it externally.</p>
+platform’s file manager, or the containing directory when a file is selected. It
+is not an editor action. Enter on a directory navigates into it in the tree; <code>o</code>
+opens it externally.</p>
 <p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="images/demos/lattice-tree-open-file.gif" alt="Lattice file tree opens a file"><span class="img-wrapper"><img src="images/demos/lattice-tree-open-file.gif" alt="Lattice file tree opens a file"></span></label></p>
 <p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="images/demos/lattice-tree-open-directory.gif" alt="Lattice file tree opens a directory"><span class="img-wrapper"><img src="images/demos/lattice-tree-open-directory.gif" alt="Lattice file tree opens a directory"></span></label></p>
 <h2 id="executor-pane-copy-mode--ctrl-b-e"><a class="header" href="#executor-pane-copy-mode--ctrl-b-e">Executor pane: copy mode / Ctrl-b e</a></h2>
@@ -715,11 +722,11 @@ PAGER                used by command templates such as view file
 <p><code>LATTICE_EDITOR</code> is auto-detected in this order when unset:</p>
 <pre><code class="language-text">vim, vim.exe, gvim, gvim.exe
 </code></pre>
-<p>The first executable on the executor’s <code>PATH</code> wins. <code>LATTICE_OPEN_CMD</code>, if not
+<p>The first executable on the <code>PATH</code> Lattice runs with wins. <code>LATTICE_OPEN_CMD</code>, if not
 set explicitly, is generated from that editor; only <code>gvim</code>/<code>gvim.exe</code> receive
 <code>--remote-silent</code>. There is no built-in machine-specific absolute editor path.</p>
-<p>If <code>LATTICE_EDITOR</code> is set but not executable, the tree/executor helpers report
-an error instead of trying another editor. If the editor cannot be found after
+<p>If the selected opener is not executable, the tree/executor helper reports an
+error instead of trying another editor. If the editor cannot be found after
 restarting or changing configuration, check the effective tmux environment:</p>
 <pre><code class="language-bash">tmux show-environment -g LATTICE_EDITOR
 command -v gvim
@@ -770,13 +777,16 @@ lattice_command 'grep current tree' 'dir' 'pane' \
   'PATTERN'
 </code></pre>
 <h2 id="insert-only-commands"><a class="header" href="#insert-only-commands">Insert-only commands</a></h2>
-<p>A command whose name starts with <code>@</code> is pasted without pressing Enter:</p>
+<p>A command whose name starts with <code>@</code> appends its text to the current executor
+line without pressing Enter:</p>
 <pre><code class="language-bash">lattice_command '@ssh' 'dir' 'pane' 'ssh ' \
   'Insert an SSH skeleton; execute it yourself.'
 </code></pre>
 <p>Use this for interactive programs, prompts, and command skeletons. The
-inserted skeleton is not written to history; after pasting, focus moves to the
-executor so the user can finish review and press Enter.</p>
+inserted skeleton appends to the current executor line and is not written to
+history; after pasting, focus moves to the executor so the user can finish
+review and press Enter. A raw-placeholder or <code>$'...'</code> preview also runs
+insert-only, but replaces the current line instead of appending.</p>
 <p><code>commands.conf</code> ships the pipeline skeletons <code>@pipe</code>, <code>@grep</code>, <code>@awk</code>, <code>@sort</code>,
 <code>@uniq</code>, <code>@xargs</code>, and <code>@jq</code>. The optional user example adds <code>@ssh</code>; it appears
 only after you copy that file or add the line. If you add your own <code>@</code> commands,
@@ -820,7 +830,8 @@ The fifth <code>lattice_command</code> argument is the snapshot; the sixth and l
 arguments are parameters.</p>
 <h2 id="adding-deleting-and-duplicate-names"><a class="header" href="#adding-deleting-and-duplicate-names">Adding, deleting, and duplicate names</a></h2>
 <p>Add commands by editing <code>commands.user.conf</code> and pressing <code>R</code> in the palette.
-There is no in-panel add form. <code>D</code> disables a command; <code>Ctrl-t</code> moves the
+There is no in-panel add form. <code>D</code> disables a command after confirmation; remove
+its name from <code>commands.disabled</code> and reload to restore it. <code>Ctrl-t</code> moves the
 selected command to the top. There is no unpin key; use Alt-Up/Alt-Down to
 reorder. A user command may intentionally replace a shipped command with the
 same name. Duplicates within the same layer are ignored and reported. Deleted
@@ -881,9 +892,9 @@ example uses it.</p>
 <pre><code class="language-text">{{WB_A}} {{WB_B}} {{WB_C}}
 </code></pre>
 <p>Registers are runtime values. The tree keys <code>@a</code>, <code>@b</code>, and <code>@c</code> fill A/B/C;
-executor keys <code>Ctrl-b a/b/c</code> fill them from the system clipboard, and <code>Ctrl-b v</code>
-refreshes the clipboard preview. For exact filling steps and a worked example,
-see <a href="#registers-and-clipboard-1">Registers and clipboard</a>.</p>
+the tmux prefix keys <code>Ctrl-b a/b/c</code> fill them from the system clipboard from any
+pane, and <code>Ctrl-b v</code> refreshes the clipboard preview. For exact filling steps and
+a worked example, see <a href="#registers-and-clipboard-1">Registers and clipboard</a>.</p>
 <pre><code class="language-bash">lattice_command 'diff A B' 'dir' 'pane' 'diff -u {{WB_A}} {{WB_B}}'
 </code></pre>
 <p>These are runtime values, not settings and not form parameters.</p>
@@ -976,7 +987,9 @@ snapshot
 </code></pre>
 <h2 id="reference-all-shipped-examples"><a class="header" href="#reference-all-shipped-examples">Reference: all shipped examples</a></h2>
 <p>This is the complete list of examples in <code>commands.conf</code> and
-<code>commands.user.example.conf</code>, grouped by primary kind.</p>
+<code>commands.user.example.conf</code>, grouped by primary kind. Entries from
+<code>commands.user.example.conf</code> appear only after you copy that file to
+<code>commands.user.conf</code> or add the definition yourself.</p>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -1106,9 +1119,10 @@ grep -- "{{PATTERN}}" {{WB_DIR}}    # wrong: placeholder is inside quotes
 </code></pre>
 <p>They cannot be declared as user parameters. Do not write <code>$WB_DIR</code> or <code>$LP_*</code>
 in a template; those names are rejected when you send the command. The executor
-receives the final command text; Lattice adds no hidden environment variables.</p>
+receives the final command text; parameter values are not passed through
+environment variables.</p>
 <h2 id="parameters"><a class="header" href="#parameters">Parameters</a></h2>
-<p>The last argument of <code>lattice_command</code> is a parameter list. Each argument is one
+<p>The arguments after the snapshot are parameters. Each argument is one
 parameter:</p>
 <pre><code class="language-bash">lattice_command 'grep current tree' 'dir' 'pane' \
   'grep -rn --color=auto -- {{PATTERN}} {{WB_DIR}}' \
@@ -1116,11 +1130,12 @@ parameter:</p>
   'PATTERN'
 </code></pre>
 <p>When the command is selected, a form opens instead of sending immediately.
-Values are plain input strings, not shell fragments. Lattice wraps each value
-with Bash’s <code>${value@Q}</code> quoting and substitutes it. It does not use <code>eval</code>;
-there is no <code>LP_</code> variable family. The form shows one field per parameter;
-defaults are prefilled, and the active field uses the terminal cursor. Confirm
-the form to send; Escape cancels it.</p>
+Values are plain input strings, not shell fragments. Lattice normally wraps each
+value with Bash’s <code>${value@Q}</code> quoting and substitutes it; the <code>$'...'</code> and raw
+exceptions are described below. It does not use <code>eval</code>; there is no <code>LP_</code>
+variable family. The form shows one field per parameter; defaults are prefilled,
+and the active field uses the terminal cursor. Confirm the form to send; Escape
+cancels it.</p>
 <p>Defaults use <code>NAME=default</code>. For example, the shipped <code>printf two params</code>
 command declares one parameter with no default and one with a default:</p>
 <pre><code class="language-bash">lattice_command 'printf two params' 'dir' 'pane' \
@@ -1161,7 +1176,8 @@ lattice_command 'brace range' 'dir' 'pane' \
 </code></pre>
 <p>Raw values are for globs and brace expansion. They are not validated. A command
 containing a raw placeholder is forced to insert-only mode; the user reviews it
-in the executor and presses Enter.</p>
+in the executor and presses Enter. Raw-placeholder and <code>$'...'</code> previews replace
+the current executor line; <code>@</code> skeletons append to it.</p>
 <p>Do not write <code>{{{NAME}}}</code>. A malformed placeholder is an error and the command
 is not sent.</p>
 <h2 id="preview-and-history"><a class="header" href="#preview-and-history">Preview and history</a></h2>
@@ -1174,27 +1190,30 @@ automatically.</p>
 while configuration files are trusted Bash.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="recent-commands-and-history"><a class="header" href="#recent-commands-and-history">Recent commands and history</a></h1>
-<p>Only commands sent by Lattice are recorded. Commands run directly in the
-executor shell are not captured.</p>
+<p>Lattice records commands it sends, and also records raw-placeholder or <code>$'...'</code>
+preview commands before the user runs them. Commands run directly in the executor
+shell are not captured, and <code>@</code> insert-only skeletons are not recorded.</p>
 <h2 id="recent-commands"><a class="header" href="#recent-commands">Recent commands</a></h2>
-<p>The left-bottom panel shows the last unique commands sent by Lattice. Press
-<code>Ctrl-r</code> to focus it.</p>
+<p>The left-bottom panel shows the last unique recorded commands. Press <code>Ctrl-r</code> to
+focus it.</p>
 <pre><code class="language-text">j / k       select a recent command
 Enter       rerun the selected command
 0-9         rerun the corresponding recent entry
 p           preview the full command
 </code></pre>
-<p>The panel is capped at 10 entries and is fully visible. The wheel does not
-change its selection. Numeric keys do nothing in tree mode.</p>
+<p>The panel is capped at 10 entries by default and is fully visible. The wheel does
+not change its selection. Numeric keys do nothing in tree mode.</p>
 <h2 id="full-history"><a class="header" href="#full-history">Full history</a></h2>
-<p>Press <code>H</code> to show history. The file is:</p>
+<p>Press <code>H</code> to show history. The default file is:</p>
 <pre><code class="language-text">~/.lattice/history.tsv
 </code></pre>
-<p>Each entry stores the actual command text, including filled-in placeholders and
-form values. It stores something like:</p>
+<p>Change it with <code>LATTICE_STATE_DIR</code> or <code>LATTICE_HISTORY_FILE</code>. Each entry stores
+the expanded command as one line, with tabs and newlines normalized to spaces.
+It stores something like:</p>
 <pre><code class="language-bash">grep -n -- '/path/to/file.txt'
 </code></pre>
-<p>not the original template. Rerunning an entry runs that exact text again.</p>
+<p>not the original template. Rerunning an entry runs its stored text again,
+including a preview entry that was never executed.</p>
 <h2 id="searching-history"><a class="header" href="#searching-history">Searching history</a></h2>
 <pre><code class="language-text">/          enter incremental search
 Esc        leave search
@@ -1238,8 +1257,8 @@ you fill them with keys while Lattice is running. Commands read them with
 </thead>
 <tbody>
 <tr><td>A file or directory selected in the tree</td><td><code>@</code> then <code>a</code>, <code>b</code>, or <code>c</code></td><td>tree pane</td></tr>
-<tr><td>A path or value already on the system clipboard</td><td><code>Ctrl-b</code> then <code>a</code>, <code>b</code>, or <code>c</code></td><td>executor pane</td></tr>
-<tr><td>A path you want to put on the clipboard first</td><td><code>y</code>, then later <code>Ctrl-b a/b/c</code></td><td>tree, then executor</td></tr>
+<tr><td>A path or value already on the system clipboard</td><td><code>Ctrl-b</code> then <code>a</code>, <code>b</code>, or <code>c</code></td><td>any pane</td></tr>
+<tr><td>A path you want to put on the clipboard first</td><td><code>y</code>, then later <code>Ctrl-b a/b/c</code></td><td>tree, then any pane</td></tr>
 </tbody>
 </table>
 </div>
@@ -1257,8 +1276,8 @@ select src/bashlib/xo.sh    @ then b     WB_B = /absolute/path/to/qq_bash/src/ba
 <ol>
 <li>Put the text on the system clipboard. In the tree, <code>y</code> copies the selected
 path to the clipboard. In any other application, copy the text normally.</li>
-<li>Focus the executor pane.</li>
-<li>Press and release <code>Ctrl-b</code>, then press <code>a</code>, <code>b</code>, or <code>c</code>.</li>
+<li>Press and release <code>Ctrl-b</code>, then press <code>a</code>, <code>b</code>, or <code>c</code>. The binding works
+from any pane or session on the tmux server.</li>
 </ol>
 <pre><code class="language-text">copy /path/to/qq_bash/src/bashlib/x.sh   Ctrl-b a   WB_A = /path/to/qq_bash/src/bashlib/x.sh
 copy /path/to/qq_bash/src/bashlib/xo.sh  Ctrl-b b   WB_B = /path/to/qq_bash/src/bashlib/xo.sh
@@ -1272,8 +1291,8 @@ the executor. See <a href="#tmux-integration">tmux integration</a> for restoring
 <p>If the clipboard is empty, the register becomes empty. If reading the clipboard
 fails, the command exits and leaves the old register value unchanged.</p>
 <h2 id="verify-and-preview"><a class="header" href="#verify-and-preview">Verify and preview</a></h2>
-<p><code>Ctrl-b v</code> refreshes the clipboard preview in the status area. A/B/C are shown
-from the saved register files. Preview values longer than ten characters show
+<p><code>Ctrl-b v</code> refreshes only the clipboard preview in the status area. A/B/C are
+shown from the saved register files. Preview values longer than ten characters show
 only the last ten characters, prefixed with <code>...</code>.</p>
 <p>Registers store their full values, even though the status preview is short.
 They are kept in the state directory as:</p>
@@ -1292,7 +1311,9 @@ lattice_command 'diff3 A B C' 'dir' 'pane' 'diff3 {{WB_A}} {{WB_B}} {{WB_C}}'
 <p>After filling A and B:</p>
 <ol>
 <li>Open the command palette.</li>
-<li>Select <code>diff A B</code>.</li>
+<li>Select <code>diff A B</code>. This command is defined in the optional
+<code>commands.user.example.conf</code>; add it to <code>commands.user.conf</code> first if your
+palette does not show it.</li>
 <li>The command uses the two saved full paths immediately.</li>
 </ol>
 <h2 id="clipboard-placeholder"><a class="header" href="#clipboard-placeholder">Clipboard placeholder</a></h2>
@@ -1315,8 +1336,8 @@ change A, B, or C.</p>
 <p>The resulting command is:</p>
 <pre><code class="language-text">diff -u /absolute/path/to/qq_bash/src/bashlib/x.sh /absolute/path/to/qq_bash/src/bashlib/xo.sh
 </code></pre>
-<p>To fill the same registers when the paths are already on the clipboard, focus
-the executor and use <code>Ctrl-b a</code> and <code>Ctrl-b b</code> instead.</p>
+<p>To fill the same registers when the paths are already on the clipboard, use
+<code>Ctrl-b a</code> and <code>Ctrl-b b</code> from any pane instead.</p>
 <h2 id="security-boundary"><a class="header" href="#security-boundary">Security boundary</a></h2>
 <p>Register and clipboard values are runtime data, not settings. Do not put them in
 <code>env.conf</code>. Do not use <code>$WB_A</code>, <code>$WB_B</code>, <code>$WB_C</code>, or <code>$WB_CLIP</code> in a command
@@ -1382,7 +1403,7 @@ LATTICE_CONFIG          base commands file
 LATTICE_USER_COMMANDS_FILE  user command file
 LATTICE_HISTORY_LIMIT   history entry cap, default 512
 LATTICE_EDITOR          editor executable used by open-file
-LATTICE_OPEN_CMD        full editor launcher command
+LATTICE_OPEN_CMD        tree editor launcher command
 LATTICE_MACHINE_ID      override the detected machine ID
 </code></pre>
 <h2 id="portable-usb-layout"><a class="header" href="#portable-usb-layout">Portable USB layout</a></h2>
@@ -1397,8 +1418,6 @@ LATTICE_CONFIG="$usb/.lattice/commands.conf" \
     /path/to/qq_bash/src/lattice_bash/lattice.sh \
     --root "$root" --session "lattice-$(date +%s)"
 </code></pre>
-<p>Do not point <code>LATTICE_CONFIG</code> back at the repository’s <code>commands.conf</code>; that file
-is a shipped base example. Copy and maintain your own configuration.</p>
 <h2 id="editing-commands"><a class="header" href="#editing-commands">Editing commands</a></h2>
 <pre><code class="language-bash">$EDITOR ~/.lattice/commands.user.conf
 </code></pre>
@@ -1431,10 +1450,12 @@ paths selected in the tree
 text selected in tmux copy mode
 clipboard contents
 </code></pre>
-<p>Lattice treats form values as plain text: it wraps each value in shell quotes
-and puts it into the command. It does not evaluate the value. The editor and
-file-manager helpers check that a path exists before opening it; that check is
-for convenience, not a security guarantee.</p>
+<p>Ordinary values from these sources are treated as plain text: Lattice wraps each
+value in shell quotes and puts it into the command; it does not evaluate the
+value. Two explicit exceptions bypass normal quoting: a complete <code>$'...'</code> value
+is inserted as ANSI-C syntax, and a raw <code>[{NAME}]</code> value is inserted verbatim.
+Both cases force insert-only review. The editor and file-manager helpers check that a path exists
+before opening it; that check is for convenience, not a security guarantee.</p>
 <h2 id="insert-only-commands-1"><a class="header" href="#insert-only-commands-1">Insert-only commands</a></h2>
 <p>Some commands should never run the moment they are selected. For a command whose
 name starts with <code>@</code>, Lattice pastes the text into the executor without pressing
@@ -1496,15 +1517,16 @@ stays in tmux’s buffer.</p>
 environment variables LATTICE_HOME, LATTICE_STATE_DIR, LATTICE_EDITOR
 prefix bindings a/b/c, v, e, z, x
 Alt-left and Ctrl-left mouse bindings
+copy-mode MouseDragEnd1Pane binding
+global MouseDrag1Border and DoubleClick1Pane unbound
 </code></pre>
-<p>The prefix bindings apply to every session on that server while it is running.
-Lattice restores most window/status settings on exit, but these prefix bindings
-are not restored. For example, after Lattice has run, <code>Ctrl-b c</code> still goes to
+<p>These server-wide changes are not restored when Lattice exits. Status settings
+are restored. For example, after Lattice has run, <code>Ctrl-b c</code> still goes to
 register C instead of opening a new window. Restore that binding if you need it:</p>
 <pre><code class="language-bash">tmux bind -T prefix c new-window
 </code></pre>
-<p>Other Lattice bindings are listed below. Start Lattice in a separate tmux server
-if you need the server’s normal bindings unchanged.</p>
+<p>See <a href="#keybindings">Keybindings</a> for the complete list. Start Lattice in a
+separate tmux server if you need the server’s normal bindings unchanged.</p>
 <h2 id="open-a-file-or-directory-from-the-executor"><a class="header" href="#open-a-file-or-directory-from-the-executor">Open a file or directory from the executor</a></h2>
 <p>With a line in the tmux buffer:</p>
 <pre><code class="language-text">Ctrl-b e        open the last buffer as file[:line] or directory
@@ -1566,11 +1588,12 @@ Lattice runs supports <code>-printf</code>, for example by putting GNU find firs
 command -v gvim
 </code></pre>
 <p><code>LATTICE_EDITOR</code> may be an absolute path or a command name. If it is a command
-name, it must be found through the executor’s <code>PATH</code>. An existing tmux server
-keeps its global environment until you update it or restart the session.</p>
-<p><code>LATTICE_OPEN_CMD</code> is the launcher used by the tree (Enter/double-click) and by
-the executor helpers. It is not used by the palette’s <code>edit file</code> and <code>view file</code>
-commands; those use <code>EDITOR</code> and <code>PAGER</code>. Set it only when the editor needs
+name, it must be found through the <code>PATH</code> Lattice runs with. An existing tmux
+server keeps its global environment until you update it or restart the session.</p>
+<p><code>LATTICE_OPEN_CMD</code> is the launcher used only by the tree (Enter/double-click).
+The executor’s <code>Ctrl-b e</code> and click helpers use <code>LATTICE_EDITOR</code> directly and
+ignore <code>LATTICE_OPEN_CMD</code>. The palette’s <code>edit file</code> and <code>view file</code> commands use
+<code>EDITOR</code> and <code>PAGER</code>. Set <code>LATTICE_OPEN_CMD</code> only when the tree opener needs
 non-default arguments:</p>
 <pre><code class="language-bash">LATTICE_OPEN_CMD='gvim --remote-silent'
 </code></pre>
@@ -1606,9 +1629,8 @@ crash bypasses cleanup, use <code>reset</code> or a fresh terminal.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="strafe_bash"><a class="header" href="#strafe_bash">strafe_bash</a></h1>
 <p><code>strafe_bash</code> is an ASCII shoot-’em-up: a fast game where you move a plane,
-dodge many bullets, and shoot automatically. It is written in Bash. It also
-exercises the project’s object system and tree. The game is about positioning,
-timing, choosing a plane, and surviving bosses.</p>
+dodge many bullets, and shoot automatically. It is written in Bash. The game is
+about positioning, timing, choosing a plane, and surviving bosses.</p>
 <p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="images/strafe_bash.gif" alt="strafe_bash gameplay"><span class="img-wrapper"><img src="images/strafe_bash.gif" alt="strafe_bash gameplay"></span></label></p>
 <h2 id="try-strafe_bash-1"><a class="header" href="#try-strafe_bash-1">Try strafe_bash</a></h2>
 <pre><code class="language-bash">cd /path/to/qq_bash
@@ -1616,21 +1638,24 @@ timing, choosing a plane, and surviving bosses.</p>
 ./src/strafe_bash/strafe_bash.sh -t light
 ./src/strafe_bash/strafe_bash.sh -h
 </code></pre>
-<p>The default theme is <code>auto</code>; <code>-t</code> selects <code>dark</code>, <code>light</code>, or <code>auto</code>. The game
-needs a real terminal and a UTF-8 locale.</p>
+<p>The default theme is <code>auto</code>; <code>-t</code> selects <code>dark</code>, <code>light</code>, or <code>auto</code>. Run the
+script with <code>-h</code> for all options and controls. The game needs a real terminal;
+a UTF-8-capable terminal is recommended for the frame characters.</p>
 <h2 id="basics"><a class="header" href="#basics">Basics</a></h2>
 <pre><code class="language-text">1-4        choose a plane on the title screen
 Enter/Space start with the selected plane
-L          load a save while paused or from the title screen
+L          load a save while paused, or from the title screen when a save exists
 WASD/HJKL  move
+Y/U/B/N    diagonal movement
 SPACE      use a bomb, after picking up one
 P          pause or resume
 Q          quit
 S          save while paused
 </code></pre>
-<p>Mouse movement moves the plane; right-click uses a bomb. The pointer is drawn
-two cells below the plane. Mouse capture is enabled during play, so terminal
-text selection is unavailable until the game exits.</p>
+<p>At game over, Enter retries and Q quits. Mouse movement moves the plane;
+left-click/drag also moves it, and right-click uses a held bomb. The pointer is
+drawn two cells below the plane. Mouse capture is active during play and released
+while paused, so terminal selection is available while paused.</p>
 <h2 id="demos-1"><a class="header" href="#demos-1">Demos</a></h2>
 <p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="images/demos/strafe-plane-select.gif" alt="strafe_bash plane selection"><span class="img-wrapper"><img src="images/demos/strafe-plane-select.gif" alt="strafe_bash plane selection"></span></label></p>
 <p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="images/demos/strafe-boss-phase.gif" alt="strafe_bash boss phase"><span class="img-wrapper"><img src="images/demos/strafe-boss-phase.gif" alt="strafe_bash boss phase"></span></label></p>
@@ -1647,7 +1672,7 @@ text selection is unavailable until the game exits.</p>
 <h2 id="keyboard"><a class="header" href="#keyboard">Keyboard</a></h2>
 <pre><code class="language-text">1 / 2 / 3 / 4        choose a plane on the title screen
 Enter / Space        start with the selected plane
-L                    load a save from the title screen
+L                    load a save from the title screen (when a save exists)
 W A S D              move up / left / down / right
 H J K L              move left / down / up / right
 Y U                  move up-left / up-right
@@ -1656,25 +1681,23 @@ SPACE                use a bomb (requires a collected bomb)
 P                    pause / resume
 Q                    quit
 S                    save while paused
-L                    load while paused, or from the title screen
+L                    load while paused
 </code></pre>
+<p>Game over: <code>Enter</code> retries; <code>Q</code> quits.</p>
 <p>Firing is automatic. There is no fire key.</p>
-<p><code>H J K L</code> and <code>W A S D</code> are alternatives for the same movement set. When two
-movement keys are held, diagonal movement is interpreted by the game loop.</p>
+<p><code>H J K L</code> and <code>W A S D</code> are alternatives for the same movement set. Use
+<code>Y/U/B/N</code> for diagonals; holding two direction keys is not a held-key feature.</p>
 <h2 id="mouse-1"><a class="header" href="#mouse-1">Mouse</a></h2>
 <pre><code class="language-text">move inside terminal   move the plane
-right-click            use a bomb
+left-click / drag      move the plane
+right-click            use a held bomb
 </code></pre>
 <p>The pointer is drawn two cells below the plane so it does not cover the sprite.
-Mouse capture is always on while playing. Consequently, terminal text selection
-is unavailable until the game exits.</p>
+Mouse capture is active during play and released while paused, so terminal text
+selection is available while paused. It is also off at game over and on quit.</p>
 <p>The mouse only works while the terminal window has focus and the pointer is
 inside it. Without mouse support, keyboard movement, auto-fire, bombs, pause,
 save, load, and quit still work.</p>
-<h2 id="terminal-input"><a class="header" href="#terminal-input">Terminal input</a></h2>
-<p>On Windows (MSYS2/Git Bash), waiting for a key can be slower than on Linux. The
-game uses a small workaround there so input stays responsive. This is an
-internal detail; the controls are the same on both systems.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="planes"><a class="header" href="#planes">Planes</a></h1>
 <p>Choose a plane with <code>1</code> through <code>4</code> on the title screen. The planes differ in HP,
@@ -1693,10 +1716,12 @@ score multiplier, bullet speed, and/or fire interval.</p>
 </table>
 </div>
 <h2 id="shield-and-damage"><a class="header" href="#shield-and-damage">Shield and damage</a></h2>
-<p>All selectable planes use the same shield rectangle: 9 cells wide and 3 cells
-high. Without a shield, damage is centered on the first row of the plane.</p>
+<p>Shield size depends on the plane: Bee uses 7×3 cells; Hornet, Eagle-1, and Il-2
+use 9×3. A shield lasts 30 seconds. Without a shield, damage is centered on the
+first row of the plane.</p>
 <p>After taking a hit, the player enters a short blink/invulnerability window.
-The Il-2 blinks for 4 seconds; the other planes blink for 3 seconds.</p>
+The Il-2 blinks for 4 seconds; the other planes blink for 3 seconds. A boss wave
+can strip the shield when it deals damage.</p>
 <h2 id="il-2-ramming"><a class="header" href="#il-2-ramming">Il-2 ramming</a></h2>
 <p>While blinking, the Il-2 can fly into an enemy to deal 5 damage, subject to a
 short cooldown. Fly into an enemy after being hit, then reposition before the
@@ -1707,50 +1732,65 @@ boss bonuses are not reduced by it.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="weapons-drops-and-bosses"><a class="header" href="#weapons-drops-and-bosses">Weapons, drops, and bosses</a></h1>
 <h2 id="weapons"><a class="header" href="#weapons">Weapons</a></h2>
-<p>There are five bullet slots. Slot 1 is the default <code>.</code> shot. Higher slots use
-the Quantum Energy Weapon <code>|</code>, star <code>#</code>, at <code>@</code>, and dollar <code>$</code> bullets. Each
-slot currently has one weapon; the game can pick among several weapons for a
-slot if more are added later.</p>
-<p>Player bullets and enemy bullets use different colors so you can tell them
-apart.</p>
+<p>Slot 1 is the default <code>.</code> shot. The other four slots are weapon pickups:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Pickup</th><th>Weapon</th><th>Duration</th></tr>
+</thead>
+<tbody>
+<tr><td><code>|</code></td><td>Quantum Energy Weapon</td><td>60 seconds</td></tr>
+<tr><td><code>#</code></td><td>star</td><td>50 seconds</td></tr>
+<tr><td><code>@</code></td><td>at</td><td>40 seconds</td></tr>
+<tr><td><code>$</code></td><td>dollar</td><td>30 seconds</td></tr>
+</tbody>
+</table>
+</div>
+<p>Picking one makes it the active weapon and clears the other weapon timers. When
+its timer expires, the default <code>.</code> shot returns. Each tier currently has one
+weapon class. Player and enemy bullets use different colors.</p>
 <h2 id="drops-and-words"><a class="header" href="#drops-and-words">Drops and words</a></h2>
 <p>Drops are single characters that can be collected:</p>
 <pre><code class="language-text">H    heal 3 HP (up to the plane's maximum)
-b    bomb
+b    bomb: clears enemy bullets/missiles and deals 20 damage
 m    homing missiles for 45 seconds
-L    side lane for 60 seconds (up to 4 lanes)
-S    shield
-W    net: one upward scanning wave
+L    extra bullet lane for 60 seconds (up to 4 extra lanes)
+S    shield for 30 seconds
+W    net: one upward-scanning wave
 </code></pre>
 <p>Collected <code>b</code> pickups add a bomb up to the limit. At five bombs, collecting
 another <code>b</code> immediately detonates it without spending stock. <code>m</code> starts or
 refreshes 45 seconds of automatic homing-missile fire, one missile about every
 10 ticks, aimed at the nearest enemy. Falling words can be touched to collect
 them for score.</p>
-<p><code>L</code> adds a side bullet lane. You can have up to four; the lane timer is 60
-seconds. <code>W</code> immediately fires an upward scanning wave that clears enemy bullets
-in its row and damages enemies. <code>S</code> raises a shield.</p>
-<p>A shield expands with the plane’s width and clears enemy bullets over its area.
-A <code>*</code> spark marks an impact, a shield block, or player damage.</p>
+<p><code>L</code> adds one extra bullet lane; a hit removes one. <code>W</code> starts a wave at the
+bottom that sweeps upward, clears enemy bullets and missiles on each row it
+crosses, and deals 30 damage to each enemy once. <code>S</code> raises a shield; its size
+depends on the plane (see <a href="#planes">Planes</a>). A boss wave can strip it.</p>
+<p>A <code>*</code> spark marks an impact, a shield block, or player damage.</p>
 <h2 id="bosses"><a class="header" href="#bosses">Bosses</a></h2>
 <p>The game has three bosses:</p>
-<pre><code class="language-text">Boss          classic boss, 180 HP
-BossSpinner   spinning boss, 300 HP
-SkullKing     compact boss, 600 HP, four damage phases
+<pre><code class="language-text">Boss          classic boss, 180 HP, base score 5000
+BossSpinner   spinning boss, 300 HP, base score 8000
+SkullKing     compact boss, 600 HP, base score 20000
 </code></pre>
-<p>SkullKing fires five volleys, each with an 8-bullet downward row plus 7 radial
-bullets (15 total), then rests for about 2.7 seconds. Its spawn chance is about
-two-thirds that of each other boss. At most one boss is on screen at a time.</p>
-<p>A boss gains one temporary effect when it spawns and one when it enters a new
-damage phase; it can hold at most two effects. At each phase change it becomes
-invulnerable for 3 seconds and turns cyan. The possible effects are
-invulnerability, self-heal, homing missiles, a scanning red wave, or a slow
-effect on the player. The active effects appear as short labels on the boss HP
-row.</p>
+<p>All bosses have four damage phases. SkullKing fires five volleys, each with an
+8-bullet downward row plus 7 radial bullets (15 total), then rests for about 2.7
+seconds. Its spawn chance is about two-thirds that of each other boss. At most
+one boss is on screen at a time. A boss death drops one random pickup: a weapon,
+heal, bomb, missiles, extra lane, shield, or net.</p>
+<p>Boss scores are multiplied by the plane’s score percentage, and a boss kill
+also gives the fixed +2000 bonus below.</p>
+<p>A boss gains one effect when it spawns and one when it enters a new damage
+phase. It can hold at most two; when the cap is reached, adding another removes
+a random older effect. Some effects expire on their own. At each phase change
+the boss becomes invulnerable for 3 seconds and turns cyan. The possible effects
+are invulnerability, self-heal, homing missiles, a scanning red wave, and a slow
+effect on the player. Active effects appear as short labels on the boss HP row.</p>
 <h2 id="clear-and-boss-bonuses"><a class="header" href="#clear-and-boss-bonuses">Clear and boss bonuses</a></h2>
 <p>Clearing the field after at least 30 seconds without an enemy escaping off the
-bottom shows <code>YOU ARE AN ACE FIGHTER PILOT! +1000</code>. The ace bonus has a
-60-second cooldown and cannot stack while one is showing. Killing a boss shows
+bottom shows <code>YOU ARE AN ACE FIGHTER PILOT! +1000</code>. The ace bonus has a 60-second
+cooldown and cannot stack while one is showing. Killing a boss shows
 <code>&lt;BOSS NAME&gt; WAS KILLED BY YOU! +2000</code>. Both show the large ASCII-art
 <code>EXCELLENT!</code> overlay. These bonuses are fixed and are not reduced by the Hornet
 score multiplier.</p>
@@ -1759,17 +1799,14 @@ score multiplier.</p>
 <p>The game has a small save file. The default path is:</p>
 <pre><code class="language-text">./.strafe_save
 </code></pre>
-<p><code>S</code> saves while paused. <code>L</code> loads while paused or from the title screen. Loading
-starts a fresh wave.</p>
-<p>The save records:</p>
-<pre><code class="language-text">score, HP, bombs, cleared boss count
-chosen plane, active weapon slot, the five weapon classes
-timers and state: t2..t5, mt, lanes, lanes_side, lt, shield, st
-</code></pre>
-<p>The timer fields are the higher-weapon timers (<code>t2</code>-<code>t5</code>), homing-missile timer
-(<code>mt</code>), lane count/side and lane timer (<code>lanes</code>, <code>lanes_side</code>, <code>lt</code>), shield
-timer (<code>shield</code>), and slow timer (<code>st</code>). The save is intentionally small. It
-does not save the bullets currently on the screen.</p>
+<p><code>S</code> saves while paused. <code>L</code> loads while paused, or from the title screen when a
+save exists.</p>
+<p>The save records the plane, score, HP, bombs, boss kills, active weapon and
+weapon classes, remaining weapon/missile/lane/shield timers, lane side, and
+whether the shield is active. The slow effect is not saved.</p>
+<p>Loading starts a fresh wave. It restores the saved player values, but on-screen
+bullets, enemies, drops, and words, the player position, elapsed time, and the
+KILLS counter reset. The save format accepts only <code>v1.x.y</code> versions.</p>
 <p>Set <code>STRAFE_SAVE_FILE</code> to use a different save path. It is resolved relative to
 the game’s working directory, like the default <code>./.strafe_save</code>.</p>
 <h2 id="save-file-and-portability"><a class="header" href="#save-file-and-portability">Save file and portability</a></h2>
@@ -1781,37 +1818,41 @@ a dot.</p>
 is paused or after it exits. Do not edit it while the game is writing.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="terminal-and-compatibility-notes"><a class="header" href="#terminal-and-compatibility-notes">Terminal and compatibility notes</a></h1>
-<h2 id="theme-and-help"><a class="header" href="#theme-and-help">Theme and help</a></h2>
+<h2 id="theme-and-options"><a class="header" href="#theme-and-options">Theme and options</a></h2>
 <pre><code class="language-bash">./src/strafe_bash/strafe_bash.sh -t light
 ./src/strafe_bash/strafe_bash.sh --theme dark
 ./src/strafe_bash/strafe_bash.sh -h
 </code></pre>
-<p>The default <code>auto</code> theme follows <code>COLORFGBG</code> and otherwise assumes a dark
-terminal. <code>-h</code> prints options, controls, drops, weapons, and author.</p>
+<p>The default <code>auto</code> theme follows <code>COLORFGBG</code>; without it, <code>auto</code> uses the dark
+palette. <code>-h</code> lists the current options, controls, drops, weapons, and author.</p>
+<p><code>-d/--debug</code> enables class and mixin registration validation. Environment
+variables mirror the options: <code>STRAFE_THEME</code>, <code>STRAFE_DEBUG</code>,
+<code>STRAFE_INPUT_POLL</code>, and <code>STRAFE_ERRLOG</code>.</p>
 <h2 id="terminal-requirements"><a class="header" href="#terminal-requirements">Terminal requirements</a></h2>
 <ul>
 <li>A real terminal with ANSI color support.</li>
-<li>A UTF-8 locale for non-ASCII output.</li>
-<li>Mintty, MSYS2, Git Bash, or a Linux terminal are the tested environments.</li>
+<li>A UTF-8-capable terminal is recommended for the frame characters; a UTF-8
+locale is not required.</li>
+<li>Mintty, MSYS2, Git Bash, and Linux terminals are the tested environments.</li>
 <li>A plain Windows console cannot report mouse input; keyboard controls still
 work there.</li>
 <li>WindTerm may report mouse clicks but not continuous movement; click-to-move
 can still work.</li>
 </ul>
 <p>The game takes over the whole terminal using the alternate screen and restores
-the previous terminal content when it exits. Mouse capture is active while
-playing, so terminal selection is not available until exit.</p>
+the previous terminal content when it exits. Mouse capture is active during play
+and released while paused, so terminal selection is available while paused. It
+is also off at game over and on quit.</p>
 <h2 id="runtime-errors"><a class="header" href="#runtime-errors">Runtime errors</a></h2>
 <p>Runtime errors go to:</p>
 <pre><code class="language-text">$STRAFE_ERRLOG
 </code></pre>
 <p>The default is <code>${TMPDIR:-/tmp}/strafe_bash.err</code> (usually
-<code>/tmp/strafe_bash.err</code>). On exit, the last lines are printed on
-the normal screen, so a crash is readable after the alternate screen is gone.</p>
+<code>/tmp/strafe_bash.err</code>). The log is truncated at each launch, so it contains only
+the current run. On exit, the last lines are printed on the normal screen.</p>
 <h2 id="timing"><a class="header" href="#timing">Timing</a></h2>
-<p>The game uses the fastest timer the shell provides. Bash 5+ has a built-in
-high-resolution timer; Bash 4.4 uses slower fallback timers, so timing is less
-smooth but the game is playable.</p>
+<p>Bash 5+ is recommended. Bash 4.4 has slower fallback timing but is still
+playable.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="bash-library"><a class="header" href="#bash-library">Bash library</a></h1>
 <p><code>qq_bash</code> includes a small standard library under <code>src/bashlib/</code>. Everything is
@@ -1829,6 +1870,9 @@ ordinary Bash. The dot command (<code>.</code>) loads a file into the current sh
 . ./src/bashlib/xo.sh
 . ./src/bashlib/xoe.sh     # optional xo snapshots
 </code></pre>
+<p>Loading <code>grammar.sh</code> (directly or through another module) prints the detected
+<code>BASH_GRAMMAR</code> table to stdout. It also sets <code>shopt -s globasciiranges</code> in the
+current shell. Redirect stdout if the caller needs quiet loading.</p>
 <h2 id="modules"><a class="header" href="#modules">Modules</a></h2>
 <div class="table-wrapper">
 <table>
@@ -1856,6 +1900,7 @@ ordinary Bash. The dot command (<code>.</code>) loads a file into the current sh
 <li><a href="library/x/README.html">The <code>x</code> tree</a></li>
 <li><a href="library/xo/README.html">The <code>xo</code> object system</a></li>
 <li><a href="#string-array-var-and-float-helpers">String, array, var, and float helpers</a></li>
+<li><a href="#data-binary-and-snapshots">Data, binary, and snapshots</a></li>
 <li><a href="#locale-requirements">Locale requirements</a></li>
 <li><a href="#testing">Testing</a></li>
 </ul>
@@ -1891,15 +1936,7 @@ printf '%s\n' "$REPLY"
 &lt;id&gt;      internal node token
 </code></pre>
 <p>The exact ID is an internal detail; use the path helpers when you can. Some
-pages call these “physical IDs”; that means the same internal ID. A node stores
-these internal fields:</p>
-<pre><code class="language-text">node.t    object or array type
-node.s    child token list
-node.c.&lt;token&gt;  object child lookup
-node.k    full internal key for a leaf
-</code></pre>
-<p>The <code>.k</code> and <code>.c</code> fields make value and child lookup faster. They are part of
-the current design; do not remove them without a full rewrite and benchmark.</p>
+pages call these “physical IDs”; that means the same internal ID.</p>
 <h2 id="documentation-pages"><a class="header" href="#documentation-pages">Documentation pages</a></h2>
 <ul>
 <li><a href="#node-model-and-paths">Node model and paths</a></li>
@@ -1929,7 +1966,7 @@ x_delete t "{a}$X{q}$X{b}$X"
 syntax. The separator is not a user-visible key character and raw CR/NUL are not
 supported in keys or values on MSYS2/Bash.</p>
 <h2 id="node-kinds"><a class="header" href="#node-kinds">Node kinds</a></h2>
-<p>The public type query returns one of:</p>
+<p><code>x_get_node_type</code> returns one of these kinds in its exit status:</p>
 <pre><code class="language-text">object
 object-empty
 array
@@ -1946,9 +1983,11 @@ Deleting a node does not renumber its siblings. For an ordered array, deleting
 index 1 leaves the remaining elements in logical order; their internal IDs stay
 as they are.</p>
 <h2 id="rebuilding"><a class="header" href="#rebuilding">Rebuilding</a></h2>
-<p><code>x_id_rebuild</code> compacts internal IDs. Use it when you need stable IDs in a dump
-or stable handles. <code>x_equals</code> compares logical data, including the complete
-key/value set, and does not require rebuilt IDs.</p>
+<p><code>x_id_rebuild TREE OUT</code> writes a compacted copy of TREE into the already-declared
+associative array OUT. The input tree is unchanged. Use it when you need canonical
+IDs in a dump or comparison; physical IDs are not preserved across a rebuild.
+<code>x_equals</code> compares logical data, including the complete key/value set, and does
+not require rebuilt IDs.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="reading-and-writing"><a class="header" href="#reading-and-writing">Reading and writing</a></h1>
 <h2 id="read-a-leaf"><a class="header" href="#read-a-leaf">Read a leaf</a></h2>
@@ -1983,7 +2022,7 @@ x_insert t "{items}$X[0]$X" "a"
 x_insert t "{items}$X[1]$X" "b"
 </code></pre>
 <p><code>x_push_leaf_fast</code> appends leaves when the array node is known. <code>x_layer_get_flat</code>
-exports one layer into an ordinary Bash array or associative array.</p>
+exports one fully flat layer into an ordinary Bash array or associative array.</p>
 <h2 id="delete"><a class="header" href="#delete">Delete</a></h2>
 <p><code>x_delete t "{a}$X"</code> removes the node and its whole subtree. Deleting an absent
 path or an out-of-range index is an idempotent no-op that returns success.
@@ -2008,15 +2047,9 @@ x_delete t "{items}$X[1]$X"
 x_delete t ""                 # reset the whole tree, preserving the root kind
 </code></pre>
 <h2 id="what-is-removed"><a class="header" href="#what-is-removed">What is removed</a></h2>
-<p>For the target subtree, <code>x_delete</code> removes:</p>
-<pre><code class="language-text">the value key of every leaf
-.k / .s / .t node fields
-.c.&lt;token&gt; child lookups for object children
-the parent's child token entry
-</code></pre>
-<p>The parent’s <code>.s</code> list is rewritten without the deleted token. If no children
-remain, <code>.s</code> is removed, but the parent’s type stays object or array. The result
-is therefore an empty object or empty array, not a deleted parent.</p>
+<p><code>x_delete</code> removes the target node and all of its descendants. It rewrites the
+parent’s child list and removes any child lookup entries. If no children remain,
+the parent stays as an empty object or array; it is not deleted.</p>
 <h2 id="missing-and-out-of-range-paths"><a class="header" href="#missing-and-out-of-range-paths">Missing and out-of-range paths</a></h2>
 <p>All of these are idempotent and must not modify the tree:</p>
 <pre><code class="language-text">ordinary missing key
@@ -2025,21 +2058,14 @@ negative array index whose magnitude exceeds the array length
 </code></pre>
 <p>The only non-success results are malformed key syntax or invalid token
 syntax. A missing path is not an error; this makes cleanup code simpler.</p>
-<h2 id="checking-for-dirty-keys"><a class="header" href="#checking-for-dirty-keys">Checking for dirty keys</a></h2>
-<p><code>x_delete</code> is covered by focused tests for complex object keys, nested subtree
-removal, arrays, empty containers, root reset, and idempotent misses. The tests
-use <code>x_id_rebuild</code> and compare the complete associative array, not just a dump,
-to catch orphaned <code>.c</code>, <code>.k</code>, <code>.s</code>, <code>.t</code>, or value keys.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="walking-dumping-and-rebuilding"><a class="header" href="#walking-dumping-and-rebuilding">Walking, dumping, and rebuilding</a></h1>
 <h2 id="callback-walk"><a class="header" href="#callback-walk">Callback walk</a></h2>
-<p><code>x_walk</code> traverses the tree and invokes a callback with node metadata:</p>
+<p><code>x_walk</code> traverses the tree and invokes a callback for each descendant; the start
+node itself is not called. The callback receives the node kind, index token/key,
+value, physical token/key, node ID, and parent ID.</p>
 <pre><code class="language-bash">x_walk t "" my_callback
 </code></pre>
-<p>The callback receives the node kind, index token, index full key, value,
-physical token, physical full key, node ID, and parent ID. The exact callback
-rules are in the implementation comment and in <code>x_cb_print</code>, which is a
-demonstration only.</p>
 <p><code>x_walk_dict_tree</code> is the dictionary-oriented walk used by class and tooling
 code.</p>
 <h2 id="iteration"><a class="header" href="#iteration">Iteration</a></h2>
@@ -2066,14 +2092,15 @@ code; tight paths should use direct arrays or <code>x_walk</code>.</p>
 x_rebuild_from_dump t "$dump_text"
 </code></pre>
 <p><code>x_dump</code> prints a human-readable tree and is intentionally recursive; it is a
-debugging tool. <code>x_rebuild_from_dump</code> parses that format back into a tree. It
-supports escaped keys, multiline keys and values, empty containers, arrays, and
-<code>max_index</code> handling. See the focused rebuild test for the accepted examples.</p>
+debugging tool. <code>x_rebuild_from_dump</code> parses that format into a fresh tree: it
+supports escaped keys, multiline keys and values, empty containers, and arrays.
+The dump’s <code>max_index</code> line is ignored; <code>max_index</code> and physical IDs are
+regenerated.</p>
 <h2 id="equality-and-ids"><a class="header" href="#equality-and-ids">Equality and IDs</a></h2>
 <p><code>x_equals</code> compares two trees as logical data, including the complete key/value
-set. Physical IDs are not part of the comparison. <code>x_id_rebuild</code> compacts
-physical IDs; use it when you need canonical IDs in dumps or stable handles, not
-as a prerequisite for <code>x_equals</code>.</p>
+set. Physical IDs are not part of the comparison. <code>x_id_rebuild TREE OUT</code> writes a
+compacted copy into OUT; it does not modify TREE. Use it when you need canonical
+IDs in dumps, not as a prerequisite for <code>x_equals</code>.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="json-and-flat-conversion"><a class="header" href="#json-and-flat-conversion">JSON and flat conversion</a></h1>
 <h2 id="json-round-trip"><a class="header" href="#json-round-trip">JSON round-trip</a></h2>
@@ -2090,16 +2117,15 @@ x_from_json t2 '{"a":1,"items":[true,null]}'
 <p><code>x_to_json</code> accepts an optional physical path. <code>x_from_json</code> accepts optional
 path arguments for extracting a subtree. The JSON layer maps <code>null</code>, <code>true</code>,
 <code>false</code>, numbers, strings, objects, and arrays to the <code>x</code> tree.</p>
-<p>The JSON tests require a matching gobolt build; older gobolt binaries can have
-different gjson/sjson behavior. See the repository’s <code>test_gobolt_xj.sh</code> for the
-version check and quote-key regression cases.</p>
 <h2 id="flat-conversion"><a class="header" href="#flat-conversion">Flat conversion</a></h2>
-<p><code>x_to_flat_array</code>, <code>x_to_flat_assoc</code>, and <code>x_layer_get_flat</code> expose one tree
-layer as ordinary Bash data. Use these when a caller needs plain arrays rather
-than tree paths.</p>
+<p><code>x_to_flat_array</code>, <code>x_to_flat_assoc</code>, and <code>x_layer_get_flat</code> expose one fully
+flat tree layer as ordinary Bash data: every child must be a leaf or an empty
+container. Nested containers return <code>X_FLAT_IS_NOT_MATCH</code>; flatten them
+separately or walk the tree instead.</p>
 <p><code>x_graft</code> attaches a subtree at a prefix. <code>x_pop_tree</code> and <code>x_shift_tree</code> move a
-subtree out. These are builder APIs; they are intentionally separate from the
-simple <code>x_get_leaf</code> path.</p>
+subtree out. <code>x_flat_to_tree</code> is a replacement: it deletes the target subtree
+before writing the flat data. These are builder APIs, intentionally separate
+from the simple <code>x_get_leaf</code> path.</p>
 <h2 id="important-rules"><a class="header" href="#important-rules">Important rules</a></h2>
 <pre><code class="language-text">The tree is associative data, not a hidden runtime.
 Fast insert APIs require trusted paths and shapes.
@@ -2143,12 +2169,12 @@ them with dynamic path data.</p>
 <h2 id="deletion-and-transformation"><a class="header" href="#deletion-and-transformation">Deletion and transformation</a></h2>
 <pre><code class="language-text">x_delete            idempotent subtree delete
 x_push_leaf_fast    append leaves to a known array
-x_layer_get_flat    read one layer into an array or associative array
+x_layer_get_flat    read one fully flat layer into an array or associative array
 x_pop_to_flat_*     pop a layer
 x_shift_to_flat_*   shift a layer
 x_pop_tree          pop a subtree
 x_shift_tree        shift a subtree
-x_flat_to_tree      build a tree from flat data
+x_flat_to_tree      replace a tree layer from flat data
 x_push_flat         append flat data
 x_unshift_flat      prepend flat data
 </code></pre>
@@ -2157,7 +2183,7 @@ x_unshift_flat      prepend flat data
 x_rebuild_from_dump rebuild from the dump format
 x_to_json / x_from_json   JSON via optional gobolt
 x_get_arg_limits    report command-line budgets
-x_id_rebuild        compact internal node IDs
+x_id_rebuild        write a compacted copy of a tree's IDs to OUT
 </code></pre>
 <p><code>x_search</code> is currently an empty placeholder; do not rely on it.</p>
 <h2 id="important-notes"><a class="header" href="#important-notes">Important notes</a></h2>
@@ -2254,6 +2280,7 @@ a class between flat and tree at runtime.</p>
 <pre><code class="language-text">{CLS}$X     class name
 {SUP}$X     parent class
 {MIX}$X     class-level mixin list
+{OBJMIX}$X  object-level mixin list (declare it to allow object mixins)
 {FLT}$X     flat/tree marker
 </code></pre>
 <p>Flat classes have no <code>x</code> tree nodes. Their objects are ordinary associative
@@ -2281,15 +2308,17 @@ XO_CLASS_TREE_TMPL_VARS[DivisionStaticTemplate]=1
 XO_CLASS_METHODS[Enemy]='born move'
 XO_CLASS_METHODS[Division]='born'
 </code></pre>
-<p>The registry is the list Lattice checks. A method that exists as a function but
-is missing from <code>XO_CLASS_METHODS</code> is an error. A class list should contain only
-methods defined by that class; inherited and mixin-injected methods are added by
-<code>xo_init</code>.</p>
+<p>The registry is the list used by class validation. A method that exists as a
+function but is missing from <code>XO_CLASS_METHODS</code> is an error when validation is
+enabled (<code>xo_init 1</code> or the debug path). Normal <code>xo_init</code> does not run that
+reverse check. A class list should contain only methods defined by that class;
+inherited and mixin-injected methods are added by <code>xo_init</code>.</p>
 <h2 id="validation"><a class="header" href="#validation">Validation</a></h2>
 <p><code>xo_init</code> accepts an optional debug flag. The test suite also runs registration
 validation with <code>xo_init 1</code> or the debug CLI path. Duplicate names, an unregistered
 method, a flat class declared as a template, or a tree class declared as an
-array are rejected.</p>
+array are rejected. A class that uses object-level mixins must declare the
+<code>{OBJMIX}</code> field; otherwise adding an object mixin is rejected.</p>
 <h2 id="mixins-are-not-classes"><a class="header" href="#mixins-are-not-classes">Mixins are not classes</a></h2>
 <p>A mixin is method-only. Its declaration stays as a template (<code>M_XxxStaticTemplate</code>)
 and is never built into an object. The consuming class lists it in <code>{MIX}</code> and
@@ -2319,7 +2348,9 @@ inherit the previous object’s abilities.</p>
 xo_obj_fire "$obj"            # retire, then keep the body in the resource market
 </code></pre>
 <p><code>hire</code> pops a body from the resource market and falls back to <code>born</code> when the
-market is empty. <code>fire</code> retires the object and retains the body for reuse. This
+market is empty. <code>fire</code> retires the object and retains the body for reuse while
+the pool has room; when the class’s resource limit is full, the body is
+destroyed instead. <code>XO_RES_LIMIT[class]</code> controls that limit (default 512). This
 is a storage optimization for hot, simple objects.</p>
 <p>Do not reuse (fire) an object that owns other objects. Its retire function cannot
 tell whether it is running inside <code>bury</code> or <code>fire</code>; reusing it would leave child
@@ -2373,9 +2404,10 @@ avoid the extra function call.</p>
 <pre><code class="language-bash">xo_obj_call "$obj" buff_tick      # first holder that provides the method
 xo_obj_call_all "$obj" buff_tick  # every holder runs
 </code></pre>
-<p><code>xo_obj_call</code> calls the first active mixin that provides the method.
+<p><code>xo_obj_call</code> calls the first active mixin that provides the method. If no
+object mixin provides it, it falls back to the object’s class method.
 <code>xo_obj_call_all</code> calls every active mixin, for example when each one must update
-its own state.</p>
+its own state; it does not fall back to class methods.</p>
 <h2 id="method-naming-and-validation"><a class="header" href="#method-naming-and-validation">Method naming and validation</a></h2>
 <ul>
 <li>A method is a function named <code>&lt;Class&gt;_&lt;method&gt;</code> or <code>&lt;Mixin&gt;_&lt;method&gt;</code>.</li>
@@ -2418,11 +2450,16 @@ order is:</p>
 mixin method
 inherited method
 </code></pre>
-<p>A mixin may declare <code>{REQUIRES}</code> in its first position to state the class shape
-and required fields:</p>
+<p>A class that supports object-level mixins must declare an <code>{OBJMIX}</code> field in
+its template or flat class array (for example <code>{OBJMIX} =&gt;</code>). Otherwise
+<code>xo_obj_mixin_add</code> rejects the call.</p>
+<p>A mixin may declare <code>{REQUIRES}</code> in its first position to document the expected
+shape and fields:</p>
 <pre><code class="language-text">{REQUIRES} =&gt; FLT=1 bi_cd inv_cd
 {REQUIRES} =&gt; FLT=0
 </code></pre>
+<p>Only the <code>FLT</code> shape is enforced. Required field names in <code>{REQUIRES}</code> are
+advisory; initialization does not validate them.</p>
 <h2 id="object-level-mixins"><a class="header" href="#object-level-mixins">Object-level mixins</a></h2>
 <p>An individual object can gain and lose abilities at runtime:</p>
 <pre><code class="language-bash">xo_obj_mixin_add    OBJ_boss M_BuffInvuln M_BuffMissile
@@ -2551,11 +2588,13 @@ xo_fire_clear            clear the market
 <h2 id="calling-methods-and-fields"><a class="header" href="#calling-methods-and-fields">Calling methods and fields</a></h2>
 <pre><code class="language-text">xo_call                  call a class method
 xo_dcall                 direct call to the final implementation
-xo_obj_call              call the first matching object-mixin method
+xo_obj_call              call the first object-mixin method, or the class method
 xo_obj_call_all          call every matching object-mixin implementation
-xo_set / xo_qset         set object fields
-xo_get                   get an object field
+xo_set / xo_qset         set tree-class fields (wrapped keys)
+xo_get                   get a tree-class field (wrapped key)
 </code></pre>
+<p><code>xo_set</code>, <code>xo_qset</code>, and <code>xo_get</code> are for tree classes; flat classes use plain
+<code>field</code> keys directly.</p>
 <h2 id="mixins"><a class="header" href="#mixins">Mixins</a></h2>
 <pre><code class="language-text">xo_obj_mixin_add         add object-level mixins
 xo_obj_mixin_delete      remove object-level mixins
@@ -2592,14 +2631,13 @@ General string operations depend on a UTF-8 <code>LC_CTYPE</code>; see
 <a href="#locale-requirements">Locale requirements</a>.</p>
 <h2 id="arrays-arraysh"><a class="header" href="#arrays-arraysh">Arrays (<code>array.sh</code>)</a></h2>
 <p>The array module provides insertion, removal, search, join, and conversion
-helpers. <code>array_index</code> performs a linear lookup and writes the index to
-<code>REPLY</code>; it is intended for small arrays. <code>array_delete_first_e</code> removes the
-first matching element.</p>
+helpers. <code>array_index</code> performs a linear lookup and writes the index to <code>REPLY</code>,
+or <code>-1</code> when not found; it is intended for small arrays. <code>array_delete_first_e</code>
+removes the first matching element and is for indexed arrays only.</p>
 <h2 id="variables-varsh"><a class="header" href="#variables-varsh">Variables (<code>var.sh</code>)</a></h2>
 <p><code>var_bitmap_unpack</code> unpacks bits from an integer into named variables.
 <code>var_is_associative_array</code> reports whether a variable is an associative array.
-These are low-level helpers used by the object and tree layers; use <code>local -n</code>
-for ordinary aliases.</p>
+These are low-level helpers; use <code>local -n</code> for ordinary aliases.</p>
 <h2 id="floating-point-floatsh"><a class="header" href="#floating-point-floatsh">Floating point (<code>float.sh</code>)</a></h2>
 <p><code>float_compare A B</code> compares two numeric strings using <code>awk</code>. It returns:</p>
 <pre><code class="language-text">0   A is greater than B
@@ -2607,12 +2645,58 @@ for ordinary aliases.</p>
 2   A is less than B
 </code></pre>
 <p>The return codes are not the usual “0 means equal” convention. This is a small
-helper, not a high-precision math library; check locale and precision
-requirements before using it for financial or scientific calculations.</p>
+helper, not a high-precision math library; check precision requirements before
+using it for financial or scientific calculations.</p>
 <h2 id="importing"><a class="header" href="#importing">Importing</a></h2>
 <p>The files guard against being loaded twice. Source them once per shell; do not
 source half a module and ignore an error. <code>grammar.sh</code> checks basic Bash
 features and may adjust locale settings in a controlled way.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="data-binary-and-snapshots"><a class="header" href="#data-binary-and-snapshots">Data, binary, and snapshots</a></h1>
+<h2 id="dataclasses-datash"><a class="header" href="#dataclasses-datash">Dataclasses (<code>data.sh</code>)</a></h2>
+<p><code>data.sh</code> provides lightweight containers that are not <code>xo</code> objects. A handle is
+a global Bash variable with one of four kinds:</p>
+<pre><code class="language-text">ARR     indexed array
+ASSOC   associative array
+DTREE   x tree with an object root
+ATREE   x tree with an array root
+</code></pre>
+<p>Create a handle and read it from <code>REPLY</code>:</p>
+<pre><code class="language-bash">xo_data_born_arr; handle=$REPLY
+xo_data_born_assoc
+xo_data_born_dtree
+xo_data_born_atree
+
+xo_data_is_live "$handle"
+xo_data_type "$handle"; printf '%s\n' "$REPLY"
+xo_data_bury "$handle"
+</code></pre>
+<p>A handle has one owner. Do not put a dataclass handle inside another dataclass
+container or unset a handle directly; the owner must call <code>xo_data_bury</code>.
+<code>xo_data_clear</code> removes every live dataclass and is intended for tests or
+shutdown.</p>
+<h2 id="binary-binarysh"><a class="header" href="#binary-binarysh">Binary (<code>binary.sh</code>)</a></h2>
+<p><code>binary_save FILE</code> reads a small regular file and puts a <code>\xHH</code>-encoded ASCII
+string in <code>REPLY</code>. <code>binary_recover SEQUENCE DESTINATION</code> writes it back.</p>
+<pre><code class="language-bash">binary_save ./icon.bin; binary_recover "$REPLY" ./copy.bin
+</code></pre>
+<p>This is for small data when you do not want an external encoder; it is not a
+replacement for base64 on large files. <code>binary_recover</code> only promises to decode
+<code>binary_save</code> output, not arbitrary escaping sequences.</p>
+<h2 id="snapshots-xoesh"><a class="header" href="#snapshots-xoesh">Snapshots (<code>xoe.sh</code>)</a></h2>
+<p><code>xoe.sh</code> is optional and adds <code>xo_save</code> / <code>xo_load</code>. Source the class files and
+run <code>xo_init</code> before saving or loading:</p>
+<pre><code class="language-bash">. ./src/bashlib/xoe.sh
+xo_save ./snapshot
+xo_load ./snapshot
+</code></pre>
+<p>The default directory is <code>./xo_save</code>. Classes can implement <code>save_state</code> and
+<code>load_state</code>; named user hooks can also be passed to both functions. Snapshots
+store runtime data, not class code or functions. If the snapshot contains
+dataclasses, source <code>data.sh</code> before <code>xo_load</code>.</p>
+<p><code>xo_load</code> clears the current runtime before restoring and is not atomic or
+rollback-safe. Use it in a fresh shell or after <code>xo_init</code>, not as a hot reload.
+<code>xo_save_declare</code> and <code>xo_load_declare</code> are the hook helpers for extra files.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="locale-requirements"><a class="header" href="#locale-requirements">Locale requirements</a></h1>
 <p>Bash string operations are locale-sensitive. The library uses two different
@@ -2668,7 +2752,6 @@ including keys with quotes.</p>
 <pre><code class="language-text">library unit tests
 x tree and deletion edge cases
 xo classes, objects, mixins, method dispatch
-lattice behavior
 strafe_bash game rules and rendering helpers
 Bash capability tests
 </code></pre>

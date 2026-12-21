@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-30bb56c0.js";
+            window.path_to_searchindex_js = "../searchindex-df4d83e5.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-65049820.js"></script>
+        <script src="../toc-4206ef9d.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -191,8 +191,8 @@ you fill them with keys while Lattice is running. Commands read them with
 </thead>
 <tbody>
 <tr><td>A file or directory selected in the tree</td><td><code>@</code> then <code>a</code>, <code>b</code>, or <code>c</code></td><td>tree pane</td></tr>
-<tr><td>A path or value already on the system clipboard</td><td><code>Ctrl-b</code> then <code>a</code>, <code>b</code>, or <code>c</code></td><td>executor pane</td></tr>
-<tr><td>A path you want to put on the clipboard first</td><td><code>y</code>, then later <code>Ctrl-b a/b/c</code></td><td>tree, then executor</td></tr>
+<tr><td>A path or value already on the system clipboard</td><td><code>Ctrl-b</code> then <code>a</code>, <code>b</code>, or <code>c</code></td><td>any pane</td></tr>
+<tr><td>A path you want to put on the clipboard first</td><td><code>y</code>, then later <code>Ctrl-b a/b/c</code></td><td>tree, then any pane</td></tr>
 </tbody>
 </table>
 </div>
@@ -210,8 +210,8 @@ select src/bashlib/xo.sh    @ then b     WB_B = /absolute/path/to/qq_bash/src/ba
 <ol>
 <li>Put the text on the system clipboard. In the tree, <code>y</code> copies the selected
 path to the clipboard. In any other application, copy the text normally.</li>
-<li>Focus the executor pane.</li>
-<li>Press and release <code>Ctrl-b</code>, then press <code>a</code>, <code>b</code>, or <code>c</code>.</li>
+<li>Press and release <code>Ctrl-b</code>, then press <code>a</code>, <code>b</code>, or <code>c</code>. The binding works
+from any pane or session on the tmux server.</li>
 </ol>
 <pre><code class="language-text">copy /path/to/qq_bash/src/bashlib/x.sh   Ctrl-b a   WB_A = /path/to/qq_bash/src/bashlib/x.sh
 copy /path/to/qq_bash/src/bashlib/xo.sh  Ctrl-b b   WB_B = /path/to/qq_bash/src/bashlib/xo.sh
@@ -225,8 +225,8 @@ the executor. See <a href="tmux.html">tmux integration</a> for restoring it.</p>
 <p>If the clipboard is empty, the register becomes empty. If reading the clipboard
 fails, the command exits and leaves the old register value unchanged.</p>
 <h2 id="verify-and-preview"><a class="header" href="#verify-and-preview">Verify and preview</a></h2>
-<p><code>Ctrl-b v</code> refreshes the clipboard preview in the status area. A/B/C are shown
-from the saved register files. Preview values longer than ten characters show
+<p><code>Ctrl-b v</code> refreshes only the clipboard preview in the status area. A/B/C are
+shown from the saved register files. Preview values longer than ten characters show
 only the last ten characters, prefixed with <code>...</code>.</p>
 <p>Registers store their full values, even though the status preview is short.
 They are kept in the state directory as:</p>
@@ -245,7 +245,9 @@ lattice_command 'diff3 A B C' 'dir' 'pane' 'diff3 {{WB_A}} {{WB_B}} {{WB_C}}'
 <p>After filling A and B:</p>
 <ol>
 <li>Open the command palette.</li>
-<li>Select <code>diff A B</code>.</li>
+<li>Select <code>diff A B</code>. This command is defined in the optional
+<code>commands.user.example.conf</code>; add it to <code>commands.user.conf</code> first if your
+palette does not show it.</li>
 <li>The command uses the two saved full paths immediately.</li>
 </ol>
 <h2 id="clipboard-placeholder"><a class="header" href="#clipboard-placeholder">Clipboard placeholder</a></h2>
@@ -268,8 +270,8 @@ change A, B, or C.</p>
 <p>The resulting command is:</p>
 <pre><code class="language-text">diff -u /absolute/path/to/qq_bash/src/bashlib/x.sh /absolute/path/to/qq_bash/src/bashlib/xo.sh
 </code></pre>
-<p>To fill the same registers when the paths are already on the clipboard, focus
-the executor and use <code>Ctrl-b a</code> and <code>Ctrl-b b</code> instead.</p>
+<p>To fill the same registers when the paths are already on the clipboard, use
+<code>Ctrl-b a</code> and <code>Ctrl-b b</code> from any pane instead.</p>
 <h2 id="security-boundary"><a class="header" href="#security-boundary">Security boundary</a></h2>
 <p>Register and clipboard values are runtime data, not settings. Do not put them in
 <code>env.conf</code>. Do not use <code>$WB_A</code>, <code>$WB_B</code>, <code>$WB_C</code>, or <code>$WB_CLIP</code> in a command

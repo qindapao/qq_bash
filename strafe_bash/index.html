@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-30bb56c0.js";
+            window.path_to_searchindex_js = "../searchindex-df4d83e5.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-65049820.js"></script>
+        <script src="../toc-4206ef9d.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -176,9 +176,8 @@
                     <main>
                         <h1 id="strafe_bash"><a class="header" href="#strafe_bash">strafe_bash</a></h1>
 <p><code>strafe_bash</code> is an ASCII shoot-’em-up: a fast game where you move a plane,
-dodge many bullets, and shoot automatically. It is written in Bash. It also
-exercises the project’s object system and tree. The game is about positioning,
-timing, choosing a plane, and surviving bosses.</p>
+dodge many bullets, and shoot automatically. It is written in Bash. The game is
+about positioning, timing, choosing a plane, and surviving bosses.</p>
 <p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="../images/strafe_bash.gif" alt="strafe_bash gameplay"><span class="img-wrapper"><img src="../images/strafe_bash.gif" alt="strafe_bash gameplay"></span></label></p>
 <h2 id="try-strafe_bash"><a class="header" href="#try-strafe_bash">Try strafe_bash</a></h2>
 <pre><code class="language-bash">cd /path/to/qq_bash
@@ -186,21 +185,24 @@ timing, choosing a plane, and surviving bosses.</p>
 ./src/strafe_bash/strafe_bash.sh -t light
 ./src/strafe_bash/strafe_bash.sh -h
 </code></pre>
-<p>The default theme is <code>auto</code>; <code>-t</code> selects <code>dark</code>, <code>light</code>, or <code>auto</code>. The game
-needs a real terminal and a UTF-8 locale.</p>
+<p>The default theme is <code>auto</code>; <code>-t</code> selects <code>dark</code>, <code>light</code>, or <code>auto</code>. Run the
+script with <code>-h</code> for all options and controls. The game needs a real terminal;
+a UTF-8-capable terminal is recommended for the frame characters.</p>
 <h2 id="basics"><a class="header" href="#basics">Basics</a></h2>
 <pre><code class="language-text">1-4        choose a plane on the title screen
 Enter/Space start with the selected plane
-L          load a save while paused or from the title screen
+L          load a save while paused, or from the title screen when a save exists
 WASD/HJKL  move
+Y/U/B/N    diagonal movement
 SPACE      use a bomb, after picking up one
 P          pause or resume
 Q          quit
 S          save while paused
 </code></pre>
-<p>Mouse movement moves the plane; right-click uses a bomb. The pointer is drawn
-two cells below the plane. Mouse capture is enabled during play, so terminal
-text selection is unavailable until the game exits.</p>
+<p>At game over, Enter retries and Q quits. Mouse movement moves the plane;
+left-click/drag also moves it, and right-click uses a held bomb. The pointer is
+drawn two cells below the plane. Mouse capture is active during play and released
+while paused, so terminal selection is available while paused.</p>
 <h2 id="demos"><a class="header" href="#demos">Demos</a></h2>
 <p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="../images/demos/strafe-plane-select.gif" alt="strafe_bash plane selection"><span class="img-wrapper"><img src="../images/demos/strafe-plane-select.gif" alt="strafe_bash plane selection"></span></label></p>
 <p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="../images/demos/strafe-boss-phase.gif" alt="strafe_bash boss phase"><span class="img-wrapper"><img src="../images/demos/strafe-boss-phase.gif" alt="strafe_bash boss phase"></span></label></p>

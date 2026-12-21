@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-30bb56c0.js";
+            window.path_to_searchindex_js = "../searchindex-df4d83e5.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-65049820.js"></script>
+        <script src="../toc-4206ef9d.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -224,9 +224,9 @@ example uses it.</p>
 <pre><code class="language-text">{{WB_A}} {{WB_B}} {{WB_C}}
 </code></pre>
 <p>Registers are runtime values. The tree keys <code>@a</code>, <code>@b</code>, and <code>@c</code> fill A/B/C;
-executor keys <code>Ctrl-b a/b/c</code> fill them from the system clipboard, and <code>Ctrl-b v</code>
-refreshes the clipboard preview. For exact filling steps and a worked example,
-see <a href="registers.html">Registers and clipboard</a>.</p>
+the tmux prefix keys <code>Ctrl-b a/b/c</code> fill them from the system clipboard from any
+pane, and <code>Ctrl-b v</code> refreshes the clipboard preview. For exact filling steps and
+a worked example, see <a href="registers.html">Registers and clipboard</a>.</p>
 <pre><code class="language-bash">lattice_command 'diff A B' 'dir' 'pane' 'diff -u {{WB_A}} {{WB_B}}'
 </code></pre>
 <p>These are runtime values, not settings and not form parameters.</p>
@@ -319,7 +319,9 @@ snapshot
 </code></pre>
 <h2 id="reference-all-shipped-examples"><a class="header" href="#reference-all-shipped-examples">Reference: all shipped examples</a></h2>
 <p>This is the complete list of examples in <code>commands.conf</code> and
-<code>commands.user.example.conf</code>, grouped by primary kind.</p>
+<code>commands.user.example.conf</code>, grouped by primary kind. Entries from
+<code>commands.user.example.conf</code> appear only after you copy that file to
+<code>commands.user.conf</code> or add the definition yourself.</p>
 <div class="table-wrapper">
 <table>
 <thead>

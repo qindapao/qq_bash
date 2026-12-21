@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-30bb56c0.js";
+            window.path_to_searchindex_js = "../searchindex-df4d83e5.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-65049820.js"></script>
+        <script src="../toc-4206ef9d.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -188,23 +188,25 @@ palette. While search is active, printable characters go into the query.
 Shortcuts such as <code>p</code>, <code>D</code>, and <code>R</code> only apply when search is not active.</p>
 <p>Search matches the command name, scope, target, command body, snapshot, and
 parameter list. The header shows the visible range, and the tmux status bar
-shows the current search text. The palette stays open after you send a command,
-so you can send several commands in one visit.</p>
+shows the current search text. The palette stays open after you send an ordinary
+command, so you can send several commands in one visit.</p>
 <h2 id="rows-and-preview"><a class="header" href="#rows-and-preview">Rows and preview</a></h2>
 <p>Each row shows:</p>
-<pre><code class="language-text">*  command name   scope   target
+<pre><code class="language-text">snapmark usermark command name scope target
 </code></pre>
-<p><code>*</code> marks a command with a snapshot. <code>+</code> marks a command added by the user. The
-command body is not rendered in the row, but it is searchable. Press <code>p</code> or
-right-click a row to open the preview popup. The popup shows the command body,
-and the snapshot too when one is defined. Moving to another row, clicking
-elsewhere, or pressing Esc or <code>q</code> dismisses it.</p>
+<p><code>*</code> marks a command with a snapshot. <code>+</code> marks a command added by the user; both
+can appear on one row. The first line of the selected command body is always
+shown on a preview line below the list, and the body is searchable. Press <code>p</code> or
+right-click a row for the full popup: body plus snapshot. Moving to another row,
+clicking elsewhere, or pressing Esc or <code>q</code> dismisses it.</p>
 <h2 id="sending-and-inserting"><a class="header" href="#sending-and-inserting">Sending and inserting</a></h2>
 <ul>
-<li><code>Enter</code> sends the selected command.</li>
-<li>A command whose name starts with <code>@</code> is insert-only: it is pasted without
-Enter and is not written to history.</li>
-<li>A command containing a raw placeholder (<code>[{NAME}]</code>) is also insert-only.</li>
+<li><code>Enter</code> sends the selected command; commands with parameters open a form first.</li>
+<li>A command whose name starts with <code>@</code> is insert-only: it appends to the current
+executor line without Enter and is not written to history.</li>
+<li>A raw-placeholder (<code>[{NAME}]</code>) or <code>$'...'</code> preview command is insert-only but
+replaces the current executor line. It is added to history before review, and
+rerunning that history entry executes it immediately.</li>
 <li>An ordinary command is sent and focus stays in the palette.</li>
 <li>An insert-only command moves focus to the executor for review.</li>
 </ul>
@@ -213,9 +215,11 @@ path. See <a href="pipelines.html">Pipeline skeletons</a> for the workflow.</p>
 <h2 id="managing-commands"><a class="header" href="#managing-commands">Managing commands</a></h2>
 <pre><code class="language-text">Alt-Up / Alt-Down   reorder the selected command
 Ctrl-t              pin the selected command to the top
-D                   disable the selected command
+D                   disable the selected command (type y to confirm)
 R                   reload commands after editing commands.user.conf
 </code></pre>
+<p>A disabled command is added to <code>commands.disabled</code>. There is no in-panel
+re-enable action; remove its name from that file and reload to restore it.</p>
 <p>The list order is stored separately from the command bodies in
 <code>command-order.tsv</code>. Order changes are saved immediately. New commands missing
 from the order file are appended in configuration order. Deleted command names

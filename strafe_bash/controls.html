@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-30bb56c0.js";
+            window.path_to_searchindex_js = "../searchindex-df4d83e5.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-65049820.js"></script>
+        <script src="../toc-4206ef9d.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -178,7 +178,7 @@
 <h2 id="keyboard"><a class="header" href="#keyboard">Keyboard</a></h2>
 <pre><code class="language-text">1 / 2 / 3 / 4        choose a plane on the title screen
 Enter / Space        start with the selected plane
-L                    load a save from the title screen
+L                    load a save from the title screen (when a save exists)
 W A S D              move up / left / down / right
 H J K L              move left / down / up / right
 Y U                  move up-left / up-right
@@ -187,25 +187,23 @@ SPACE                use a bomb (requires a collected bomb)
 P                    pause / resume
 Q                    quit
 S                    save while paused
-L                    load while paused, or from the title screen
+L                    load while paused
 </code></pre>
+<p>Game over: <code>Enter</code> retries; <code>Q</code> quits.</p>
 <p>Firing is automatic. There is no fire key.</p>
-<p><code>H J K L</code> and <code>W A S D</code> are alternatives for the same movement set. When two
-movement keys are held, diagonal movement is interpreted by the game loop.</p>
+<p><code>H J K L</code> and <code>W A S D</code> are alternatives for the same movement set. Use
+<code>Y/U/B/N</code> for diagonals; holding two direction keys is not a held-key feature.</p>
 <h2 id="mouse"><a class="header" href="#mouse">Mouse</a></h2>
 <pre><code class="language-text">move inside terminal   move the plane
-right-click            use a bomb
+left-click / drag      move the plane
+right-click            use a held bomb
 </code></pre>
 <p>The pointer is drawn two cells below the plane so it does not cover the sprite.
-Mouse capture is always on while playing. Consequently, terminal text selection
-is unavailable until the game exits.</p>
+Mouse capture is active during play and released while paused, so terminal text
+selection is available while paused. It is also off at game over and on quit.</p>
 <p>The mouse only works while the terminal window has focus and the pointer is
 inside it. Without mouse support, keyboard movement, auto-fire, bombs, pause,
 save, load, and quit still work.</p>
-<h2 id="terminal-input"><a class="header" href="#terminal-input">Terminal input</a></h2>
-<p>On Windows (MSYS2/Git Bash), waiting for a key can be slower than on Linux. The
-game uses a small workaround there so input stays responsive. This is an
-internal detail; the controls are the same on both systems.</p>
 
                     </main>
 

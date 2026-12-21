@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-30bb56c0.js";
+            window.path_to_searchindex_js = "../searchindex-df4d83e5.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-65049820.js"></script>
+        <script src="../toc-4206ef9d.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -195,10 +195,12 @@ paths selected in the tree
 text selected in tmux copy mode
 clipboard contents
 </code></pre>
-<p>Lattice treats form values as plain text: it wraps each value in shell quotes
-and puts it into the command. It does not evaluate the value. The editor and
-file-manager helpers check that a path exists before opening it; that check is
-for convenience, not a security guarantee.</p>
+<p>Ordinary values from these sources are treated as plain text: Lattice wraps each
+value in shell quotes and puts it into the command; it does not evaluate the
+value. Two explicit exceptions bypass normal quoting: a complete <code>$'...'</code> value
+is inserted as ANSI-C syntax, and a raw <code>[{NAME}]</code> value is inserted verbatim.
+Both cases force insert-only review. The editor and file-manager helpers check that a path exists
+before opening it; that check is for convenience, not a security guarantee.</p>
 <h2 id="insert-only-commands"><a class="header" href="#insert-only-commands">Insert-only commands</a></h2>
 <p>Some commands should never run the moment they are selected. For a command whose
 name starts with <code>@</code>, Lattice pastes the text into the executor without pressing

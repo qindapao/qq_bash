@@ -35,10 +35,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-30bb56c0.js";
+            window.path_to_searchindex_js = "../../searchindex-df4d83e5.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-65049820.js"></script>
+        <script src="../../toc-4206ef9d.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -209,12 +209,12 @@ them with dynamic path data.</p>
 <h2 id="deletion-and-transformation"><a class="header" href="#deletion-and-transformation">Deletion and transformation</a></h2>
 <pre><code class="language-text">x_delete            idempotent subtree delete
 x_push_leaf_fast    append leaves to a known array
-x_layer_get_flat    read one layer into an array or associative array
+x_layer_get_flat    read one fully flat layer into an array or associative array
 x_pop_to_flat_*     pop a layer
 x_shift_to_flat_*   shift a layer
 x_pop_tree          pop a subtree
 x_shift_tree        shift a subtree
-x_flat_to_tree      build a tree from flat data
+x_flat_to_tree      replace a tree layer from flat data
 x_push_flat         append flat data
 x_unshift_flat      prepend flat data
 </code></pre>
@@ -223,7 +223,7 @@ x_unshift_flat      prepend flat data
 x_rebuild_from_dump rebuild from the dump format
 x_to_json / x_from_json   JSON via optional gobolt
 x_get_arg_limits    report command-line budgets
-x_id_rebuild        compact internal node IDs
+x_id_rebuild        write a compacted copy of a tree's IDs to OUT
 </code></pre>
 <p><code>x_search</code> is currently an empty placeholder; do not rely on it.</p>
 <h2 id="important-notes"><a class="header" href="#important-notes">Important notes</a></h2>

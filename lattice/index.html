@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-30bb56c0.js";
+            window.path_to_searchindex_js = "../searchindex-df4d83e5.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-65049820.js"></script>
+        <script src="../toc-4206ef9d.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -235,7 +235,7 @@ Enter    (palette) send the selected command
 Ctrl-t   pin the selected command to the top
 R        reload the command list
 p        preview the selected command (or right-click)
-Ctrl-g   quit and close the Lattice session
+Ctrl-g   quit (closes the session when Lattice owns it)
 </code></pre>
 <p>For the complete key list, the reasons behind the bindings, and the source
 files to edit, see <a href="keybindings.html">Keybindings</a>.</p>
@@ -245,8 +245,8 @@ selected. Registers <code>{{WB_A}}</code>, <code>{{WB_B}}</code>, <code>{{WB_C}}
 clipboard <code>{{WB_CLIP}}</code> are available as well. Selecting a subdirectory does not
 change <code>{{WB_DIR}}</code> until you enter it.</p>
 <p>To fill a register, select a file or directory in the tree and press <code>@</code> then
-<code>a</code>, <code>b</code>, or <code>c</code>. To fill it from the system clipboard, focus the executor and
-press <code>Ctrl-b</code> then <code>a</code>, <code>b</code>, or <code>c</code>. See
+<code>a</code>, <code>b</code>, or <code>c</code>. To fill it from the system clipboard, press <code>Ctrl-b</code> then <code>a</code>,
+<code>b</code>, or <code>c</code> from any pane. See
 <a href="registers.html">Registers and clipboard</a> for exact steps and an example.</p>
 <p>Pipeline skeletons are a first-class part of the palette. Type the left side of
 a pipeline in the executor, move to the TUI, then insert <code>@grep</code>, <code>@awk</code>,

@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-30bb56c0.js";
+            window.path_to_searchindex_js = "../searchindex-df4d83e5.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-65049820.js"></script>
+        <script src="../toc-4206ef9d.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -194,14 +194,13 @@ General string operations depend on a UTF-8 <code>LC_CTYPE</code>; see
 <a href="locale.html">Locale requirements</a>.</p>
 <h2 id="arrays-arraysh"><a class="header" href="#arrays-arraysh">Arrays (<code>array.sh</code>)</a></h2>
 <p>The array module provides insertion, removal, search, join, and conversion
-helpers. <code>array_index</code> performs a linear lookup and writes the index to
-<code>REPLY</code>; it is intended for small arrays. <code>array_delete_first_e</code> removes the
-first matching element.</p>
+helpers. <code>array_index</code> performs a linear lookup and writes the index to <code>REPLY</code>,
+or <code>-1</code> when not found; it is intended for small arrays. <code>array_delete_first_e</code>
+removes the first matching element and is for indexed arrays only.</p>
 <h2 id="variables-varsh"><a class="header" href="#variables-varsh">Variables (<code>var.sh</code>)</a></h2>
 <p><code>var_bitmap_unpack</code> unpacks bits from an integer into named variables.
 <code>var_is_associative_array</code> reports whether a variable is an associative array.
-These are low-level helpers used by the object and tree layers; use <code>local -n</code>
-for ordinary aliases.</p>
+These are low-level helpers; use <code>local -n</code> for ordinary aliases.</p>
 <h2 id="floating-point-floatsh"><a class="header" href="#floating-point-floatsh">Floating point (<code>float.sh</code>)</a></h2>
 <p><code>float_compare A B</code> compares two numeric strings using <code>awk</code>. It returns:</p>
 <pre><code class="language-text">0   A is greater than B
@@ -209,8 +208,8 @@ for ordinary aliases.</p>
 2   A is less than B
 </code></pre>
 <p>The return codes are not the usual “0 means equal” convention. This is a small
-helper, not a high-precision math library; check locale and precision
-requirements before using it for financial or scientific calculations.</p>
+helper, not a high-precision math library; check precision requirements before
+using it for financial or scientific calculations.</p>
 <h2 id="importing"><a class="header" href="#importing">Importing</a></h2>
 <p>The files guard against being loaded twice. Source them once per shell; do not
 source half a module and ignore an error. <code>grammar.sh</code> checks basic Bash
@@ -224,7 +223,7 @@ features and may adjust locale settings in a controlled way.</p>
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
-                            <a rel="next prefetch" href="../library/locale.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="../library/modules.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -238,7 +237,7 @@ features and may adjust locale settings in a controlled way.</p>
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
-                    <a rel="next prefetch" href="../library/locale.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="../library/modules.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>

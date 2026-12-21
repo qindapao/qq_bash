@@ -35,10 +35,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-30bb56c0.js";
+            window.path_to_searchindex_js = "../../searchindex-df4d83e5.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-65049820.js"></script>
+        <script src="../../toc-4206ef9d.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -202,15 +202,7 @@ printf '%s\n' "$REPLY"
 &lt;id&gt;      internal node token
 </code></pre>
 <p>The exact ID is an internal detail; use the path helpers when you can. Some
-pages call these “physical IDs”; that means the same internal ID. A node stores
-these internal fields:</p>
-<pre><code class="language-text">node.t    object or array type
-node.s    child token list
-node.c.&lt;token&gt;  object child lookup
-node.k    full internal key for a leaf
-</code></pre>
-<p>The <code>.k</code> and <code>.c</code> fields make value and child lookup faster. They are part of
-the current design; do not remove them without a full rewrite and benchmark.</p>
+pages call these “physical IDs”; that means the same internal ID.</p>
 <h2 id="documentation-pages"><a class="header" href="#documentation-pages">Documentation pages</a></h2>
 <ul>
 <li><a href="nodes.html">Node model and paths</a></li>

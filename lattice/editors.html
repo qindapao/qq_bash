@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-30bb56c0.js";
+            window.path_to_searchindex_js = "../searchindex-df4d83e5.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-65049820.js"></script>
+        <script src="../toc-4206ef9d.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -190,11 +190,11 @@ explicitly:</p>
 <pre><code class="language-text">vim / vim.exe       -&gt; &lt;editor&gt;
 gvim / gvim.exe     -&gt; &lt;editor&gt; --remote-silent
 </code></pre>
-<p>The property of <code>gvim</code> is that it detaches its GUI; no <code>&amp;</code> is needed in the
-template. If the editor is a terminal editor, it runs in the executor pane.</p>
+<p>If the editor is a terminal editor, it runs in the executor pane.</p>
 <p>The tree’s <code>o</code> command is different: it opens the selected directory in the
-platform’s file manager. It is not an editor action. Enter on a directory
-navigates into it in the tree; <code>o</code> opens it externally.</p>
+platform’s file manager, or the containing directory when a file is selected. It
+is not an editor action. Enter on a directory navigates into it in the tree; <code>o</code>
+opens it externally.</p>
 <p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="../images/demos/lattice-tree-open-file.gif" alt="Lattice file tree opens a file"><span class="img-wrapper"><img src="../images/demos/lattice-tree-open-file.gif" alt="Lattice file tree opens a file"></span></label></p>
 <p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="../images/demos/lattice-tree-open-directory.gif" alt="Lattice file tree opens a directory"><span class="img-wrapper"><img src="../images/demos/lattice-tree-open-directory.gif" alt="Lattice file tree opens a directory"></span></label></p>
 <h2 id="executor-pane-copy-mode--ctrl-b-e"><a class="header" href="#executor-pane-copy-mode--ctrl-b-e">Executor pane: copy mode / Ctrl-b e</a></h2>
@@ -243,11 +243,11 @@ PAGER                used by command templates such as view file
 <p><code>LATTICE_EDITOR</code> is auto-detected in this order when unset:</p>
 <pre><code class="language-text">vim, vim.exe, gvim, gvim.exe
 </code></pre>
-<p>The first executable on the executor’s <code>PATH</code> wins. <code>LATTICE_OPEN_CMD</code>, if not
+<p>The first executable on the <code>PATH</code> Lattice runs with wins. <code>LATTICE_OPEN_CMD</code>, if not
 set explicitly, is generated from that editor; only <code>gvim</code>/<code>gvim.exe</code> receive
 <code>--remote-silent</code>. There is no built-in machine-specific absolute editor path.</p>
-<p>If <code>LATTICE_EDITOR</code> is set but not executable, the tree/executor helpers report
-an error instead of trying another editor. If the editor cannot be found after
+<p>If the selected opener is not executable, the tree/executor helper reports an
+error instead of trying another editor. If the editor cannot be found after
 restarting or changing configuration, check the effective tmux environment:</p>
 <pre><code class="language-bash">tmux show-environment -g LATTICE_EDITOR
 command -v gvim

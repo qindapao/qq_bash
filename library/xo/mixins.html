@@ -35,10 +35,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-30bb56c0.js";
+            window.path_to_searchindex_js = "../../searchindex-df4d83e5.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-65049820.js"></script>
+        <script src="../../toc-4206ef9d.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -200,11 +200,16 @@ order is:</p>
 mixin method
 inherited method
 </code></pre>
-<p>A mixin may declare <code>{REQUIRES}</code> in its first position to state the class shape
-and required fields:</p>
+<p>A class that supports object-level mixins must declare an <code>{OBJMIX}</code> field in
+its template or flat class array (for example <code>{OBJMIX} =&gt;</code>). Otherwise
+<code>xo_obj_mixin_add</code> rejects the call.</p>
+<p>A mixin may declare <code>{REQUIRES}</code> in its first position to document the expected
+shape and fields:</p>
 <pre><code class="language-text">{REQUIRES} =&gt; FLT=1 bi_cd inv_cd
 {REQUIRES} =&gt; FLT=0
 </code></pre>
+<p>Only the <code>FLT</code> shape is enforced. Required field names in <code>{REQUIRES}</code> are
+advisory; initialization does not validate them.</p>
 <h2 id="object-level-mixins"><a class="header" href="#object-level-mixins">Object-level mixins</a></h2>
 <p>An individual object can gain and lose abilities at runtime:</p>
 <pre><code class="language-bash">xo_obj_mixin_add    OBJ_boss M_BuffInvuln M_BuffMissile

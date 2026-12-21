@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-30bb56c0.js";
+            window.path_to_searchindex_js = "../searchindex-df4d83e5.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-65049820.js"></script>
+        <script src="../toc-4206ef9d.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -178,17 +178,14 @@
 <p>The game has a small save file. The default path is:</p>
 <pre><code class="language-text">./.strafe_save
 </code></pre>
-<p><code>S</code> saves while paused. <code>L</code> loads while paused or from the title screen. Loading
-starts a fresh wave.</p>
-<p>The save records:</p>
-<pre><code class="language-text">score, HP, bombs, cleared boss count
-chosen plane, active weapon slot, the five weapon classes
-timers and state: t2..t5, mt, lanes, lanes_side, lt, shield, st
-</code></pre>
-<p>The timer fields are the higher-weapon timers (<code>t2</code>-<code>t5</code>), homing-missile timer
-(<code>mt</code>), lane count/side and lane timer (<code>lanes</code>, <code>lanes_side</code>, <code>lt</code>), shield
-timer (<code>shield</code>), and slow timer (<code>st</code>). The save is intentionally small. It
-does not save the bullets currently on the screen.</p>
+<p><code>S</code> saves while paused. <code>L</code> loads while paused, or from the title screen when a
+save exists.</p>
+<p>The save records the plane, score, HP, bombs, boss kills, active weapon and
+weapon classes, remaining weapon/missile/lane/shield timers, lane side, and
+whether the shield is active. The slow effect is not saved.</p>
+<p>Loading starts a fresh wave. It restores the saved player values, but on-screen
+bullets, enemies, drops, and words, the player position, elapsed time, and the
+KILLS counter reset. The save format accepts only <code>v1.x.y</code> versions.</p>
 <p>Set <code>STRAFE_SAVE_FILE</code> to use a different save path. It is resolved relative to
 the game’s working directory, like the default <code>./.strafe_save</code>.</p>
 <h2 id="save-file-and-portability"><a class="header" href="#save-file-and-portability">Save file and portability</a></h2>

@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-30bb56c0.js";
+            window.path_to_searchindex_js = "../searchindex-df4d83e5.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-65049820.js"></script>
+        <script src="../toc-4206ef9d.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -175,27 +175,30 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="recent-commands-and-history"><a class="header" href="#recent-commands-and-history">Recent commands and history</a></h1>
-<p>Only commands sent by Lattice are recorded. Commands run directly in the
-executor shell are not captured.</p>
+<p>Lattice records commands it sends, and also records raw-placeholder or <code>$'...'</code>
+preview commands before the user runs them. Commands run directly in the executor
+shell are not captured, and <code>@</code> insert-only skeletons are not recorded.</p>
 <h2 id="recent-commands"><a class="header" href="#recent-commands">Recent commands</a></h2>
-<p>The left-bottom panel shows the last unique commands sent by Lattice. Press
-<code>Ctrl-r</code> to focus it.</p>
+<p>The left-bottom panel shows the last unique recorded commands. Press <code>Ctrl-r</code> to
+focus it.</p>
 <pre><code class="language-text">j / k       select a recent command
 Enter       rerun the selected command
 0-9         rerun the corresponding recent entry
 p           preview the full command
 </code></pre>
-<p>The panel is capped at 10 entries and is fully visible. The wheel does not
-change its selection. Numeric keys do nothing in tree mode.</p>
+<p>The panel is capped at 10 entries by default and is fully visible. The wheel does
+not change its selection. Numeric keys do nothing in tree mode.</p>
 <h2 id="full-history"><a class="header" href="#full-history">Full history</a></h2>
-<p>Press <code>H</code> to show history. The file is:</p>
+<p>Press <code>H</code> to show history. The default file is:</p>
 <pre><code class="language-text">~/.lattice/history.tsv
 </code></pre>
-<p>Each entry stores the actual command text, including filled-in placeholders and
-form values. It stores something like:</p>
+<p>Change it with <code>LATTICE_STATE_DIR</code> or <code>LATTICE_HISTORY_FILE</code>. Each entry stores
+the expanded command as one line, with tabs and newlines normalized to spaces.
+It stores something like:</p>
 <pre><code class="language-bash">grep -n -- '/path/to/file.txt'
 </code></pre>
-<p>not the original template. Rerunning an entry runs that exact text again.</p>
+<p>not the original template. Rerunning an entry runs its stored text again,
+including a preview entry that was never executed.</p>
 <h2 id="searching-history"><a class="header" href="#searching-history">Searching history</a></h2>
 <pre><code class="language-text">/          enter incremental search
 Esc        leave search

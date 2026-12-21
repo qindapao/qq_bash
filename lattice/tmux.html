@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-30bb56c0.js";
+            window.path_to_searchindex_js = "../searchindex-df4d83e5.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-65049820.js"></script>
+        <script src="../toc-4206ef9d.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -201,15 +201,16 @@ stays in tmux’s buffer.</p>
 environment variables LATTICE_HOME, LATTICE_STATE_DIR, LATTICE_EDITOR
 prefix bindings a/b/c, v, e, z, x
 Alt-left and Ctrl-left mouse bindings
+copy-mode MouseDragEnd1Pane binding
+global MouseDrag1Border and DoubleClick1Pane unbound
 </code></pre>
-<p>The prefix bindings apply to every session on that server while it is running.
-Lattice restores most window/status settings on exit, but these prefix bindings
-are not restored. For example, after Lattice has run, <code>Ctrl-b c</code> still goes to
+<p>These server-wide changes are not restored when Lattice exits. Status settings
+are restored. For example, after Lattice has run, <code>Ctrl-b c</code> still goes to
 register C instead of opening a new window. Restore that binding if you need it:</p>
 <pre><code class="language-bash">tmux bind -T prefix c new-window
 </code></pre>
-<p>Other Lattice bindings are listed below. Start Lattice in a separate tmux server
-if you need the server’s normal bindings unchanged.</p>
+<p>See <a href="keybindings.html">Keybindings</a> for the complete list. Start Lattice in a
+separate tmux server if you need the server’s normal bindings unchanged.</p>
 <h2 id="open-a-file-or-directory-from-the-executor"><a class="header" href="#open-a-file-or-directory-from-the-executor">Open a file or directory from the executor</a></h2>
 <p>With a line in the tmux buffer:</p>
 <pre><code class="language-text">Ctrl-b e        open the last buffer as file[:line] or directory

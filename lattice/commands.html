@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-30bb56c0.js";
+            window.path_to_searchindex_js = "../searchindex-df4d83e5.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-65049820.js"></script>
+        <script src="../toc-4206ef9d.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -215,13 +215,16 @@ lattice_command 'grep current tree' 'dir' 'pane' \
   'PATTERN'
 </code></pre>
 <h2 id="insert-only-commands"><a class="header" href="#insert-only-commands">Insert-only commands</a></h2>
-<p>A command whose name starts with <code>@</code> is pasted without pressing Enter:</p>
+<p>A command whose name starts with <code>@</code> appends its text to the current executor
+line without pressing Enter:</p>
 <pre><code class="language-bash">lattice_command '@ssh' 'dir' 'pane' 'ssh ' \
   'Insert an SSH skeleton; execute it yourself.'
 </code></pre>
 <p>Use this for interactive programs, prompts, and command skeletons. The
-inserted skeleton is not written to history; after pasting, focus moves to the
-executor so the user can finish review and press Enter.</p>
+inserted skeleton appends to the current executor line and is not written to
+history; after pasting, focus moves to the executor so the user can finish
+review and press Enter. A raw-placeholder or <code>$'...'</code> preview also runs
+insert-only, but replaces the current line instead of appending.</p>
 <p><code>commands.conf</code> ships the pipeline skeletons <code>@pipe</code>, <code>@grep</code>, <code>@awk</code>, <code>@sort</code>,
 <code>@uniq</code>, <code>@xargs</code>, and <code>@jq</code>. The optional user example adds <code>@ssh</code>; it appears
 only after you copy that file or add the line. If you add your own <code>@</code> commands,
@@ -265,7 +268,8 @@ The fifth <code>lattice_command</code> argument is the snapshot; the sixth and l
 arguments are parameters.</p>
 <h2 id="adding-deleting-and-duplicate-names"><a class="header" href="#adding-deleting-and-duplicate-names">Adding, deleting, and duplicate names</a></h2>
 <p>Add commands by editing <code>commands.user.conf</code> and pressing <code>R</code> in the palette.
-There is no in-panel add form. <code>D</code> disables a command; <code>Ctrl-t</code> moves the
+There is no in-panel add form. <code>D</code> disables a command after confirmation; remove
+its name from <code>commands.disabled</code> and reload to restore it. <code>Ctrl-t</code> moves the
 selected command to the top. There is no unpin key; use Alt-Up/Alt-Down to
 reorder. A user command may intentionally replace a shipped command with the
 same name. Duplicates within the same layer are ignored and reported. Deleted

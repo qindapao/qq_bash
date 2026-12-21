@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-30bb56c0.js";
+            window.path_to_searchindex_js = "../searchindex-df4d83e5.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-65049820.js"></script>
+        <script src="../toc-4206ef9d.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -175,37 +175,41 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="terminal-and-compatibility-notes"><a class="header" href="#terminal-and-compatibility-notes">Terminal and compatibility notes</a></h1>
-<h2 id="theme-and-help"><a class="header" href="#theme-and-help">Theme and help</a></h2>
+<h2 id="theme-and-options"><a class="header" href="#theme-and-options">Theme and options</a></h2>
 <pre><code class="language-bash">./src/strafe_bash/strafe_bash.sh -t light
 ./src/strafe_bash/strafe_bash.sh --theme dark
 ./src/strafe_bash/strafe_bash.sh -h
 </code></pre>
-<p>The default <code>auto</code> theme follows <code>COLORFGBG</code> and otherwise assumes a dark
-terminal. <code>-h</code> prints options, controls, drops, weapons, and author.</p>
+<p>The default <code>auto</code> theme follows <code>COLORFGBG</code>; without it, <code>auto</code> uses the dark
+palette. <code>-h</code> lists the current options, controls, drops, weapons, and author.</p>
+<p><code>-d/--debug</code> enables class and mixin registration validation. Environment
+variables mirror the options: <code>STRAFE_THEME</code>, <code>STRAFE_DEBUG</code>,
+<code>STRAFE_INPUT_POLL</code>, and <code>STRAFE_ERRLOG</code>.</p>
 <h2 id="terminal-requirements"><a class="header" href="#terminal-requirements">Terminal requirements</a></h2>
 <ul>
 <li>A real terminal with ANSI color support.</li>
-<li>A UTF-8 locale for non-ASCII output.</li>
-<li>Mintty, MSYS2, Git Bash, or a Linux terminal are the tested environments.</li>
+<li>A UTF-8-capable terminal is recommended for the frame characters; a UTF-8
+locale is not required.</li>
+<li>Mintty, MSYS2, Git Bash, and Linux terminals are the tested environments.</li>
 <li>A plain Windows console cannot report mouse input; keyboard controls still
 work there.</li>
 <li>WindTerm may report mouse clicks but not continuous movement; click-to-move
 can still work.</li>
 </ul>
 <p>The game takes over the whole terminal using the alternate screen and restores
-the previous terminal content when it exits. Mouse capture is active while
-playing, so terminal selection is not available until exit.</p>
+the previous terminal content when it exits. Mouse capture is active during play
+and released while paused, so terminal selection is available while paused. It
+is also off at game over and on quit.</p>
 <h2 id="runtime-errors"><a class="header" href="#runtime-errors">Runtime errors</a></h2>
 <p>Runtime errors go to:</p>
 <pre><code class="language-text">$STRAFE_ERRLOG
 </code></pre>
 <p>The default is <code>${TMPDIR:-/tmp}/strafe_bash.err</code> (usually
-<code>/tmp/strafe_bash.err</code>). On exit, the last lines are printed on
-the normal screen, so a crash is readable after the alternate screen is gone.</p>
+<code>/tmp/strafe_bash.err</code>). The log is truncated at each launch, so it contains only
+the current run. On exit, the last lines are printed on the normal screen.</p>
 <h2 id="timing"><a class="header" href="#timing">Timing</a></h2>
-<p>The game uses the fastest timer the shell provides. Bash 5+ has a built-in
-high-resolution timer; Bash 4.4 uses slower fallback timers, so timing is less
-smooth but the game is playable.</p>
+<p>Bash 5+ is recommended. Bash 4.4 has slower fallback timing but is still
+playable.</p>
 
                     </main>
 

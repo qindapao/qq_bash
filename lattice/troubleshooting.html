@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-30bb56c0.js";
+            window.path_to_searchindex_js = "../searchindex-df4d83e5.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-65049820.js"></script>
+        <script src="../toc-4206ef9d.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -194,11 +194,12 @@ Lattice runs supports <code>-printf</code>, for example by putting GNU find firs
 command -v gvim
 </code></pre>
 <p><code>LATTICE_EDITOR</code> may be an absolute path or a command name. If it is a command
-name, it must be found through the executor’s <code>PATH</code>. An existing tmux server
-keeps its global environment until you update it or restart the session.</p>
-<p><code>LATTICE_OPEN_CMD</code> is the launcher used by the tree (Enter/double-click) and by
-the executor helpers. It is not used by the palette’s <code>edit file</code> and <code>view file</code>
-commands; those use <code>EDITOR</code> and <code>PAGER</code>. Set it only when the editor needs
+name, it must be found through the <code>PATH</code> Lattice runs with. An existing tmux
+server keeps its global environment until you update it or restart the session.</p>
+<p><code>LATTICE_OPEN_CMD</code> is the launcher used only by the tree (Enter/double-click).
+The executor’s <code>Ctrl-b e</code> and click helpers use <code>LATTICE_EDITOR</code> directly and
+ignore <code>LATTICE_OPEN_CMD</code>. The palette’s <code>edit file</code> and <code>view file</code> commands use
+<code>EDITOR</code> and <code>PAGER</code>. Set <code>LATTICE_OPEN_CMD</code> only when the tree opener needs
 non-default arguments:</p>
 <pre><code class="language-bash">LATTICE_OPEN_CMD='gvim --remote-silent'
 </code></pre>

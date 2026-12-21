@@ -35,10 +35,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-30bb56c0.js";
+            window.path_to_searchindex_js = "../../searchindex-df4d83e5.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-65049820.js"></script>
+        <script src="../../toc-4206ef9d.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -192,7 +192,7 @@ x_delete t "{a}$X{q}$X{b}$X"
 syntax. The separator is not a user-visible key character and raw CR/NUL are not
 supported in keys or values on MSYS2/Bash.</p>
 <h2 id="node-kinds"><a class="header" href="#node-kinds">Node kinds</a></h2>
-<p>The public type query returns one of:</p>
+<p><code>x_get_node_type</code> returns one of these kinds in its exit status:</p>
 <pre><code class="language-text">object
 object-empty
 array
@@ -209,9 +209,11 @@ Deleting a node does not renumber its siblings. For an ordered array, deleting
 index 1 leaves the remaining elements in logical order; their internal IDs stay
 as they are.</p>
 <h2 id="rebuilding"><a class="header" href="#rebuilding">Rebuilding</a></h2>
-<p><code>x_id_rebuild</code> compacts internal IDs. Use it when you need stable IDs in a dump
-or stable handles. <code>x_equals</code> compares logical data, including the complete
-key/value set, and does not require rebuilt IDs.</p>
+<p><code>x_id_rebuild TREE OUT</code> writes a compacted copy of TREE into the already-declared
+associative array OUT. The input tree is unchanged. Use it when you need canonical
+IDs in a dump or comparison; physical IDs are not preserved across a rebuild.
+<code>x_equals</code> compares logical data, including the complete key/value set, and does
+not require rebuilt IDs.</p>
 
                     </main>
 

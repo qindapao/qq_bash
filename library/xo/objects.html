@@ -35,10 +35,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-30bb56c0.js";
+            window.path_to_searchindex_js = "../../searchindex-df4d83e5.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-65049820.js"></script>
+        <script src="../../toc-4206ef9d.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -198,7 +198,9 @@ inherit the previous object’s abilities.</p>
 xo_obj_fire "$obj"            # retire, then keep the body in the resource market
 </code></pre>
 <p><code>hire</code> pops a body from the resource market and falls back to <code>born</code> when the
-market is empty. <code>fire</code> retires the object and retains the body for reuse. This
+market is empty. <code>fire</code> retires the object and retains the body for reuse while
+the pool has room; when the class’s resource limit is full, the body is
+destroyed instead. <code>XO_RES_LIMIT[class]</code> controls that limit (default 512). This
 is a storage optimization for hot, simple objects.</p>
 <p>Do not reuse (fire) an object that owns other objects. Its retire function cannot
 tell whether it is running inside <code>bury</code> or <code>fire</code>; reusing it would leave child
