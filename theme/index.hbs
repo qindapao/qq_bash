@@ -155,7 +155,10 @@
                             <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
                             <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
                         </ul>
-                        <pagefind-modal-trigger id="qq-pagefind-trigger" class="qq-pagefind-trigger" compact hide-shortcut shortcut="/" placeholder="{{#if (eq language "zh-CN")}}搜索{{else}}Search{{/if}}"></pagefind-modal-trigger>
+                        <button id="qq-pagefind-toggle" class="icon-button" type="button" title="{{#if (eq language "zh-CN")}}搜索 (`/`){{else}}Search (`/`){{/if}}" aria-label="{{#if (eq language "zh-CN")}}搜索{{else}}Search{{/if}}" aria-haspopup="dialog">
+                            {{fa "solid" "magnifying-glass"}}
+                        </button>
+                        <pagefind-modal-trigger id="qq-pagefind-trigger" class="qq-pagefind-trigger" compact hide-shortcut shortcut="/" hidden></pagefind-modal-trigger>
                     </div>
 
                     <h1 class="menu-title">{{ book_title }}</h1>

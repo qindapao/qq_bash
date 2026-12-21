@@ -78,23 +78,7 @@
                 padding: 0 8px;
             }
             pagefind-modal-trigger.qq-pagefind-trigger {
-                display: inline-flex;
-                align-items: center;
-                height: var(--menu-bar-height);
-            }
-            pagefind-modal-trigger.qq-pagefind-trigger .pf-trigger-btn {
-                width: auto !important;
-                height: var(--menu-bar-height) !important;
-                padding: 0 .55rem !important;
-                border: 0 !important;
-                border-radius: 0 !important;
-                background: transparent !important;
-                color: var(--fg, #333) !important;
-            }
-            pagefind-modal-trigger.qq-pagefind-trigger .pf-trigger-icon {
-                width: 18px !important;
-                height: 18px !important;
-                background: currentColor !important;
+                display: none !important;
             }
             @media print {
                 .qq-lang-switch,
@@ -123,6 +107,28 @@
                     attributeFilter: ['class']
                 });
             }());
+        </script>
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                var button = document.getElementById('qq-pagefind-toggle');
+                if (!button) {
+                    return;
+                }
+        
+                button.addEventListener('click', function () {
+                    var trigger = document.getElementById('qq-pagefind-trigger');
+                    if (trigger && typeof trigger.openModal === 'function') {
+                        trigger.openModal();
+                    } else if (window.customElements) {
+                        window.customElements.whenDefined('pagefind-modal-trigger').then(function () {
+                            var lateTrigger = document.getElementById('qq-pagefind-trigger');
+                            if (lateTrigger && typeof lateTrigger.openModal === 'function') {
+                                lateTrigger.openModal();
+                            }
+                        });
+                    }
+                });
+            });
         </script>
         <script>
             document.addEventListener('DOMContentLoaded', function () {
