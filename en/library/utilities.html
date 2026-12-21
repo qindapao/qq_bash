@@ -94,7 +94,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-898e5c7d.js";
+            window.path_to_searchindex_js = "../searchindex-a1e830c0.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-1df83e6a.js"></script>
@@ -403,11 +403,9 @@ is 0-based when non-negative; <code>-1</code> is the last field, <code>-2</code>
 so on. A string without a separator is one field: counts 0 and -1 return the
 whole string, other counts return empty. Fields outside the available range are
 empty.</p>
-<p>Writes the field to <code>REPLY</code>. Returns 1, clears <code>REPLY</code>, and prints an error when
-<code>SEPARATOR</code> is empty. For strings up to 3000 characters it returns 0 even when
-<code>COUNT</code> is outside the range. A longer string that contains the separator
-delegates to <code>awk_cut</code>, whose out-of-range counts return 1 instead. Check for an
-empty <code>REPLY</code> when a missing field matters.</p>
+<p>Writes the field to <code>REPLY</code>. Returns 0 for both found and missing fields; a
+missing field leaves <code>REPLY</code> empty. An empty <code>SEPARATOR</code> is an error: it prints a
+message, clears <code>REPLY</code>, and returns 1.</p>
 <pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
 str_cut 'a:b:c' ':' 0; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
 str_cut 'a:b:c' ':' -1; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
@@ -441,8 +439,8 @@ rc=0 REPLY=c
 <h3 id="awk_cut-string-separator-count"><a class="header" href="#awk_cut-string-separator-count"><code>awk_cut STRING SEPARATOR COUNT</code></a></h3>
 <p>Same field indexing as <code>str_cut</code>, but run by <code>awk</code> with a literal separator.
 Useful for long inputs. <code>SEPARATOR</code> should be non-empty. Writes the field to
-<code>REPLY</code>; returns 0 when the field exists (even if it is empty) and 1 when
-<code>COUNT</code> is outside the available field range.</p>
+<code>REPLY</code>; returns 0 when extraction completes, including when <code>COUNT</code> is outside
+the available field range (<code>REPLY</code> is then empty).</p>
 <pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
 awk_cut 'aXbXc' 'X' 1; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
 awk_cut 'aXbXc' 'X' 9; printf 'rc=%s REPLY=[%s]\n' "$?" "$REPLY"
@@ -451,12 +449,13 @@ awk_cut 'aXbXc' 'X' 9; printf 'rc=%s REPLY=[%s]\n' "$?" "$REPLY"
 $ awk_cut 'aXbXc' 'X' 1; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
 rc=0 REPLY=b
 $ awk_cut 'aXbXc' 'X' 9; printf 'rc=%s REPLY=[%s]\n' "$?" "$REPLY"
-rc=1 REPLY=[]
+rc=0 REPLY=[]
 </code></pre>
 <h3 id="awk_cut_regex-string-regex-count"><a class="header" href="#awk_cut_regex-string-regex-count"><code>awk_cut_regex STRING REGEX COUNT</code></a></h3>
 <p>Like <code>awk_cut</code>, but <code>REGEX</code> is an <code>awk</code> extended regular expression (split on
 each match), not a literal. Metacharacters are active. Writes the selected field
-to <code>REPLY</code>; returns 0 when it exists and 1 when <code>COUNT</code> is out of range.</p>
+to <code>REPLY</code>; returns 0 when extraction completes, including when <code>COUNT</code> is out
+of range (<code>REPLY</code> is then empty).</p>
 <pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
 awk_cut_regex 'a1b22c' '[0-9]+' 1; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
 awk_cut_regex 'a1b22c' '[0-9]+' 9; printf 'rc=%s REPLY=[%s]\n' "$?" "$REPLY"
@@ -465,17 +464,14 @@ awk_cut_regex 'a1b22c' '[0-9]+' 9; printf 'rc=%s REPLY=[%s]\n' "$?" "$REPLY"
 $ awk_cut_regex 'a1b22c' '[0-9]+' 1; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
 rc=0 REPLY=b
 $ awk_cut_regex 'a1b22c' '[0-9]+' 9; printf 'rc=%s REPLY=[%s]\n' "$?" "$REPLY"
-rc=1 REPLY=[]
+rc=0 REPLY=[]
 </code></pre>
 <h3 id="str_index_of-haystack-needle-count"><a class="header" href="#str_index_of-haystack-needle-count"><code>str_index_of HAYSTACK NEEDLE [COUNT]</code></a></h3>
 <p>Finds the <code>COUNT</code>-th (integer, default 1) occurrence of the non-empty literal
 <code>NEEDLE</code>. Writes the 0-based character index of its start to <code>REPLY</code>, or <code>-1</code>
-when it is not found, and returns 0 when found. For short inputs it returns 1
-when not found; if <code>HAYSTACK</code> or <code>NEEDLE</code> is longer than 3000 characters it
-delegates to <code>awk_str_index_of</code>, which returns 0 even when not found. Detect a
-miss from <code>REPLY == -1</code>. Empty <code>NEEDLE</code> is not supported and gives different
-results on the two paths. The third transcript command shows the long-input
-case.</p>
+when it is not found. Returns 0 when found and 1 when not found, for both short
+and long inputs. An empty <code>NEEDLE</code> returns 1 with <code>REPLY=-1</code>. The third
+transcript command shows the long-input case.</p>
 <pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
 str_index_of 'xgeg中文2233svsg23中文2233' '中文' 2; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
 str_index_of 'abc' 'zz'; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
@@ -487,12 +483,13 @@ rc=0 REPLY=16
 $ str_index_of 'abc' 'zz'; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
 rc=1 REPLY=-1
 $ str_index_of "$(printf 'a%.0s' {1..4000})bc" 'zz'; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
-rc=0 REPLY=-1
+rc=1 REPLY=-1
 </code></pre>
 <h3 id="awk_str_index_of-haystack-needle-count"><a class="header" href="#awk_str_index_of-haystack-needle-count"><code>awk_str_index_of HAYSTACK NEEDLE [COUNT]</code></a></h3>
 <p><code>awk</code> implementation of the same search. Writes the 0-based character index of
 the <code>COUNT</code>-th occurrence to <code>REPLY</code>, or <code>-1</code> if <code>NEEDLE</code> is empty or not found.
-It always returns 0 on completion; check <code>REPLY</code>, not <code>$?</code>.</p>
+Returns 0 when found and 1 when <code>NEEDLE</code> is empty or not found. This matches
+<code>str_index_of</code>.</p>
 <pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
 awk_str_index_of 'xgeg中文2233svsg23中文2233' '中文' 2; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
 awk_str_index_of 'abc' 'zz'; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
@@ -501,7 +498,7 @@ awk_str_index_of 'abc' 'zz'; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
 $ awk_str_index_of 'xgeg中文2233svsg23中文2233' '中文' 2; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
 rc=0 REPLY=16
 $ awk_str_index_of 'abc' 'zz'; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
-rc=0 REPLY=-1
+rc=1 REPLY=-1
 </code></pre>
 <h3 id="str_bytes-string"><a class="header" href="#str_bytes-string"><code>str_bytes STRING</code></a></h3>
 <p>Writes the number of bytes in <code>STRING</code> to <code>REPLY</code>; returns 0. It uses a

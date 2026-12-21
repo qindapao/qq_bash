@@ -94,7 +94,7 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-eaf5473c.js";
+            window.path_to_searchindex_js = "../../searchindex-a130d66c.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../../toc-54cf5af2.js"></script>
@@ -257,6 +257,7 @@ Dispatch is optional.
 <li><strong>树类</strong>通过名为 <code>&lt;Class&gt;StaticTemplate</code> 的模板声明。<code>xo_init</code> 会构建它的类对象。它的用户字段保留 <code>{hp}$X</code> 这类包装键，并支持嵌套对象和数组。</li>
 <li><strong>对象</strong>是类的一个实例，存储在名称即其<strong>句柄</strong>的全局关联数组中，例如 <code>OBJ_11</code> 或 <code>OBJ_player</code>。句柄是普通变量名，而不是指针。</li>
 <li><strong>方法</strong>是名为 <code>&lt;Class&gt;_&lt;method&gt;</code> 的函数。它把句柄作为 <code>$1</code> 接收；通常实现会用 <code>local -n self=$1</code> 绑定句柄。额外参数跟在句柄之后。</li>
+<li><strong>组合对象</strong>通过字段保存其他对象的句柄来拥有它们；子对象本身不会复制进父对象。父对象的 <code>retire</code> 钩子必须 bury 它拥有的子对象。</li>
 <li><strong>born</strong> 创建对象，<strong>bury</strong> 销毁对象，而 <strong>fire</strong>/<strong>hire</strong> 为简单对象复用其存储。所有这些步骤都是显式的。</li>
 <li><strong>分派</strong>是一种便利机制。你可以直接调用 <code>Class_method "$obj" args...</code>，也可以使用 <code>xo_call "$obj" method args...</code>。</li>
 </ul>
@@ -387,6 +388,91 @@ variable=gone
 </code></pre>
 <p>树类实例将 <code>name</code> 存储为物理键 <code>{name}$X</code>。嵌套节点通过 <code>x</code> API 访问，例如 <code>x_get_leaf</code>、<code>x_insert</code> 和 <code>x_dump</code>。这些函数参见 <a href="../x/README.html"><code>x</code> 树</a>。对于单层的树字段，<a href="methods.html#tree-field-helpers"><code>xo_set</code>、<code>xo_qset</code> 和 <code>xo_get</code></a> 是围绕包装键约定的小型封装。</p>
 <p><code>{FLT} =&gt; 0</code> 元数据值标记一个树类。扁平类直接通过 <code>&lt;Class&gt;Obj</code> 定义，且不得使用模板；树类必须使用模板，且不得定义为数组。这两种形态不能在运行时切换。完整规则见<a href="classes.html">类定义</a>。</p>
+<p><a id="object-composition"></a></p>
+<h2 id="对象组合父对象拥有子对象"><a class="header" href="#对象组合父对象拥有子对象">对象组合：父对象拥有子对象</a></h2>
+<p>组合是指一个对象在自己的某个字段里保存另一个对象的<strong>句柄</strong>。子对象是 <code>XO_OBJ_POOL</code> 中独立的全局数组，不是嵌入父对象数组里的嵌套数据。这是替代深层 <code>{a}${b}${c}$X</code> 路径的推荐方式：每个对象保持小，在边界处保存句柄。</p>
+<p>父对象在 <code>born</code> 钩子里创建子对象。父对象的 <code>retire</code> 钩子负责 bury 子对象，因为 <code>xo_obj_bury</code> 只删除传入的句柄，不会遍历对象字段。所有权是一对一的：不要把子对象句柄共享给多个父对象，也不要直接 <code>unset</code> 子对象。</p>
+<p>下面是一个完整示例：<code>Car</code> 拥有一个 <code>Engine</code>。</p>
+<pre><code class="language-bash">. ./src/bashlib/xo.sh &gt;/dev/null
+
+declare -gA EngineObj=(
+    ["{CLS}$X"]=Engine
+    ["{SUP}$X"]=Base
+    ["{MIX}$X"]=''
+    ["{OBJMIX}$X"]=''
+    [power]=0
+)
+
+Engine_born () {
+    local -n self=$1
+    self[power]=${2:-0}
+}
+
+Engine_retire () { :; }
+
+declare -gA CarObj=(
+    ["{CLS}$X"]=Car
+    ["{SUP}$X"]=Base
+    ["{MIX}$X"]=''
+    ["{OBJMIX}$X"]=''
+    [name]=
+    [engine]=
+)
+
+Car_born () {
+    local -n self=$1
+    self[name]=${2:-car}
+    xo_obj_born Engine "${3:-100}" || return $?
+    self[engine]=$REPLY
+}
+
+Car_retire () {
+    local -n self=$1
+    local child=${self[engine]}
+    [[ -n "$child" ]] || return 0
+    if [[ -n "${XO_OBJ_POOL[$child]+_}" ]] ; then
+        xo_obj_bury "$child" || return $?
+    fi
+    self[engine]=''
+}
+
+XO_CLASS_FLAT_OBJ_VARS[EngineObj]=1
+XO_CLASS_FLAT_OBJ_VARS[CarObj]=1
+XO_CLASS_METHODS[Engine]='born retire'
+XO_CLASS_METHODS[Car]='born retire'
+
+xo_init
+
+xo_obj_born Car sedan 150
+car=$REPLY
+declare -n cv=$car
+child=${cv[engine]}
+printf 'before: car=%s name=%s engine=%s\n' "$car" "${cv[name]}" "$child"
+printf 'before: live car=%s live engine=%s\n' \
+    "$([[ -n ${XO_OBJ_POOL[$car]+_} ]] &amp;&amp; echo yes || echo no)" \
+    "$([[ -n ${XO_OBJ_POOL[$child]+_} ]] &amp;&amp; echo yes || echo no)"
+unset -n cv
+declare -n ev=$child
+printf 'before: engine power=%s\n' "${ev[power]}"
+unset -n ev
+
+xo_obj_bury "$car"
+
+printf 'after: car_var=%s car_pool=%s engine_var=%s engine_pool=%s\n' \
+    "$(declare -p "$car" &gt;/dev/null 2&gt;&amp;1 &amp;&amp; echo present || echo gone)" \
+    "$([[ -n ${XO_OBJ_POOL[$car]+_} ]] &amp;&amp; echo yes || echo no)" \
+    "$(declare -p "$child" &gt;/dev/null 2&gt;&amp;1 &amp;&amp; echo present || echo gone)" \
+    "$([[ -n ${XO_OBJ_POOL[$child]+_} ]] &amp;&amp; echo yes || echo no)"
+</code></pre>
+<p>输出为：</p>
+<pre><code class="language-text">before: car=OBJ_11 name=sedan engine=OBJ_12
+before: live car=yes live engine=yes
+before: engine power=150
+after: car_var=gone car_pool=no engine_var=gone engine_pool=no
+</code></pre>
+<p><code>Car</code> 只在 <code>engine</code> 字段里保存 <code>OBJ_12</code>。执行 <code>xo_obj_bury OBJ_11</code> 时，<code>Car_retire</code> 会在父对象被移除之前 bury <code>OBJ_12</code>；之后两个变量和两个池条目都消失。</p>
+<p>父对象也可以是树类。这时字段存储为 <code>{engine}$X</code> 这类包装键；单层读写使用 <code>xo_set</code> / <code>xo_get</code>，<code>retire</code> 中的所有权规则不变。</p>
+<p>组合对象必须使用 <code>xo_obj_bury</code>，不能使用 <code>xo_obj_fire</code>。<code>retire</code> 不知道当前是 bury 还是 fire；如果 fire 父对象，父对象会留下，而子对象已被退役，之后 hire 回来的父对象会持有失效的子对象句柄。</p>
 <h2 id="系统的其余部分"><a class="header" href="#系统的其余部分">系统的其余部分</a></h2>
 <ul>
 <li><a href="classes.html">类定义</a>：扁平类与树类声明、元数据、注册、模板与验证。</li>

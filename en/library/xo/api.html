@@ -94,7 +94,7 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-898e5c7d.js";
+            window.path_to_searchindex_js = "../../searchindex-a1e830c0.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../../toc-1df83e6a.js"></script>
@@ -839,10 +839,11 @@ after tick=ring
 </code></pre>
 <ul>
 <li><strong>Arguments:</strong> a live object handle.</li>
-<li><strong>REPLY:</strong> the space-separated object-mixin list, empty if none.</li>
-<li><strong>Return status:</strong> success for a live object. It does not check the pool;
-passing a missing variable is unsupported and can fail while leaving <code>REPLY</code>
-unchanged.</li>
+<li><strong>REPLY:</strong> cleared first, then the space-separated object-mixin list; empty if
+none.</li>
+<li><strong>Return status:</strong> success for a live object; failure if the handle is unknown
+or no longer in <code>XO_OBJ_POOL</code>, with <code>REPLY</code> left empty. A fired object still
+has its variable, but it is no longer live and this query rejects it.</li>
 </ul>
 <pre><code class="language-bash">(
     xo_obj_born_named OBJ_mixlist Unit

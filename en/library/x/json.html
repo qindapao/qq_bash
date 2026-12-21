@@ -94,7 +94,7 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-898e5c7d.js";
+            window.path_to_searchindex_js = "../../searchindex-a1e830c0.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../../toc-1df83e6a.js"></script>
@@ -327,11 +327,12 @@ leaves ending in <code>$X</code>, booleans/null become the corresponding markers
 strings/empty containers become the corresponding x values.</li>
 <li><strong>Returns:</strong> <code>X_RET_ENUM_OK</code>; <code>X_RET_ENUM_KEY_OTHER_TOOL_NOT_INSTALLED</code>;
 <code>X_RET_ENUM_KEY_BJSON_TYPE_INVALID</code> when the selected JSON value is not an
-object or array (for example a scalar root).</li>
-<li><strong>Side effects:</strong> none beyond the output tree. The current implementation
-builds the tree with <code>x_insert</code> and does not propagate each insert’s result
-constant; keys that cannot be represented as x paths are not reported as a
-parse error.</li>
+object or array (for example a scalar root); or the first <code>x_insert</code> failure
+constant when a key cannot be represented or inserted.</li>
+<li><strong>Side effects:</strong> none beyond the output tree. It builds the tree with
+<code>x_insert</code> and stops at the first failed insertion, returning that failure.
+Nodes inserted before the failure may remain in the output tree, so do not
+treat the tree as complete after a failure.</li>
 </ul>
 <p>The JSON root must be an object or an array. The optional arguments are
 <code>gobolt</code> bjson path components, for example <code>0</code> to select the first array

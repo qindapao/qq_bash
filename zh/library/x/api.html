@@ -94,7 +94,7 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-eaf5473c.js";
+            window.path_to_searchindex_js = "../../searchindex-a130d66c.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../../toc-54cf5af2.js"></script>
@@ -1539,7 +1539,7 @@ printf '%s\n' "$REPLY"
 <li><strong>参数：</strong> 输出关联数组名称；JSON 文本；可选的 gobolt bjson 路径组件。</li>
 <li><strong>读取：</strong> 通过 <code>gobolt</code> 读取 JSON。</li>
 <li><strong>写入：</strong> <code>OUT_ASSOC</code>，先清空，根为对象或数组。数字叶子保留末尾 <code>$X</code>；布尔值/null 使用标记。</li>
-<li><strong>返回：</strong> <code>X_RET_ENUM_OK</code>；<code>X_RET_ENUM_KEY_OTHER_TOOL_NOT_INSTALLED</code>；所选 JSON 值不是对象或数组时返回 <code>X_RET_ENUM_KEY_BJSON_TYPE_INVALID</code>。当前的插入失败不会被传播。</li>
+<li><strong>返回：</strong> <code>X_RET_ENUM_OK</code>；<code>X_RET_ENUM_KEY_OTHER_TOOL_NOT_INSTALLED</code>；所选 JSON 值不是对象或数组时返回 <code>X_RET_ENUM_KEY_BJSON_TYPE_INVALID</code>；或返回第一条 <code>x_insert</code> 失败码，并在该失败处停止。</li>
 <li><strong>副作用：</strong> 替换输出树。</li>
 </ul>
 <pre><code class="language-bash">declare -A r=()

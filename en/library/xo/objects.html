@@ -94,7 +94,7 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-898e5c7d.js";
+            window.path_to_searchindex_js = "../../searchindex-a1e830c0.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../../toc-1df83e6a.js"></script>
@@ -303,7 +303,9 @@ reason for retiring children are in
 <p>Burying runs mixin cleanup even though the object’s own fields disappear,
 because a mixin may have changed another object or global state. A class whose
 objects own other objects must use <code>xo_obj_bury</code>; child destruction is whatever
-the class’s retire hook performs. Do not bury an object that is not in the pool.
+the class’s retire hook performs. See
+<a href="README.html#object-composition">Object composition</a> for a complete example. Do
+not bury an object that is not in the pool.
 That includes every fired object, whether its variable is still present or not.</p>
 <h2 id="hire-and-fire-are-storage-reuse"><a class="header" href="#hire-and-fire-are-storage-reuse">Hire and fire are storage reuse</a></h2>
 <p>Born and bury are the life cycle. Hire and fire are a storage optimization:</p>

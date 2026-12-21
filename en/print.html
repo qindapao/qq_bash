@@ -95,7 +95,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-898e5c7d.js";
+            window.path_to_searchindex_js = "searchindex-a1e830c0.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-1df83e6a.js"></script>
@@ -3634,11 +3634,12 @@ leaves ending in <code>$X</code>, booleans/null become the corresponding markers
 strings/empty containers become the corresponding x values.</li>
 <li><strong>Returns:</strong> <code>X_RET_ENUM_OK</code>; <code>X_RET_ENUM_KEY_OTHER_TOOL_NOT_INSTALLED</code>;
 <code>X_RET_ENUM_KEY_BJSON_TYPE_INVALID</code> when the selected JSON value is not an
-object or array (for example a scalar root).</li>
-<li><strong>Side effects:</strong> none beyond the output tree. The current implementation
-builds the tree with <code>x_insert</code> and does not propagate each insert’s result
-constant; keys that cannot be represented as x paths are not reported as a
-parse error.</li>
+object or array (for example a scalar root); or the first <code>x_insert</code> failure
+constant when a key cannot be represented or inserted.</li>
+<li><strong>Side effects:</strong> none beyond the output tree. It builds the tree with
+<code>x_insert</code> and stops at the first failed insertion, returning that failure.
+Nodes inserted before the failure may remain in the output tree, so do not
+treat the tree as complete after a failure.</li>
 </ul>
 <p>The JSON root must be an object or an array. The optional arguments are
 <code>gobolt</code> bjson path components, for example <code>0</code> to select the first array
@@ -5372,7 +5373,8 @@ components selecting a subtree.</li>
 array. Number leaves keep a trailing <code>$X</code>; booleans/null use markers.</li>
 <li><strong>Returns:</strong> <code>X_RET_ENUM_OK</code>; <code>X_RET_ENUM_KEY_OTHER_TOOL_NOT_INSTALLED</code>;
 <code>X_RET_ENUM_KEY_BJSON_TYPE_INVALID</code> when the selected JSON value is not an
-object or array. Current insert failures are not propagated.</li>
+object or array; or the first <code>x_insert</code> failure constant. It stops at that
+first failure.</li>
 <li><strong>Side effects:</strong> replaces the output tree.</li>
 </ul>
 <pre><code class="language-bash">declare -A r=()
@@ -5486,6 +5488,9 @@ Handles are ordinary variable names, not pointers.</li>
 <li>A <strong>method</strong> is a function named <code>&lt;Class&gt;_&lt;method&gt;</code>. It receives the handle as
 <code>$1</code>; the usual implementation binds it with <code>local -n self=$1</code>. Extra
 arguments follow the handle.</li>
+<li>A <strong>composite object</strong> owns other objects by storing their handles in fields;
+the child object itself is not copied into the parent. The parent’s <code>retire</code>
+hook must bury the children it owns.</li>
 <li><strong>Born</strong> creates an object, <strong>bury</strong> destroys it, and <strong>fire</strong>/<strong>hire</strong> reuse
 its storage for simple objects. All of these steps are explicit.</li>
 <li><strong>Dispatch</strong> is a convenience. You can call <code>Class_method "$obj" args...</code>
@@ -5634,6 +5639,106 @@ are small wrappers around the wrapped-key convention.</p>
 <code>&lt;Class&gt;Obj</code> directly and must not use a template; a tree class must use a
 template and must not be defined as an array. The two shapes cannot be switched
 at runtime. The complete rules are on <a href="#class-definitions">Class definitions</a>.</p>
+<p><a id="object-composition"></a></p>
+<h2 id="object-composition-a-parent-owns-child-objects"><a class="header" href="#object-composition-a-parent-owns-child-objects">Object composition: a parent owns child objects</a></h2>
+<p>Composition means that one object stores the <strong>handle</strong> of another object in
+one of its fields. The child is a separate global array in <code>XO_OBJ_POOL</code>; it is
+not nested data inside the parent’s array. This is the recommended alternative
+to deep <code>{a}${b}${c}$X</code> paths: keep each object small and store a handle at the
+boundary.</p>
+<p>The parent creates the child in its <code>born</code> hook. The parent’s <code>retire</code> hook is
+responsible for burying the child, because <code>xo_obj_bury</code> only removes the
+handle it was given; it does not walk object fields. Ownership is one-to-one:
+do not share a child handle between parents, and do not <code>unset</code> a child
+directly.</p>
+<p>This complete example defines a <code>Car</code> that owns an <code>Engine</code>:</p>
+<pre><code class="language-bash">. ./src/bashlib/xo.sh &gt;/dev/null
+
+declare -gA EngineObj=(
+    ["{CLS}$X"]=Engine
+    ["{SUP}$X"]=Base
+    ["{MIX}$X"]=''
+    ["{OBJMIX}$X"]=''
+    [power]=0
+)
+
+Engine_born () {
+    local -n self=$1
+    self[power]=${2:-0}
+}
+
+Engine_retire () { :; }
+
+declare -gA CarObj=(
+    ["{CLS}$X"]=Car
+    ["{SUP}$X"]=Base
+    ["{MIX}$X"]=''
+    ["{OBJMIX}$X"]=''
+    [name]=
+    [engine]=
+)
+
+Car_born () {
+    local -n self=$1
+    self[name]=${2:-car}
+    xo_obj_born Engine "${3:-100}" || return $?
+    self[engine]=$REPLY
+}
+
+Car_retire () {
+    local -n self=$1
+    local child=${self[engine]}
+    [[ -n "$child" ]] || return 0
+    if [[ -n "${XO_OBJ_POOL[$child]+_}" ]] ; then
+        xo_obj_bury "$child" || return $?
+    fi
+    self[engine]=''
+}
+
+XO_CLASS_FLAT_OBJ_VARS[EngineObj]=1
+XO_CLASS_FLAT_OBJ_VARS[CarObj]=1
+XO_CLASS_METHODS[Engine]='born retire'
+XO_CLASS_METHODS[Car]='born retire'
+
+xo_init
+
+xo_obj_born Car sedan 150
+car=$REPLY
+declare -n cv=$car
+child=${cv[engine]}
+printf 'before: car=%s name=%s engine=%s\n' "$car" "${cv[name]}" "$child"
+printf 'before: live car=%s live engine=%s\n' \
+    "$([[ -n ${XO_OBJ_POOL[$car]+_} ]] &amp;&amp; echo yes || echo no)" \
+    "$([[ -n ${XO_OBJ_POOL[$child]+_} ]] &amp;&amp; echo yes || echo no)"
+unset -n cv
+declare -n ev=$child
+printf 'before: engine power=%s\n' "${ev[power]}"
+unset -n ev
+
+xo_obj_bury "$car"
+
+printf 'after: car_var=%s car_pool=%s engine_var=%s engine_pool=%s\n' \
+    "$(declare -p "$car" &gt;/dev/null 2&gt;&amp;1 &amp;&amp; echo present || echo gone)" \
+    "$([[ -n ${XO_OBJ_POOL[$car]+_} ]] &amp;&amp; echo yes || echo no)" \
+    "$(declare -p "$child" &gt;/dev/null 2&gt;&amp;1 &amp;&amp; echo present || echo gone)" \
+    "$([[ -n ${XO_OBJ_POOL[$child]+_} ]] &amp;&amp; echo yes || echo no)"
+</code></pre>
+<p>The output is:</p>
+<pre><code class="language-text">before: car=OBJ_11 name=sedan engine=OBJ_12
+before: live car=yes live engine=yes
+before: engine power=150
+after: car_var=gone car_pool=no engine_var=gone engine_pool=no
+</code></pre>
+<p><code>Car</code> keeps only <code>OBJ_12</code> in its <code>engine</code> field. When <code>xo_obj_bury OBJ_11</code>
+runs, <code>Car_retire</code> buries <code>OBJ_12</code> before the parent is removed; both variables
+and both pool entries are gone afterward.</p>
+<p>The parent may be a tree class instead of a flat class. In that case the field
+is stored as a wrapped key such as <code>{engine}$X</code>; use <code>xo_set</code> / <code>xo_get</code> for
+one-level access, and keep the same ownership rule in <code>retire</code>.</p>
+<p>A composite object must use <code>xo_obj_bury</code>, not <code>xo_obj_fire</code>. <code>retire</code> does not
+know whether it is running for a bury or a fire; firing a parent would retire
+its children while keeping the parent, leaving dead child handles in a later
+<code>hire</code> of the parent.</p>
 <h2 id="the-rest-of-the-system"><a class="header" href="#the-rest-of-the-system">The rest of the system</a></h2>
 <ul>
 <li><a href="#class-definitions">Class definitions</a>: flat and tree declarations, metadata,
@@ -6001,7 +6106,9 @@ reason for retiring children are in
 <p>Burying runs mixin cleanup even though the object’s own fields disappear,
 because a mixin may have changed another object or global state. A class whose
 objects own other objects must use <code>xo_obj_bury</code>; child destruction is whatever
-the class’s retire hook performs. Do not bury an object that is not in the pool.
+the class’s retire hook performs. See
+<a href="library/xo/README.html#object-composition">Object composition</a> for a complete example. Do
+not bury an object that is not in the pool.
 That includes every fired object, whether its variable is still present or not.</p>
 <h2 id="hire-and-fire-are-storage-reuse"><a class="header" href="#hire-and-fire-are-storage-reuse">Hire and fire are storage reuse</a></h2>
 <p>Born and bury are the life cycle. Hire and fire are a storage optimization:</p>
@@ -7726,10 +7833,11 @@ after tick=ring
 </code></pre>
 <ul>
 <li><strong>Arguments:</strong> a live object handle.</li>
-<li><strong>REPLY:</strong> the space-separated object-mixin list, empty if none.</li>
-<li><strong>Return status:</strong> success for a live object. It does not check the pool;
-passing a missing variable is unsupported and can fail while leaving <code>REPLY</code>
-unchanged.</li>
+<li><strong>REPLY:</strong> cleared first, then the space-separated object-mixin list; empty if
+none.</li>
+<li><strong>Return status:</strong> success for a live object; failure if the handle is unknown
+or no longer in <code>XO_OBJ_POOL</code>, with <code>REPLY</code> left empty. A fired object still
+has its variable, but it is no longer live and this query rejects it.</li>
 </ul>
 <pre><code class="language-bash">(
     xo_obj_born_named OBJ_mixlist Unit
@@ -8078,11 +8186,9 @@ is 0-based when non-negative; <code>-1</code> is the last field, <code>-2</code>
 so on. A string without a separator is one field: counts 0 and -1 return the
 whole string, other counts return empty. Fields outside the available range are
 empty.</p>
-<p>Writes the field to <code>REPLY</code>. Returns 1, clears <code>REPLY</code>, and prints an error when
-<code>SEPARATOR</code> is empty. For strings up to 3000 characters it returns 0 even when
-<code>COUNT</code> is outside the range. A longer string that contains the separator
-delegates to <code>awk_cut</code>, whose out-of-range counts return 1 instead. Check for an
-empty <code>REPLY</code> when a missing field matters.</p>
+<p>Writes the field to <code>REPLY</code>. Returns 0 for both found and missing fields; a
+missing field leaves <code>REPLY</code> empty. An empty <code>SEPARATOR</code> is an error: it prints a
+message, clears <code>REPLY</code>, and returns 1.</p>
 <pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
 str_cut 'a:b:c' ':' 0; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
 str_cut 'a:b:c' ':' -1; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
@@ -8116,8 +8222,8 @@ rc=0 REPLY=c
 <h3 id="awk_cut-string-separator-count"><a class="header" href="#awk_cut-string-separator-count"><code>awk_cut STRING SEPARATOR COUNT</code></a></h3>
 <p>Same field indexing as <code>str_cut</code>, but run by <code>awk</code> with a literal separator.
 Useful for long inputs. <code>SEPARATOR</code> should be non-empty. Writes the field to
-<code>REPLY</code>; returns 0 when the field exists (even if it is empty) and 1 when
-<code>COUNT</code> is outside the available field range.</p>
+<code>REPLY</code>; returns 0 when extraction completes, including when <code>COUNT</code> is outside
+the available field range (<code>REPLY</code> is then empty).</p>
 <pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
 awk_cut 'aXbXc' 'X' 1; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
 awk_cut 'aXbXc' 'X' 9; printf 'rc=%s REPLY=[%s]\n' "$?" "$REPLY"
@@ -8126,12 +8232,13 @@ awk_cut 'aXbXc' 'X' 9; printf 'rc=%s REPLY=[%s]\n' "$?" "$REPLY"
 $ awk_cut 'aXbXc' 'X' 1; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
 rc=0 REPLY=b
 $ awk_cut 'aXbXc' 'X' 9; printf 'rc=%s REPLY=[%s]\n' "$?" "$REPLY"
-rc=1 REPLY=[]
+rc=0 REPLY=[]
 </code></pre>
 <h3 id="awk_cut_regex-string-regex-count"><a class="header" href="#awk_cut_regex-string-regex-count"><code>awk_cut_regex STRING REGEX COUNT</code></a></h3>
 <p>Like <code>awk_cut</code>, but <code>REGEX</code> is an <code>awk</code> extended regular expression (split on
 each match), not a literal. Metacharacters are active. Writes the selected field
-to <code>REPLY</code>; returns 0 when it exists and 1 when <code>COUNT</code> is out of range.</p>
+to <code>REPLY</code>; returns 0 when extraction completes, including when <code>COUNT</code> is out
+of range (<code>REPLY</code> is then empty).</p>
 <pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
 awk_cut_regex 'a1b22c' '[0-9]+' 1; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
 awk_cut_regex 'a1b22c' '[0-9]+' 9; printf 'rc=%s REPLY=[%s]\n' "$?" "$REPLY"
@@ -8140,17 +8247,14 @@ awk_cut_regex 'a1b22c' '[0-9]+' 9; printf 'rc=%s REPLY=[%s]\n' "$?" "$REPLY"
 $ awk_cut_regex 'a1b22c' '[0-9]+' 1; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
 rc=0 REPLY=b
 $ awk_cut_regex 'a1b22c' '[0-9]+' 9; printf 'rc=%s REPLY=[%s]\n' "$?" "$REPLY"
-rc=1 REPLY=[]
+rc=0 REPLY=[]
 </code></pre>
 <h3 id="str_index_of-haystack-needle-count"><a class="header" href="#str_index_of-haystack-needle-count"><code>str_index_of HAYSTACK NEEDLE [COUNT]</code></a></h3>
 <p>Finds the <code>COUNT</code>-th (integer, default 1) occurrence of the non-empty literal
 <code>NEEDLE</code>. Writes the 0-based character index of its start to <code>REPLY</code>, or <code>-1</code>
-when it is not found, and returns 0 when found. For short inputs it returns 1
-when not found; if <code>HAYSTACK</code> or <code>NEEDLE</code> is longer than 3000 characters it
-delegates to <code>awk_str_index_of</code>, which returns 0 even when not found. Detect a
-miss from <code>REPLY == -1</code>. Empty <code>NEEDLE</code> is not supported and gives different
-results on the two paths. The third transcript command shows the long-input
-case.</p>
+when it is not found. Returns 0 when found and 1 when not found, for both short
+and long inputs. An empty <code>NEEDLE</code> returns 1 with <code>REPLY=-1</code>. The third
+transcript command shows the long-input case.</p>
 <pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
 str_index_of 'xgeg中文2233svsg23中文2233' '中文' 2; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
 str_index_of 'abc' 'zz'; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
@@ -8162,12 +8266,13 @@ rc=0 REPLY=16
 $ str_index_of 'abc' 'zz'; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
 rc=1 REPLY=-1
 $ str_index_of "$(printf 'a%.0s' {1..4000})bc" 'zz'; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
-rc=0 REPLY=-1
+rc=1 REPLY=-1
 </code></pre>
 <h3 id="awk_str_index_of-haystack-needle-count"><a class="header" href="#awk_str_index_of-haystack-needle-count"><code>awk_str_index_of HAYSTACK NEEDLE [COUNT]</code></a></h3>
 <p><code>awk</code> implementation of the same search. Writes the 0-based character index of
 the <code>COUNT</code>-th occurrence to <code>REPLY</code>, or <code>-1</code> if <code>NEEDLE</code> is empty or not found.
-It always returns 0 on completion; check <code>REPLY</code>, not <code>$?</code>.</p>
+Returns 0 when found and 1 when <code>NEEDLE</code> is empty or not found. This matches
+<code>str_index_of</code>.</p>
 <pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
 awk_str_index_of 'xgeg中文2233svsg23中文2233' '中文' 2; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
 awk_str_index_of 'abc' 'zz'; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
@@ -8176,7 +8281,7 @@ awk_str_index_of 'abc' 'zz'; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
 $ awk_str_index_of 'xgeg中文2233svsg23中文2233' '中文' 2; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
 rc=0 REPLY=16
 $ awk_str_index_of 'abc' 'zz'; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
-rc=0 REPLY=-1
+rc=1 REPLY=-1
 </code></pre>
 <h3 id="str_bytes-string"><a class="header" href="#str_bytes-string"><code>str_bytes STRING</code></a></h3>
 <p>Writes the number of bytes in <code>STRING</code> to <code>REPLY</code>; returns 0. It uses a

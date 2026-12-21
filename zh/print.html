@@ -95,7 +95,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-eaf5473c.js";
+            window.path_to_searchindex_js = "searchindex-a130d66c.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-54cf5af2.js"></script>
@@ -2800,8 +2800,8 @@ printf '%s\n' "$REPLY"
 <li><strong>参数：</strong> 输出关联数组名称；JSON 文本；可选的 <code>gobolt</code> bjson 路径组件，用于选择子树。</li>
 <li><strong>读取：</strong> 通过 <code>gobolt</code> 读取 JSON。</li>
 <li><strong>写入：</strong> <code>OUT_ASSOC</code>，先清空，然后写入解析后的树。数字会变成以 <code>$X</code> 结尾的叶子，布尔值/null 会变成对应的标记，字符串/空容器会变成对应的 x 值。</li>
-<li><strong>返回：</strong> <code>X_RET_ENUM_OK</code>；<code>X_RET_ENUM_KEY_OTHER_TOOL_NOT_INSTALLED</code>；当所选 JSON 值不是对象或数组（例如标量根）时返回 <code>X_RET_ENUM_KEY_BJSON_TYPE_INVALID</code>。</li>
-<li><strong>副作用：</strong> 除输出树之外没有其他副作用。当前实现使用 <code>x_insert</code> 构建树，并且不会传播每次插入的结果常量；无法表示为 x 路径的键不会作为解析错误报告。</li>
+<li><strong>返回：</strong> <code>X_RET_ENUM_OK</code>；<code>X_RET_ENUM_KEY_OTHER_TOOL_NOT_INSTALLED</code>；当所选 JSON 值不是对象或数组（例如标量根）时返回 <code>X_RET_ENUM_KEY_BJSON_TYPE_INVALID</code>；某个键无法表示或插入时，返回第一条 <code>x_insert</code> 失败码。</li>
+<li><strong>副作用：</strong> 除输出树之外没有其他副作用。它使用 <code>x_insert</code> 构建树，并在第一条插入失败时停止并返回该失败码。失败前插入的节点可能仍留在输出树中，因此失败后不要把该树当作完整结果。</li>
 </ul>
 <p>JSON 根必须是对象或数组。可选参数是 <code>gobolt</code> bjson 路径组件，例如 <code>0</code> 选择第一个数组元素，或 <code>nested</code> 选择某个对象键。</p>
 <pre><code class="language-bash">declare -A r=()
@@ -4314,7 +4314,7 @@ printf '%s\n' "$REPLY"
 <li><strong>参数：</strong> 输出关联数组名称；JSON 文本；可选的 gobolt bjson 路径组件。</li>
 <li><strong>读取：</strong> 通过 <code>gobolt</code> 读取 JSON。</li>
 <li><strong>写入：</strong> <code>OUT_ASSOC</code>，先清空，根为对象或数组。数字叶子保留末尾 <code>$X</code>；布尔值/null 使用标记。</li>
-<li><strong>返回：</strong> <code>X_RET_ENUM_OK</code>；<code>X_RET_ENUM_KEY_OTHER_TOOL_NOT_INSTALLED</code>；所选 JSON 值不是对象或数组时返回 <code>X_RET_ENUM_KEY_BJSON_TYPE_INVALID</code>。当前的插入失败不会被传播。</li>
+<li><strong>返回：</strong> <code>X_RET_ENUM_OK</code>；<code>X_RET_ENUM_KEY_OTHER_TOOL_NOT_INSTALLED</code>；所选 JSON 值不是对象或数组时返回 <code>X_RET_ENUM_KEY_BJSON_TYPE_INVALID</code>；或返回第一条 <code>x_insert</code> 失败码，并在该失败处停止。</li>
 <li><strong>副作用：</strong> 替换输出树。</li>
 </ul>
 <pre><code class="language-bash">declare -A r=()
@@ -4407,6 +4407,7 @@ Dispatch is optional.
 <li><strong>树类</strong>通过名为 <code>&lt;Class&gt;StaticTemplate</code> 的模板声明。<code>xo_init</code> 会构建它的类对象。它的用户字段保留 <code>{hp}$X</code> 这类包装键，并支持嵌套对象和数组。</li>
 <li><strong>对象</strong>是类的一个实例，存储在名称即其<strong>句柄</strong>的全局关联数组中，例如 <code>OBJ_11</code> 或 <code>OBJ_player</code>。句柄是普通变量名，而不是指针。</li>
 <li><strong>方法</strong>是名为 <code>&lt;Class&gt;_&lt;method&gt;</code> 的函数。它把句柄作为 <code>$1</code> 接收；通常实现会用 <code>local -n self=$1</code> 绑定句柄。额外参数跟在句柄之后。</li>
+<li><strong>组合对象</strong>通过字段保存其他对象的句柄来拥有它们；子对象本身不会复制进父对象。父对象的 <code>retire</code> 钩子必须 bury 它拥有的子对象。</li>
 <li><strong>born</strong> 创建对象，<strong>bury</strong> 销毁对象，而 <strong>fire</strong>/<strong>hire</strong> 为简单对象复用其存储。所有这些步骤都是显式的。</li>
 <li><strong>分派</strong>是一种便利机制。你可以直接调用 <code>Class_method "$obj" args...</code>，也可以使用 <code>xo_call "$obj" method args...</code>。</li>
 </ul>
@@ -4537,6 +4538,91 @@ variable=gone
 </code></pre>
 <p>树类实例将 <code>name</code> 存储为物理键 <code>{name}$X</code>。嵌套节点通过 <code>x</code> API 访问，例如 <code>x_get_leaf</code>、<code>x_insert</code> 和 <code>x_dump</code>。这些函数参见 <a href="library/x/README.html"><code>x</code> 树</a>。对于单层的树字段，<a href="#tree-field-helpers"><code>xo_set</code>、<code>xo_qset</code> 和 <code>xo_get</code></a> 是围绕包装键约定的小型封装。</p>
 <p><code>{FLT} =&gt; 0</code> 元数据值标记一个树类。扁平类直接通过 <code>&lt;Class&gt;Obj</code> 定义，且不得使用模板；树类必须使用模板，且不得定义为数组。这两种形态不能在运行时切换。完整规则见<a href="#类定义">类定义</a>。</p>
+<p><a id="object-composition"></a></p>
+<h2 id="对象组合父对象拥有子对象"><a class="header" href="#对象组合父对象拥有子对象">对象组合：父对象拥有子对象</a></h2>
+<p>组合是指一个对象在自己的某个字段里保存另一个对象的<strong>句柄</strong>。子对象是 <code>XO_OBJ_POOL</code> 中独立的全局数组，不是嵌入父对象数组里的嵌套数据。这是替代深层 <code>{a}${b}${c}$X</code> 路径的推荐方式：每个对象保持小，在边界处保存句柄。</p>
+<p>父对象在 <code>born</code> 钩子里创建子对象。父对象的 <code>retire</code> 钩子负责 bury 子对象，因为 <code>xo_obj_bury</code> 只删除传入的句柄，不会遍历对象字段。所有权是一对一的：不要把子对象句柄共享给多个父对象，也不要直接 <code>unset</code> 子对象。</p>
+<p>下面是一个完整示例：<code>Car</code> 拥有一个 <code>Engine</code>。</p>
+<pre><code class="language-bash">. ./src/bashlib/xo.sh &gt;/dev/null
+
+declare -gA EngineObj=(
+    ["{CLS}$X"]=Engine
+    ["{SUP}$X"]=Base
+    ["{MIX}$X"]=''
+    ["{OBJMIX}$X"]=''
+    [power]=0
+)
+
+Engine_born () {
+    local -n self=$1
+    self[power]=${2:-0}
+}
+
+Engine_retire () { :; }
+
+declare -gA CarObj=(
+    ["{CLS}$X"]=Car
+    ["{SUP}$X"]=Base
+    ["{MIX}$X"]=''
+    ["{OBJMIX}$X"]=''
+    [name]=
+    [engine]=
+)
+
+Car_born () {
+    local -n self=$1
+    self[name]=${2:-car}
+    xo_obj_born Engine "${3:-100}" || return $?
+    self[engine]=$REPLY
+}
+
+Car_retire () {
+    local -n self=$1
+    local child=${self[engine]}
+    [[ -n "$child" ]] || return 0
+    if [[ -n "${XO_OBJ_POOL[$child]+_}" ]] ; then
+        xo_obj_bury "$child" || return $?
+    fi
+    self[engine]=''
+}
+
+XO_CLASS_FLAT_OBJ_VARS[EngineObj]=1
+XO_CLASS_FLAT_OBJ_VARS[CarObj]=1
+XO_CLASS_METHODS[Engine]='born retire'
+XO_CLASS_METHODS[Car]='born retire'
+
+xo_init
+
+xo_obj_born Car sedan 150
+car=$REPLY
+declare -n cv=$car
+child=${cv[engine]}
+printf 'before: car=%s name=%s engine=%s\n' "$car" "${cv[name]}" "$child"
+printf 'before: live car=%s live engine=%s\n' \
+    "$([[ -n ${XO_OBJ_POOL[$car]+_} ]] &amp;&amp; echo yes || echo no)" \
+    "$([[ -n ${XO_OBJ_POOL[$child]+_} ]] &amp;&amp; echo yes || echo no)"
+unset -n cv
+declare -n ev=$child
+printf 'before: engine power=%s\n' "${ev[power]}"
+unset -n ev
+
+xo_obj_bury "$car"
+
+printf 'after: car_var=%s car_pool=%s engine_var=%s engine_pool=%s\n' \
+    "$(declare -p "$car" &gt;/dev/null 2&gt;&amp;1 &amp;&amp; echo present || echo gone)" \
+    "$([[ -n ${XO_OBJ_POOL[$car]+_} ]] &amp;&amp; echo yes || echo no)" \
+    "$(declare -p "$child" &gt;/dev/null 2&gt;&amp;1 &amp;&amp; echo present || echo gone)" \
+    "$([[ -n ${XO_OBJ_POOL[$child]+_} ]] &amp;&amp; echo yes || echo no)"
+</code></pre>
+<p>输出为：</p>
+<pre><code class="language-text">before: car=OBJ_11 name=sedan engine=OBJ_12
+before: live car=yes live engine=yes
+before: engine power=150
+after: car_var=gone car_pool=no engine_var=gone engine_pool=no
+</code></pre>
+<p><code>Car</code> 只在 <code>engine</code> 字段里保存 <code>OBJ_12</code>。执行 <code>xo_obj_bury OBJ_11</code> 时，<code>Car_retire</code> 会在父对象被移除之前 bury <code>OBJ_12</code>；之后两个变量和两个池条目都消失。</p>
+<p>父对象也可以是树类。这时字段存储为 <code>{engine}$X</code> 这类包装键；单层读写使用 <code>xo_set</code> / <code>xo_get</code>，<code>retire</code> 中的所有权规则不变。</p>
+<p>组合对象必须使用 <code>xo_obj_bury</code>，不能使用 <code>xo_obj_fire</code>。<code>retire</code> 不知道当前是 bury 还是 fire；如果 fire 父对象，父对象会留下，而子对象已被退役，之后 hire 回来的父对象会持有失效的子对象句柄。</p>
 <h2 id="系统的其余部分"><a class="header" href="#系统的其余部分">系统的其余部分</a></h2>
 <ul>
 <li><a href="#类定义">类定义</a>：扁平类与树类声明、元数据、注册、模板与验证。</li>
@@ -4759,7 +4845,7 @@ mixin cleanup      each held object-level mixin gets _cleanup
 destroy            unset the object variable and remove the pool entry
 </code></pre>
 <p><code>Base_retire</code> 被每个类继承，因此类不必定义自己的无操作 retire 方法。当对象拥有必须随它一起离开世界的东西时，覆盖 <code>retire</code>。retire 失败时会返回失败，并将对象留在对象池中。Mixin 清理在 retire 之后运行；细节以及退役子对象的理由见<a href="#object-level-mixins">继承与 Mixin</a>。</p>
-<p>销毁会运行 Mixin 清理，即使对象自身的字段会消失，因为 Mixin 可能修改过另一个对象或全局状态。对象拥有其他对象的类必须使用 <code>xo_obj_bury</code>；子对象的销毁由该类的 retire 钩子执行。不要销毁不在对象池中的对象。这包括每个已回收的对象，无论其变量是否仍然存在。</p>
+<p>销毁会运行 Mixin 清理，即使对象自身的字段会消失，因为 Mixin 可能修改过另一个对象或全局状态。对象拥有其他对象的类必须使用 <code>xo_obj_bury</code>；子对象的销毁由该类的 retire 钩子执行。完整示例见<a href="library/xo/README.html#object-composition">对象组合</a>。不要销毁不在对象池中的对象。这包括每个已回收的对象，无论其变量是否仍然存在。</p>
 <h2 id="复用与回收是存储复用"><a class="header" href="#复用与回收是存储复用">复用与回收是存储复用</a></h2>
 <p>born 与 bury 是生命周期。hire 与 fire 是存储优化：</p>
 <pre><code class="language-text">born   allocate a new body, enter the world
@@ -6203,8 +6289,8 @@ after tick=ring
 </code></pre>
 <ul>
 <li><strong>参数：</strong> 一个存活对象句柄。</li>
-<li><strong>REPLY：</strong> 以空格分隔的对象 Mixin 列表；没有时为空。</li>
-<li><strong>返回状态：</strong> 对存活对象成功。它不检查对象池；传入不存在的变量不受支持，可能失败并让 <code>REPLY</code> 保持不变。</li>
+<li><strong>REPLY：</strong> 先清空，再写入以空格分隔的对象 Mixin 列表；没有时为空。</li>
+<li><strong>返回状态：</strong> 存活对象成功；句柄未知或已不在 <code>XO_OBJ_POOL</code> 中时失败，且 <code>REPLY</code> 为空。被 fire 的对象变量仍然存在，但对象已不存活，此查询会拒绝它。</li>
 </ul>
 <pre><code class="language-bash">(
     xo_obj_born_named OBJ_mixlist Unit
@@ -6485,7 +6571,7 @@ declare -a chars=([0]="中" [1]="文")
 </code></pre>
 <h3 id="str_cut-string-separator-count"><a class="header" href="#str_cut-string-separator-count"><code>str_cut STRING SEPARATOR COUNT</code></a></h3>
 <p>使用非空且按字面量匹配的 <code>SEPARATOR</code> 从 <code>STRING</code> 中提取一个字段。<code>COUNT</code> 为非负时从 0 开始；<code>-1</code> 是最后一个字段，<code>-2</code> 是倒数第二个，依此类推。不含分隔符的字符串只有一个字段：计数 0 和 -1 返回整个字符串，其他计数返回空字符串。可用范围之外的字段为空。</p>
-<p>将字段写入 <code>REPLY</code>。当 <code>SEPARATOR</code> 为空时，返回 1、清空 <code>REPLY</code> 并向 stderr 打印错误。对于最多 3000 个字符的字符串，即使 <code>COUNT</code> 超出范围也返回 0。包含分隔符的更长字符串会交给 <code>awk_cut</code> 处理，其越界的计数会改为返回 1。当字段缺失很重要时，请检查 <code>REPLY</code> 是否为空。</p>
+<p>将字段写入 <code>REPLY</code>。找到或未找到字段都返回 0；未找到时 <code>REPLY</code> 为空。<code>SEPARATOR</code> 为空是错误：打印消息、清空 <code>REPLY</code> 并返回 1。</p>
 <pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
 str_cut 'a:b:c' ':' 0; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
 str_cut 'a:b:c' ':' -1; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
@@ -6515,7 +6601,7 @@ $ str_cuts 'a:b;c:d' ':' 1 ';' -1; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
 rc=0 REPLY=c
 </code></pre>
 <h3 id="awk_cut-string-separator-count"><a class="header" href="#awk_cut-string-separator-count"><code>awk_cut STRING SEPARATOR COUNT</code></a></h3>
-<p>字段索引方式与 <code>str_cut</code> 相同，但由 <code>awk</code> 使用字面量分隔符执行。适合处理较长的输入。<code>SEPARATOR</code> 应当非空。将字段写入 <code>REPLY</code>；字段存在时（即使为空）返回 0，<code>COUNT</code> 超出可用字段范围时返回 1。</p>
+<p>字段索引方式与 <code>str_cut</code> 相同，但由 <code>awk</code> 使用字面量分隔符执行。适合处理较长的输入。<code>SEPARATOR</code> 应当非空。将字段写入 <code>REPLY</code>；提取完成时返回 0，包括 <code>COUNT</code> 超出可用字段范围的情况（此时 <code>REPLY</code> 为空）。</p>
 <pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
 awk_cut 'aXbXc' 'X' 1; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
 awk_cut 'aXbXc' 'X' 9; printf 'rc=%s REPLY=[%s]\n' "$?" "$REPLY"
@@ -6524,10 +6610,10 @@ awk_cut 'aXbXc' 'X' 9; printf 'rc=%s REPLY=[%s]\n' "$?" "$REPLY"
 $ awk_cut 'aXbXc' 'X' 1; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
 rc=0 REPLY=b
 $ awk_cut 'aXbXc' 'X' 9; printf 'rc=%s REPLY=[%s]\n' "$?" "$REPLY"
-rc=1 REPLY=[]
+rc=0 REPLY=[]
 </code></pre>
 <h3 id="awk_cut_regex-string-regex-count"><a class="header" href="#awk_cut_regex-string-regex-count"><code>awk_cut_regex STRING REGEX COUNT</code></a></h3>
-<p>与 <code>awk_cut</code> 类似，但 <code>REGEX</code> 是 <code>awk</code> 的扩展正则表达式（在每个匹配处拆分），而不是字面量。元字符会生效。将选中的字段写入 <code>REPLY</code>；字段存在时返回 0，<code>COUNT</code> 超出范围时返回 1。</p>
+<p>与 <code>awk_cut</code> 类似，但 <code>REGEX</code> 是 <code>awk</code> 的扩展正则表达式（在每个匹配处拆分），而不是字面量。元字符会生效。将选中的字段写入 <code>REPLY</code>；提取完成时返回 0，包括 <code>COUNT</code> 超出范围的情况（此时 <code>REPLY</code> 为空）。</p>
 <pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
 awk_cut_regex 'a1b22c' '[0-9]+' 1; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
 awk_cut_regex 'a1b22c' '[0-9]+' 9; printf 'rc=%s REPLY=[%s]\n' "$?" "$REPLY"
@@ -6536,10 +6622,10 @@ awk_cut_regex 'a1b22c' '[0-9]+' 9; printf 'rc=%s REPLY=[%s]\n' "$?" "$REPLY"
 $ awk_cut_regex 'a1b22c' '[0-9]+' 1; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
 rc=0 REPLY=b
 $ awk_cut_regex 'a1b22c' '[0-9]+' 9; printf 'rc=%s REPLY=[%s]\n' "$?" "$REPLY"
-rc=1 REPLY=[]
+rc=0 REPLY=[]
 </code></pre>
 <h3 id="str_index_of-haystack-needle-count"><a class="header" href="#str_index_of-haystack-needle-count"><code>str_index_of HAYSTACK NEEDLE [COUNT]</code></a></h3>
-<p>查找非空字面量 <code>NEEDLE</code> 第 <code>COUNT</code> 次（整数，默认为 1）出现的位置。将其起始位置的、从 0 开始的字符索引写入 <code>REPLY</code>，未找到时写入 <code>-1</code>；找到时返回 0。对于短输入，未找到时返回 1；如果 <code>HAYSTACK</code> 或 <code>NEEDLE</code> 超过 3000 个字符，则交给 <code>awk_str_index_of</code> 处理，它在未找到时也会返回 0。请通过 <code>REPLY == -1</code> 判断未命中。不支持空 <code>NEEDLE</code>，它在两条路径上会得到不同结果。第三条控制台记录的命令演示了长输入的情况。</p>
+<p>查找非空字面量 <code>NEEDLE</code> 第 <code>COUNT</code> 次（整数，默认为 1）出现的位置。将其起始位置的、从 0 开始的字符索引写入 <code>REPLY</code>，未找到时写入 <code>-1</code>。找到时返回 0，未找到时返回 1；无论输入长短都保持这一约定。<code>NEEDLE</code> 为空时返回 1 且 <code>REPLY=-1</code>。第三条控制台记录的命令演示了长输入的情况。</p>
 <pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
 str_index_of 'xgeg中文2233svsg23中文2233' '中文' 2; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
 str_index_of 'abc' 'zz'; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
@@ -6551,10 +6637,10 @@ rc=0 REPLY=16
 $ str_index_of 'abc' 'zz'; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
 rc=1 REPLY=-1
 $ str_index_of "$(printf 'a%.0s' {1..4000})bc" 'zz'; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
-rc=0 REPLY=-1
+rc=1 REPLY=-1
 </code></pre>
 <h3 id="awk_str_index_of-haystack-needle-count"><a class="header" href="#awk_str_index_of-haystack-needle-count"><code>awk_str_index_of HAYSTACK NEEDLE [COUNT]</code></a></h3>
-<p><code>awk</code> 实现的同类搜索。将第 <code>COUNT</code> 次出现位置的、从 0 开始的字符索引写入 <code>REPLY</code>；如果 <code>NEEDLE</code> 为空或未找到，则写入 <code>-1</code>。它完成时总是返回 0；请检查 <code>REPLY</code>，而不是 <code>$?</code>。</p>
+<p><code>awk</code> 实现的同类搜索。将第 <code>COUNT</code> 次出现位置的、从 0 开始的字符索引写入 <code>REPLY</code>；如果 <code>NEEDLE</code> 为空或未找到，则写入 <code>-1</code>。找到时返回 0，<code>NEEDLE</code> 为空或未找到时返回 1。行为与 <code>str_index_of</code> 一致。</p>
 <pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
 awk_str_index_of 'xgeg中文2233svsg23中文2233' '中文' 2; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
 awk_str_index_of 'abc' 'zz'; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
@@ -6563,7 +6649,7 @@ awk_str_index_of 'abc' 'zz'; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
 $ awk_str_index_of 'xgeg中文2233svsg23中文2233' '中文' 2; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
 rc=0 REPLY=16
 $ awk_str_index_of 'abc' 'zz'; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
-rc=0 REPLY=-1
+rc=1 REPLY=-1
 </code></pre>
 <h3 id="str_bytes-string"><a class="header" href="#str_bytes-string"><code>str_bytes STRING</code></a></h3>
 <p>将 <code>STRING</code> 的字节数写入 <code>REPLY</code>；返回 0。它使用函数局部的 <code>LC_ALL=C</code>，因此无论调用方的 locale 如何，UTF-8 字符都按其字节长度计数。这不会改变调用方的 locale。</p>

@@ -94,7 +94,7 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-898e5c7d.js";
+            window.path_to_searchindex_js = "../../searchindex-a1e830c0.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../../toc-1df83e6a.js"></script>
@@ -1723,7 +1723,8 @@ components selecting a subtree.</li>
 array. Number leaves keep a trailing <code>$X</code>; booleans/null use markers.</li>
 <li><strong>Returns:</strong> <code>X_RET_ENUM_OK</code>; <code>X_RET_ENUM_KEY_OTHER_TOOL_NOT_INSTALLED</code>;
 <code>X_RET_ENUM_KEY_BJSON_TYPE_INVALID</code> when the selected JSON value is not an
-object or array. Current insert failures are not propagated.</li>
+object or array; or the first <code>x_insert</code> failure constant. It stops at that
+first failure.</li>
 <li><strong>Side effects:</strong> replaces the output tree.</li>
 </ul>
 <pre><code class="language-bash">declare -A r=()
