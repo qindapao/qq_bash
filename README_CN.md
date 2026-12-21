@@ -35,7 +35,13 @@ Lattice 需要 `tmux`；游戏需要真实终端。
 
 ## 构建文档
 
-运行环境不依赖 Node；文档构建使用 mdBook 和 Pagefind。在仓库根目录执行：
+运行环境不依赖 Node；文档构建使用 mdBook 和 Pagefind。要在本地预览并搜索，执行：
+
+```bash
+bash docs/serve.sh
+```
+
+脚本会构建两本书、运行 Pagefind，并通过 HTTP 提供 `docs/`。底层构建步骤如下：
 
 ```bash
 bash docs/build.sh
@@ -43,8 +49,7 @@ npx --yes pagefind@1.6.0 --site docs
 ```
 
 第一条命令构建 `docs/en/` 和 `docs/zh/`。第二条命令在 `docs/pagefind/` 下生成
-Pagefind 搜索包。Pagefind 搜索需要 HTTP 站点，请在 GitHub Pages 站点上测试；
-Pages workflow 会自动执行这两步。
+Pagefind 搜索包。GitHub Pages workflow 会自动执行这两步。
 
 ## 包含内容
 

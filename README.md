@@ -43,7 +43,14 @@ Developer architecture and conventions are in [DEVELOP.md](DEVELOP.md) and
 ## Building the documentation
 
 The runtime has no Node dependency; building the guide uses mdBook and Pagefind.
-From the repository root:
+For a local preview with working search, run:
+
+```bash
+bash docs/serve.sh
+```
+
+The script builds both books, runs Pagefind, and serves `docs/` over HTTP.
+The underlying build steps are:
 
 ```bash
 bash docs/build.sh
@@ -51,9 +58,8 @@ npx --yes pagefind@1.6.0 --site docs
 ```
 
 The first command builds `docs/en/` and `docs/zh/`. The second creates the
-Pagefind search bundle under `docs/pagefind/`. Pagefind search requires an HTTP
-origin, so use the GitHub Pages site to test it; the Pages workflow runs both
-steps automatically.
+Pagefind search bundle under `docs/pagefind/`. The GitHub Pages workflow runs
+both steps automatically.
 
 ## What is inside
 

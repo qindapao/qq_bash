@@ -49,6 +49,12 @@ npx --yes pagefind@1.6.0 --site docs
 That writes the search bundle to `docs/pagefind/`. Node with `npx` is required
 for this search step; the GitHub Pages workflow runs it after `docs/build.sh`.
 
+For a local preview with working search:
+
+```bash
+bash docs/serve.sh
+```
+
 To build and open one language directly:
 
 ```bash
@@ -57,7 +63,7 @@ mdbook build docs/config/zh --open
 ```
 
 These direct mdBook commands build the book HTML only; they do not produce the
-Pagefind search bundle. Use `bash docs/build.sh` when search is needed.
+Pagefind search bundle. Use `bash docs/serve.sh` for a local search preview.
 
 After building both languages, open `docs/index.html`; it opens English by
 default. Every page has an `English | 简体中文` switch at the top. Pagefind
@@ -65,4 +71,5 @@ requires an HTTP origin, so search does not run when `docs/index.html` is
 opened directly from disk.
 
 `mdbook serve` serves only one book and does not include the shared
-`docs/images/` directory in this layout; use the build-and-open commands above.
+`docs/images/` directory in this layout; use `bash docs/serve.sh` for the full
+local preview.
