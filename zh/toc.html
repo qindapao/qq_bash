@@ -130,37 +130,6 @@
                 });
             });
         </script>
-        <script>
-            document.addEventListener('DOMContentLoaded', function () {
-                var links = document.querySelectorAll('.qq-lang-switch a');
-                if (!links.length) {
-                    return;
-                }
-        
-                var path = window.location.pathname;
-                var match = path.match(/(^|\/)(en|zh)\//);
-                if (!match) {
-                    return;
-                }
-        
-                var current = match[2];
-                var other = current === 'en' ? 'zh' : 'en';
-                var suffix = window.location.search + window.location.hash;
-                var target = path.replace(match[0], match[1] + other + '/');
-        
-                for (var i = 0; i < links.length; i++) {
-                    var link = links[i];
-                    var lang = link.getAttribute('data-lang');
-                    if (lang === current) {
-                        link.classList.add('active');
-                        link.setAttribute('aria-current', 'page');
-                        link.href = path + suffix;
-                    } else if (lang === other) {
-                        link.href = target + suffix;
-                    }
-                }
-            });
-        </script>
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="theme-color" content="#ffffff">
         <link rel="stylesheet" href="css/variables-8adf115d.css">

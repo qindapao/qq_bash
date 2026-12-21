@@ -165,10 +165,41 @@
 
                     <div class="right-buttons">
                         <div class="qq-lang-switch" aria-label="Language">
-                            <a data-lang="en" class="{{#if (eq language "en")}}active{{/if}}" href="#">English</a>
+                            <a data-lang="en" class="{{#if (eq language "en")}}active{{/if}}" href="{{ path_to_root }}../en/">English</a>
                             <span aria-hidden="true">|</span>
-                            <a data-lang="zh" class="{{#if (eq language "zh-CN")}}active{{/if}}" href="#">简体中文</a>
+                            <a data-lang="zh" class="{{#if (eq language "zh-CN")}}active{{/if}}" href="{{ path_to_root }}../zh/">简体中文</a>
                         </div>
+                        <script>
+                            (function () {
+                                var links = document.querySelectorAll('.qq-lang-switch a');
+                                if (!links.length) {
+                                    return;
+                                }
+
+                                var path = window.location.pathname;
+                                var match = path.match(/(^|\/)(en|zh)\//);
+                                if (!match) {
+                                    return;
+                                }
+
+                                var current = match[2];
+                                var other = current === 'en' ? 'zh' : 'en';
+                                var suffix = window.location.search + window.location.hash;
+                                var target = path.replace(match[0], match[1] + other + '/');
+
+                                for (var i = 0; i < links.length; i++) {
+                                    var link = links[i];
+                                    var lang = link.getAttribute('data-lang');
+                                    if (lang === current) {
+                                        link.classList.add('active');
+                                        link.setAttribute('aria-current', 'page');
+                                        link.href = path + suffix;
+                                    } else if (lang === other) {
+                                        link.href = target + suffix;
+                                    }
+                                }
+                            }());
+                        </script>
                         {{#if print_enable}}
                         <a href="{{ path_to_root }}print.html" title="Print this book" aria-label="Print this book">
                             {{fa "solid" "print" "print-button"}}

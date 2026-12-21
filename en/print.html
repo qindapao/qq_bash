@@ -123,37 +123,6 @@
                 });
             });
         </script>
-        <script>
-            document.addEventListener('DOMContentLoaded', function () {
-                var links = document.querySelectorAll('.qq-lang-switch a');
-                if (!links.length) {
-                    return;
-                }
-        
-                var path = window.location.pathname;
-                var match = path.match(/(^|\/)(en|zh)\//);
-                if (!match) {
-                    return;
-                }
-        
-                var current = match[2];
-                var other = current === 'en' ? 'zh' : 'en';
-                var suffix = window.location.search + window.location.hash;
-                var target = path.replace(match[0], match[1] + other + '/');
-        
-                for (var i = 0; i < links.length; i++) {
-                    var link = links[i];
-                    var lang = link.getAttribute('data-lang');
-                    if (lang === current) {
-                        link.classList.add('active');
-                        link.setAttribute('aria-current', 'page');
-                        link.href = path + suffix;
-                    } else if (lang === other) {
-                        link.href = target + suffix;
-                    }
-                }
-            });
-        </script>
 
         <meta name="description" content="Pure-Bash toolkit and Lattice tmux workbench">
         <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -288,10 +257,41 @@
 
                     <div class="right-buttons">
                         <div class="qq-lang-switch" aria-label="Language">
-                            <a data-lang="en" class="active" href="#">English</a>
+                            <a data-lang="en" class="active" href="../en/">English</a>
                             <span aria-hidden="true">|</span>
-                            <a data-lang="zh" class="" href="#">简体中文</a>
+                            <a data-lang="zh" class="" href="../zh/">简体中文</a>
                         </div>
+                        <script>
+                            (function () {
+                                var links = document.querySelectorAll('.qq-lang-switch a');
+                                if (!links.length) {
+                                    return;
+                                }
+
+                                var path = window.location.pathname;
+                                var match = path.match(/(^|\/)(en|zh)\//);
+                                if (!match) {
+                                    return;
+                                }
+
+                                var current = match[2];
+                                var other = current === 'en' ? 'zh' : 'en';
+                                var suffix = window.location.search + window.location.hash;
+                                var target = path.replace(match[0], match[1] + other + '/');
+
+                                for (var i = 0; i < links.length; i++) {
+                                    var link = links[i];
+                                    var lang = link.getAttribute('data-lang');
+                                    if (lang === current) {
+                                        link.classList.add('active');
+                                        link.setAttribute('aria-current', 'page');
+                                        link.href = path + suffix;
+                                    } else if (lang === other) {
+                                        link.href = target + suffix;
+                                    }
+                                }
+                            }());
+                        </script>
                         <a href="print.html" title="Print this book" aria-label="Print this book">
                             <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
                         </a>
