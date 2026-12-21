@@ -31,11 +31,25 @@ The optional `gobolt` command is needed only for JSON interop and its tests.
 
 ## Documentation build
 
-This site is built with mdBook:
+This site is built with mdBook as two equal language books, English under `en/`
+and Chinese under `zh/`:
 
 ```bash
-mdbook build docs
-mdbook serve docs --open
+bash docs/build.sh
 ```
 
-The build output is `docs/book/`, which is intentionally ignored by Git.
+The build output is `docs/en/` and `docs/zh/`; both are ignored by Git. Images
+live once in `docs/images/` and are shared by both languages.
+
+To build and open one language directly:
+
+```bash
+mdbook build docs/config/en --open
+mdbook build docs/config/zh --open
+```
+
+After building both languages, open `docs/index.html`; it opens English by
+default. Every page has an `English | 简体中文` switch at the top.
+
+`mdbook serve` serves only one book and does not include the shared
+`docs/images/` directory in this layout; use the build-and-open commands above.

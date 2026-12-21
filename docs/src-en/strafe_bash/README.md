@@ -4,7 +4,7 @@
 dodge many bullets, and shoot automatically. It is written in Bash. The game is
 about positioning, timing, choosing a plane, and surviving bosses.
 
-![strafe_bash gameplay](../images/strafe_bash.gif)
+![strafe_bash gameplay](../../images/strafe_bash.gif)
 
 ## Try strafe_bash
 
@@ -40,9 +40,9 @@ while paused, so terminal selection is available while paused.
 
 ## Demos
 
-![strafe_bash plane selection](../images/demos/strafe-plane-select.gif)
+![strafe_bash plane selection](../../images/demos/strafe-plane-select.gif)
 
-![strafe_bash boss phase](../images/demos/strafe-boss-phase.gif)
+![strafe_bash boss phase](../../images/demos/strafe-boss-phase.gif)
 
 ## Manual
 

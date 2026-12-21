@@ -5,7 +5,7 @@ Bash shell in one session. It is aimed at the command you almost remember: save
 it once, find it later, add file or directory context, and send it to the right
 pane.
 
-![Lattice command palette and executor in a real project directory](../images/lattice_2.png)
+![Lattice command palette and executor in a real project directory](../../images/lattice_2.png)
 
 ## What it is not
 
@@ -95,11 +95,11 @@ finished pipeline before pressing Enter. See [Pipeline skeletons](pipelines.md).
 
 ## Demos
 
-![Lattice file tree navigation](../images/demos/lattice-tree-navigation.gif)
+![Lattice file tree navigation](../../images/demos/lattice-tree-navigation.gif)
 
-![Lattice command palette search](../images/demos/lattice-palette-search.gif)
+![Lattice command palette search](../../images/demos/lattice-palette-search.gif)
 
-![Lattice parameter form](../images/demos/lattice-parameter-form.gif)
+![Lattice parameter form](../../images/demos/lattice-parameter-form.gif)
 
 ## Guide
 

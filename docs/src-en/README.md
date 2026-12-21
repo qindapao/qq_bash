@@ -2,7 +2,7 @@
 
 **A tmux workbench, a pure-Bash toolkit, and an ASCII shooter — all in Bash.**
 
-![Lattice running in a real project directory](images/lattice_2.png)
+![Lattice running in a real project directory](../images/lattice_2.png)
 
 If you already work in tmux, type shell commands all day, and keep forgetting the
 exact flags of a command you use once a month, start with **Lattice**. It puts a

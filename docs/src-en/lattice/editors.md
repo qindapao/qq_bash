@@ -30,9 +30,9 @@ platform's file manager, or the containing directory when a file is selected. It
 is not an editor action. Enter on a directory navigates into it in the tree; `o`
 opens it externally.
 
-![Lattice file tree opens a file](../images/demos/lattice-tree-open-file.gif)
+![Lattice file tree opens a file](../../images/demos/lattice-tree-open-file.gif)
 
-![Lattice file tree opens a directory](../images/demos/lattice-tree-open-directory.gif)
+![Lattice file tree opens a directory](../../images/demos/lattice-tree-open-directory.gif)
 
 ## Executor pane: copy mode / Ctrl-b e
 
@@ -73,11 +73,11 @@ existing directory: `Ctrl-b e` on a directory buffer or Alt+click on a visible
 directory opens it in the system file manager. The executor path is therefore
 different from the tree's direct `o` key, not a file-only operation.
 
-![Lattice executor opens a path:line](../images/demos/lattice-executor-open-buffer.gif)
+![Lattice executor opens a path:line](../../images/demos/lattice-executor-open-buffer.gif)
 
-![Lattice executor opens a directory](../images/demos/lattice-executor-open-directory.gif)
+![Lattice executor opens a directory](../../images/demos/lattice-executor-open-directory.gif)
 
-![Lattice executor click opens a path:line](../images/demos/lattice-executor-click-line.gif)
+![Lattice executor click opens a path:line](../../images/demos/lattice-executor-click-line.gif)
 
 ## Command palette: “edit file” and “view file”
 

@@ -5,7 +5,7 @@ English | [简体中文](README_CN.md)
 A small tmux workbench written in Bash. It keeps a file tree and command palette
 in the left pane and an ordinary interactive shell in the right pane.
 
-[📚 Lattice documentation](https://qindapao.github.io/qq_bash/lattice/)
+[📚 Lattice documentation](https://qindapao.github.io/qq_bash/en/lattice/)
 
 ## Try Lattice
 
@@ -40,13 +40,13 @@ The file tree supplies `{{WB_DIR}}` and `{{WB_FILE}}` to commands. Registers
 
 For the full manual see:
 
-- [Try Lattice](https://qindapao.github.io/qq_bash/lattice/start.html)
-- [Keybindings](https://qindapao.github.io/qq_bash/lattice/keybindings.html)
-- [Command palette](https://qindapao.github.io/qq_bash/lattice/palette.html)
-- [Defining commands](https://qindapao.github.io/qq_bash/lattice/commands.html)
-- [Parameters and placeholders](https://qindapao.github.io/qq_bash/lattice/parameters.html)
-- [Configuration](https://qindapao.github.io/qq_bash/lattice/configuration.html)
-- [Security and trust](https://qindapao.github.io/qq_bash/lattice/security.html)
+- [Try Lattice](https://qindapao.github.io/qq_bash/en/lattice/start.html)
+- [Keybindings](https://qindapao.github.io/qq_bash/en/lattice/keybindings.html)
+- [Command palette](https://qindapao.github.io/qq_bash/en/lattice/palette.html)
+- [Defining commands](https://qindapao.github.io/qq_bash/en/lattice/commands.html)
+- [Parameters and placeholders](https://qindapao.github.io/qq_bash/en/lattice/parameters.html)
+- [Configuration](https://qindapao.github.io/qq_bash/en/lattice/configuration.html)
+- [Security and trust](https://qindapao.github.io/qq_bash/en/lattice/security.html)
 
 Architecture, tradeoffs, and implementation notes remain in
 [`DEVELOP.md`](DEVELOP.md).

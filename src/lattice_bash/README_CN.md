@@ -5,7 +5,7 @@
 一个用 Bash 写的小型 tmux 工作台：左侧是文件树和命令面板，右侧是普通的交互式
 shell。
 
-[📚 Lattice 文档（英文）](https://qindapao.github.io/qq_bash/lattice/)
+[📚 Lattice 文档](https://qindapao.github.io/qq_bash/zh/lattice/)
 
 ## 启动
 

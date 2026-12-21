@@ -4,11 +4,11 @@ English | [简体中文](README_CN.md)
 
 **A pure-Bash toolkit, an ASCII bullet-hell game, and the Lattice tmux workbench.**
 
-[📚 Full documentation](https://qindapao.github.io/qq_bash/)
+[📚 Full documentation](https://qindapao.github.io/qq_bash/en/) | [简体中文](https://qindapao.github.io/qq_bash/zh/)
 
-![Lattice workbench](docs/src/images/lattice_2.png)
+![Lattice workbench](docs/images/lattice_2.png)
 
-![strafe_bash gameplay](docs/src/images/strafe_bash.gif)
+![strafe_bash gameplay](docs/images/strafe_bash.gif)
 
 `qq_bash` is a small standard library, an object system, an `x` tree, and two
 applications built with them. Everything is Bash; there is no Node, Python, or
@@ -26,15 +26,15 @@ Lattice needs `tmux`; the game needs a real terminal.
 
 The user guide explains each component in small chapters:
 
-- [Lattice](https://qindapao.github.io/qq_bash/lattice/) — file tree, command
+- [Lattice](https://qindapao.github.io/qq_bash/en/lattice/) — file tree, command
   palette, parameters, registers, history, configuration, and security
-- [strafe_bash](https://qindapao.github.io/qq_bash/strafe_bash/) — controls,
+- [strafe_bash](https://qindapao.github.io/qq_bash/en/strafe_bash/) — controls,
   planes, weapons, bosses, save, and terminal notes
-- [Bash library](https://qindapao.github.io/qq_bash/library/) — `x`, `xo`,
+- [Bash library](https://qindapao.github.io/qq_bash/en/library/) — `x`, `xo`,
   strings, arrays, locale, and testing
-- [Installation](https://qindapao.github.io/qq_bash/installation.html) — no
+- [Installation](https://qindapao.github.io/qq_bash/en/installation.html) — no
   package installer; clone and check the requirements
-- [Try qq_bash](https://qindapao.github.io/qq_bash/try-it.html) — launch Lattice
+- [Try qq_bash](https://qindapao.github.io/qq_bash/en/try-it.html) — launch Lattice
   or the game
 
 Developer architecture and conventions are in [DEVELOP.md](DEVELOP.md) and
@@ -72,5 +72,5 @@ MIT License. Copyright (c) 2026 qindapao. See [LICENSE](LICENSE).
 ## Links
 
 - Project: <https://github.com/qindapao/qq_bash>
-- Documentation: <https://qindapao.github.io/qq_bash/>
+- Documentation: <https://qindapao.github.io/qq_bash/en/>
 - Author: **qindapao** — <https://github.com/qindapao>

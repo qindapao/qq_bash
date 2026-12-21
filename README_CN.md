@@ -4,11 +4,11 @@
 
 **一个纯 Bash 的工具集，一个 ASCII 弹幕射击游戏，以及 Lattice tmux 工作台。**
 
-[📚 完整文档（英文）](https://qindapao.github.io/qq_bash/)
+[📚 中文文档](https://qindapao.github.io/qq_bash/zh/) | [English](https://qindapao.github.io/qq_bash/en/)
 
-![Lattice 工作台](docs/src/images/lattice_2.png)
+![Lattice 工作台](docs/images/lattice_2.png)
 
-![strafe_bash 游戏画面](docs/src/images/strafe_bash.gif)
+![strafe_bash 游戏画面](docs/images/strafe_bash.gif)
 
 `qq_bash` 包含一个小型标准库、一个对象系统、一棵 `x` 树，以及用它们构建的两个应用。
 全部代码都是 Bash，不依赖 Node、Python 或游戏运行时。
@@ -25,11 +25,11 @@ Lattice 需要 `tmux`；游戏需要真实终端。
 
 用户手册按组件分章：
 
-- [Lattice](https://qindapao.github.io/qq_bash/lattice/)：文件树、命令面板、参数、寄存器、历史、配置和安全
-- [strafe_bash](https://qindapao.github.io/qq_bash/strafe_bash/)：操作、飞机、武器、Boss、存档和终端说明
-- [Bash 库](https://qindapao.github.io/qq_bash/library/)：`x`、`xo`、字符串、数组、locale 和测试
-- [安装](https://qindapao.github.io/qq_bash/installation.html)：没有安装包，克隆后检查依赖
-- [试一试 qq_bash](https://qindapao.github.io/qq_bash/try-it.html)：启动 Lattice 或游戏
+- [Lattice](https://qindapao.github.io/qq_bash/zh/lattice/)：文件树、命令面板、参数、寄存器、历史、配置和安全
+- [strafe_bash](https://qindapao.github.io/qq_bash/zh/strafe_bash/)：操作、飞机、武器、Boss、存档和终端说明
+- [Bash 库](https://qindapao.github.io/qq_bash/zh/library/)：`x`、`xo`、字符串、数组、locale 和测试
+- [安装](https://qindapao.github.io/qq_bash/zh/installation.html)：没有安装包，克隆后检查依赖
+- [试一试 qq_bash](https://qindapao.github.io/qq_bash/zh/try-it.html)：启动 Lattice 或游戏
 
 开发者架构和约定见 [DEVELOP_CN.md](DEVELOP_CN.md) 和 [CONSTITUTION.md](CONSTITUTION.md)。
 
@@ -64,5 +64,5 @@ MIT License。Copyright (c) 2026 qindapao。见 [LICENSE](LICENSE)。
 ## 链接
 
 - 项目：<https://github.com/qindapao/qq_bash>
-- 文档：<https://qindapao.github.io/qq_bash/>
+- 文档：<https://qindapao.github.io/qq_bash/zh/>
 - 作者：**qindapao** — <https://github.com/qindapao>

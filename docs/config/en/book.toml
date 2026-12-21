@@ -3,6 +3,11 @@ title = "qq_bash"
 authors = ["qindapao"]
 description = "Pure-Bash toolkit and Lattice tmux workbench"
 language = "en"
+src = "../../src-en"
+
+[build]
+build-dir = "../../en"
 
 [output.html]
-site-url = "/qq_bash/"
+site-url = "/qq_bash/en/"
+theme = "../../theme"

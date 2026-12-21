@@ -1,6 +1,6 @@
 # Try Lattice
 
-![Lattice command palette and executor in a real project directory](../images/lattice_2.png)
+![Lattice command palette and executor in a real project directory](../../images/lattice_2.png)
 
 
 ## Requirements and launch

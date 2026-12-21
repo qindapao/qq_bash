@@ -1,0 +1,13 @@
+[book]
+title = "qq_bash"
+authors = ["qindapao"]
+description = "纯 Bash 工具包与 Lattice tmux 工作台"
+language = "zh-CN"
+src = "../../src-zh"
+
+[build]
+build-dir = "../../zh"
+
+[output.html]
+site-url = "/qq_bash/zh/"
+theme = "../../theme"
