@@ -164,7 +164,7 @@ declare -a chars=([0]="中" [1]="文")
 
 使用非空且按字面量匹配的 `SEPARATOR` 从 `STRING` 中提取一个字段。`COUNT` 为非负时从 0 开始；`-1` 是最后一个字段，`-2` 是倒数第二个，依此类推。不含分隔符的字符串只有一个字段：计数 0 和 -1 返回整个字符串，其他计数返回空字符串。可用范围之外的字段为空。
 
-将字段写入 `REPLY`。当 `SEPARATOR` 为空时，返回 1、清空 `REPLY` 并向 stderr 打印错误。对于最多 3000 个字符的字符串，即使 `COUNT` 超出范围也返回 0。包含分隔符的更长字符串会交给 `awk_cut` 处理，其越界的计数会改为返回 1。当字段缺失很重要时，请检查 `REPLY` 是否为空。
+将字段写入 `REPLY`。找到或未找到字段都返回 0；未找到时 `REPLY` 为空。`SEPARATOR` 为空是错误：打印消息、清空 `REPLY` 并返回 1。
 
 ```bash
 . ./src/bashlib/str.sh >/dev/null
@@ -206,7 +206,7 @@ rc=0 REPLY=c
 
 ### `awk_cut STRING SEPARATOR COUNT`
 
-字段索引方式与 `str_cut` 相同，但由 `awk` 使用字面量分隔符执行。适合处理较长的输入。`SEPARATOR` 应当非空。将字段写入 `REPLY`；字段存在时（即使为空）返回 0，`COUNT` 超出可用字段范围时返回 1。
+字段索引方式与 `str_cut` 相同，但由 `awk` 使用字面量分隔符执行。适合处理较长的输入。`SEPARATOR` 应当非空。将字段写入 `REPLY`；提取完成时返回 0，包括 `COUNT` 超出可用字段范围的情况（此时 `REPLY` 为空）。
 
 ```bash
 . ./src/bashlib/str.sh >/dev/null
@@ -219,12 +219,12 @@ $ . ./src/bashlib/str.sh >/dev/null
 $ awk_cut 'aXbXc' 'X' 1; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
 rc=0 REPLY=b
 $ awk_cut 'aXbXc' 'X' 9; printf 'rc=%s REPLY=[%s]\n' "$?" "$REPLY"
-rc=1 REPLY=[]
+rc=0 REPLY=[]
 ```
 
 ### `awk_cut_regex STRING REGEX COUNT`
 
-与 `awk_cut` 类似，但 `REGEX` 是 `awk` 的扩展正则表达式（在每个匹配处拆分），而不是字面量。元字符会生效。将选中的字段写入 `REPLY`；字段存在时返回 0，`COUNT` 超出范围时返回 1。
+与 `awk_cut` 类似，但 `REGEX` 是 `awk` 的扩展正则表达式（在每个匹配处拆分），而不是字面量。元字符会生效。将选中的字段写入 `REPLY`；提取完成时返回 0，包括 `COUNT` 超出范围的情况（此时 `REPLY` 为空）。
 
 ```bash
 . ./src/bashlib/str.sh >/dev/null
@@ -237,12 +237,12 @@ $ . ./src/bashlib/str.sh >/dev/null
 $ awk_cut_regex 'a1b22c' '[0-9]+' 1; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
 rc=0 REPLY=b
 $ awk_cut_regex 'a1b22c' '[0-9]+' 9; printf 'rc=%s REPLY=[%s]\n' "$?" "$REPLY"
-rc=1 REPLY=[]
+rc=0 REPLY=[]
 ```
 
 ### `str_index_of HAYSTACK NEEDLE [COUNT]`
 
-查找非空字面量 `NEEDLE` 第 `COUNT` 次（整数，默认为 1）出现的位置。将其起始位置的、从 0 开始的字符索引写入 `REPLY`，未找到时写入 `-1`；找到时返回 0。对于短输入，未找到时返回 1；如果 `HAYSTACK` 或 `NEEDLE` 超过 3000 个字符，则交给 `awk_str_index_of` 处理，它在未找到时也会返回 0。请通过 `REPLY == -1` 判断未命中。不支持空 `NEEDLE`，它在两条路径上会得到不同结果。第三条控制台记录的命令演示了长输入的情况。
+查找非空字面量 `NEEDLE` 第 `COUNT` 次（整数，默认为 1）出现的位置。将其起始位置的、从 0 开始的字符索引写入 `REPLY`，未找到时写入 `-1`。找到时返回 0，未找到时返回 1；无论输入长短都保持这一约定。`NEEDLE` 为空时返回 1 且 `REPLY=-1`。第三条控制台记录的命令演示了长输入的情况。
 
 ```bash
 . ./src/bashlib/str.sh >/dev/null
@@ -258,12 +258,12 @@ rc=0 REPLY=16
 $ str_index_of 'abc' 'zz'; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
 rc=1 REPLY=-1
 $ str_index_of "$(printf 'a%.0s' {1..4000})bc" 'zz'; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
-rc=0 REPLY=-1
+rc=1 REPLY=-1
 ```
 
 ### `awk_str_index_of HAYSTACK NEEDLE [COUNT]`
 
-`awk` 实现的同类搜索。将第 `COUNT` 次出现位置的、从 0 开始的字符索引写入 `REPLY`；如果 `NEEDLE` 为空或未找到，则写入 `-1`。它完成时总是返回 0；请检查 `REPLY`，而不是 `$?`。
+`awk` 实现的同类搜索。将第 `COUNT` 次出现位置的、从 0 开始的字符索引写入 `REPLY`；如果 `NEEDLE` 为空或未找到，则写入 `-1`。找到时返回 0，`NEEDLE` 为空或未找到时返回 1。行为与 `str_index_of` 一致。
 
 ```bash
 . ./src/bashlib/str.sh >/dev/null
@@ -276,7 +276,7 @@ $ . ./src/bashlib/str.sh >/dev/null
 $ awk_str_index_of 'xgeg中文2233svsg23中文2233' '中文' 2; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
 rc=0 REPLY=16
 $ awk_str_index_of 'abc' 'zz'; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
-rc=0 REPLY=-1
+rc=1 REPLY=-1
 ```
 
 ### `str_bytes STRING`

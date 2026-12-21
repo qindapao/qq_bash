@@ -27,6 +27,7 @@ Dispatch is optional.
 - **树类**通过名为 `<Class>StaticTemplate` 的模板声明。`xo_init` 会构建它的类对象。它的用户字段保留 `{hp}$X` 这类包装键，并支持嵌套对象和数组。
 - **对象**是类的一个实例，存储在名称即其**句柄**的全局关联数组中，例如 `OBJ_11` 或 `OBJ_player`。句柄是普通变量名，而不是指针。
 - **方法**是名为 `<Class>_<method>` 的函数。它把句柄作为 `$1` 接收；通常实现会用 `local -n self=$1` 绑定句柄。额外参数跟在句柄之后。
+- **组合对象**通过字段保存其他对象的句柄来拥有它们；子对象本身不会复制进父对象。父对象的 `retire` 钩子必须 bury 它拥有的子对象。
 - **born** 创建对象，**bury** 销毁对象，而 **fire**/**hire** 为简单对象复用其存储。所有这些步骤都是显式的。
 - **分派**是一种便利机制。你可以直接调用 `Class_method "$obj" args...`，也可以使用 `xo_call "$obj" method args...`。
 
@@ -177,6 +178,103 @@ variable=gone
 树类实例将 `name` 存储为物理键 `{name}$X`。嵌套节点通过 `x` API 访问，例如 `x_get_leaf`、`x_insert` 和 `x_dump`。这些函数参见 [`x` 树](../x/README.md)。对于单层的树字段，[`xo_set`、`xo_qset` 和 `xo_get`](methods.md#tree-field-helpers) 是围绕包装键约定的小型封装。
 
 `{FLT} => 0` 元数据值标记一个树类。扁平类直接通过 `<Class>Obj` 定义，且不得使用模板；树类必须使用模板，且不得定义为数组。这两种形态不能在运行时切换。完整规则见[类定义](classes.md)。
+
+<a id="object-composition"></a>
+## 对象组合：父对象拥有子对象
+
+组合是指一个对象在自己的某个字段里保存另一个对象的**句柄**。子对象是 `XO_OBJ_POOL` 中独立的全局数组，不是嵌入父对象数组里的嵌套数据。这是替代深层 `{a}${b}${c}$X` 路径的推荐方式：每个对象保持小，在边界处保存句柄。
+
+父对象在 `born` 钩子里创建子对象。父对象的 `retire` 钩子负责 bury 子对象，因为 `xo_obj_bury` 只删除传入的句柄，不会遍历对象字段。所有权是一对一的：不要把子对象句柄共享给多个父对象，也不要直接 `unset` 子对象。
+
+下面是一个完整示例：`Car` 拥有一个 `Engine`。
+
+```bash
+. ./src/bashlib/xo.sh >/dev/null
+
+declare -gA EngineObj=(
+    ["{CLS}$X"]=Engine
+    ["{SUP}$X"]=Base
+    ["{MIX}$X"]=''
+    ["{OBJMIX}$X"]=''
+    [power]=0
+)
+
+Engine_born () {
+    local -n self=$1
+    self[power]=${2:-0}
+}
+
+Engine_retire () { :; }
+
+declare -gA CarObj=(
+    ["{CLS}$X"]=Car
+    ["{SUP}$X"]=Base
+    ["{MIX}$X"]=''
+    ["{OBJMIX}$X"]=''
+    [name]=
+    [engine]=
+)
+
+Car_born () {
+    local -n self=$1
+    self[name]=${2:-car}
+    xo_obj_born Engine "${3:-100}" || return $?
+    self[engine]=$REPLY
+}
+
+Car_retire () {
+    local -n self=$1
+    local child=${self[engine]}
+    [[ -n "$child" ]] || return 0
+    if [[ -n "${XO_OBJ_POOL[$child]+_}" ]] ; then
+        xo_obj_bury "$child" || return $?
+    fi
+    self[engine]=''
+}
+
+XO_CLASS_FLAT_OBJ_VARS[EngineObj]=1
+XO_CLASS_FLAT_OBJ_VARS[CarObj]=1
+XO_CLASS_METHODS[Engine]='born retire'
+XO_CLASS_METHODS[Car]='born retire'
+
+xo_init
+
+xo_obj_born Car sedan 150
+car=$REPLY
+declare -n cv=$car
+child=${cv[engine]}
+printf 'before: car=%s name=%s engine=%s\n' "$car" "${cv[name]}" "$child"
+printf 'before: live car=%s live engine=%s\n' \
+    "$([[ -n ${XO_OBJ_POOL[$car]+_} ]] && echo yes || echo no)" \
+    "$([[ -n ${XO_OBJ_POOL[$child]+_} ]] && echo yes || echo no)"
+unset -n cv
+declare -n ev=$child
+printf 'before: engine power=%s\n' "${ev[power]}"
+unset -n ev
+
+xo_obj_bury "$car"
+
+printf 'after: car_var=%s car_pool=%s engine_var=%s engine_pool=%s\n' \
+    "$(declare -p "$car" >/dev/null 2>&1 && echo present || echo gone)" \
+    "$([[ -n ${XO_OBJ_POOL[$car]+_} ]] && echo yes || echo no)" \
+    "$(declare -p "$child" >/dev/null 2>&1 && echo present || echo gone)" \
+    "$([[ -n ${XO_OBJ_POOL[$child]+_} ]] && echo yes || echo no)"
+```
+
+输出为：
+
+```text
+before: car=OBJ_11 name=sedan engine=OBJ_12
+before: live car=yes live engine=yes
+before: engine power=150
+after: car_var=gone car_pool=no engine_var=gone engine_pool=no
+```
+
+`Car` 只在 `engine` 字段里保存 `OBJ_12`。执行 `xo_obj_bury OBJ_11` 时，`Car_retire` 会在父对象被移除之前 bury `OBJ_12`；之后两个变量和两个池条目都消失。
+
+父对象也可以是树类。这时字段存储为 `{engine}$X` 这类包装键；单层读写使用 `xo_set` / `xo_get`，`retire` 中的所有权规则不变。
+
+组合对象必须使用 `xo_obj_bury`，不能使用 `xo_obj_fire`。`retire` 不知道当前是 bury 还是 fire；如果 fire 父对象，父对象会留下，而子对象已被退役，之后 hire 回来的父对象会持有失效的子对象句柄。
 
 ## 系统的其余部分
 

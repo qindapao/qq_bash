@@ -141,6 +141,7 @@ x_to_json ()
 # @out $1=新树（关联数组 KV 格式）
 # @ret 0=OK  10=X_RET_ENUM_KEY_OTHER_TOOL_NOT_INSTALLED
 #      11=X_RET_ENUM_KEY_BJSON_TYPE_INVALID
+#      其他=第一条 x_insert 失败码；此时输出树可能包含先前成功的插入
 x_from_json ()
 {
     REPLY=
@@ -173,11 +174,13 @@ x_from_json ()
     esac
 
     local tr_key
+    local -i tr_rc
     for tr_key in "${!tr_assoc[@]}" ; do
         x_insert "$1" "$tr_key" "${tr_assoc[$tr_key]}"
+        tr_rc=$?
+        (( tr_rc == X_RET_ENUM_OK )) || return "$tr_rc"
     done
-    
-    # x_dump "$1"
+    return $X_RET_ENUM_OK
 }
 
 #-------------------------------------------------------------------------------

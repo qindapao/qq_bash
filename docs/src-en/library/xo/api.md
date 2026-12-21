@@ -723,10 +723,11 @@ xo_obj_mixin_list HANDLE
 ```
 
 - **Arguments:** a live object handle.
-- **REPLY:** the space-separated object-mixin list, empty if none.
-- **Return status:** success for a live object. It does not check the pool;
-  passing a missing variable is unsupported and can fail while leaving `REPLY`
-  unchanged.
+- **REPLY:** cleared first, then the space-separated object-mixin list; empty if
+  none.
+- **Return status:** success for a live object; failure if the handle is unknown
+  or no longer in `XO_OBJ_POOL`, with `REPLY` left empty. A fired object still
+  has its variable, but it is no longer live and this query rejects it.
 
 ```bash
 (

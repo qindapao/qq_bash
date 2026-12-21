@@ -1808,7 +1808,8 @@ x_from_json OUT_ASSOC JSON_STRING [BJSON_PATH ...]
   array. Number leaves keep a trailing `$X`; booleans/null use markers.
 - **Returns:** `X_RET_ENUM_OK`; `X_RET_ENUM_KEY_OTHER_TOOL_NOT_INSTALLED`;
   `X_RET_ENUM_KEY_BJSON_TYPE_INVALID` when the selected JSON value is not an
-  object or array. Current insert failures are not propagated.
+  object or array; or the first `x_insert` failure constant. It stops at that
+  first failure.
 - **Side effects:** replaces the output tree.
 
 ```bash

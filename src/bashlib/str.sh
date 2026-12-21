@@ -232,19 +232,23 @@ awk_cut ()
     rm -f -- "$tmp_sep" "$tmp_str"
     # awk 用 "%s " 在字段末尾加空格哨兵，防止 command substitution 吃掉
     # 字段自身的尾随换行；这里去掉哨兵，字段内容保持原样。
-    [[ -n "$REPLY" ]] && REPLY=${REPLY::-1}
+    if [[ -n "$REPLY" ]] ; then
+        REPLY=${REPLY::-1}
+    fi
+    return 0
 }
 
 #-------------------------------------------------------------------------------
 
 awk_cut_regex ()
 {
+    REPLY=
     local str=$1 sep=$2 cnt=$3
     # Using temporary file syntax is more stable than process replacement
     # Because process replacement <(cmd) relies more on OS features
     local tmp_sep=$(mktemp) tmp_str=$(mktemp)
-    printf '%s' "$sep" > "$tmp_sep"
-    printf '%s' "$str" > "$tmp_str"
+    printf '%s' "$sep" >"$tmp_sep"
+    printf '%s' "$str" >"$tmp_str"
 
     REPLY=$(
         awk -v cnt="$cnt" '
@@ -267,7 +271,10 @@ awk_cut_regex ()
     rm -f -- "$tmp_sep" "$tmp_str"
     # awk 用 "%s " 在字段末尾加空格哨兵，防止 command substitution 吃掉
     # 字段自身的尾随换行；这里去掉哨兵，字段内容保持原样。
-    [[ -n "$REPLY" ]] && REPLY=${REPLY::-1}
+    if [[ -n "$REPLY" ]] ; then
+        REPLY=${REPLY::-1}
+    fi
+    return 0
 }
 
 #-------------------------------------------------------------------------------
@@ -322,7 +329,10 @@ str_cut ()
         return 0
     fi
 
-    ((${#str}>_STR_BUILT_IN_THRESHOLDS)) && { awk_cut "$@" ; return $? ; }
+    if ((${#str}>_STR_BUILT_IN_THRESHOLDS)) ; then
+        awk_cut "$@"
+        return 0
+    fi
 
     local transformed=$str
     if ((cnt>0)) ; then
@@ -348,7 +358,7 @@ str_cut ()
 awk_str_index_of ()
 {
     local haystack=$1 needle=$2 count=${3:-1}
-    [[ -z "$needle" ]] && { REPLY=-1; return 0; }
+    [[ -z "$needle" ]] && { REPLY=-1; return 1; }
     local tmp_needle=$(mktemp) tmp_haystack=$(mktemp)
     printf '%s' "$needle" > "$tmp_needle"
     printf '%s' "$haystack" > "$tmp_haystack"
@@ -385,6 +395,8 @@ awk_str_index_of ()
             }
         ' "$tmp_needle" "$tmp_haystack")
     rm -f -- "$tmp_needle" "$tmp_haystack"
+    [[ "$REPLY" == -1 ]] && return 1
+    return 0
 }
 
 #-------------------------------------------------------------------------------
@@ -394,10 +406,12 @@ function str_index_of
 {
     REPLY=
     local haystack=$1 needle=$2 count=${3:-1}
-    ((${#haystack}>_STR_BUILT_IN_THRESHOLDS||
-      ${#needle}>_STR_BUILT_IN_THRESHOLDS)) && {
-        awk_str_index_of "$@" ; return $?
-    }
+    [[ -n "$needle" ]] || { REPLY=-1 ; return 1 ; }
+    if ((${#haystack}>_STR_BUILT_IN_THRESHOLDS||
+      ${#needle}>_STR_BUILT_IN_THRESHOLDS)) ; then
+        awk_str_index_of "$@"
+        return $?
+    fi
     
     str_repeat '*"$needle"' "$count" ; local repeat_str=$REPLY
     eval -- "local transformed=\${haystack#$repeat_str}"

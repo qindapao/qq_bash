@@ -1625,7 +1625,7 @@ x_from_json OUT_ASSOC JSON_STRING [BJSON_PATH ...]
 - **参数：** 输出关联数组名称；JSON 文本；可选的 gobolt bjson 路径组件。
 - **读取：** 通过 `gobolt` 读取 JSON。
 - **写入：** `OUT_ASSOC`，先清空，根为对象或数组。数字叶子保留末尾 `$X`；布尔值/null 使用标记。
-- **返回：** `X_RET_ENUM_OK`；`X_RET_ENUM_KEY_OTHER_TOOL_NOT_INSTALLED`；所选 JSON 值不是对象或数组时返回 `X_RET_ENUM_KEY_BJSON_TYPE_INVALID`。当前的插入失败不会被传播。
+- **返回：** `X_RET_ENUM_OK`；`X_RET_ENUM_KEY_OTHER_TOOL_NOT_INSTALLED`；所选 JSON 值不是对象或数组时返回 `X_RET_ENUM_KEY_BJSON_TYPE_INVALID`；或返回第一条 `x_insert` 失败码，并在该失败处停止。
 - **副作用：** 替换输出树。
 
 ```bash

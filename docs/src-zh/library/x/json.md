@@ -87,8 +87,8 @@ x_from_json OUT_ASSOC JSON_STRING [BJSON_PATH ...]
 - **参数：** 输出关联数组名称；JSON 文本；可选的 `gobolt` bjson 路径组件，用于选择子树。
 - **读取：** 通过 `gobolt` 读取 JSON。
 - **写入：** `OUT_ASSOC`，先清空，然后写入解析后的树。数字会变成以 `$X` 结尾的叶子，布尔值/null 会变成对应的标记，字符串/空容器会变成对应的 x 值。
-- **返回：** `X_RET_ENUM_OK`；`X_RET_ENUM_KEY_OTHER_TOOL_NOT_INSTALLED`；当所选 JSON 值不是对象或数组（例如标量根）时返回 `X_RET_ENUM_KEY_BJSON_TYPE_INVALID`。
-- **副作用：** 除输出树之外没有其他副作用。当前实现使用 `x_insert` 构建树，并且不会传播每次插入的结果常量；无法表示为 x 路径的键不会作为解析错误报告。
+- **返回：** `X_RET_ENUM_OK`；`X_RET_ENUM_KEY_OTHER_TOOL_NOT_INSTALLED`；当所选 JSON 值不是对象或数组（例如标量根）时返回 `X_RET_ENUM_KEY_BJSON_TYPE_INVALID`；某个键无法表示或插入时，返回第一条 `x_insert` 失败码。
+- **副作用：** 除输出树之外没有其他副作用。它使用 `x_insert` 构建树，并在第一条插入失败时停止并返回该失败码。失败前插入的节点可能仍留在输出树中，因此失败后不要把该树当作完整结果。
 
 JSON 根必须是对象或数组。可选参数是 `gobolt` bjson 路径组件，例如 `0` 选择第一个数组元素，或 `nested` 选择某个对象键。
 

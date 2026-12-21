@@ -700,6 +700,66 @@ test_case_decimal_validators ()
     log_test 1 1
 }
 
+test_case_str_cut_index_status ()
+{
+    local rc longstr
+    longstr=$(printf 'a%.0s' {1..4000})
+
+    str_cut 'abc' ':' 9
+    rc=$?
+    if (( rc != 0 )) || [[ -n "$REPLY" ]] ; then log_test 0 1 ; return 1 ; fi
+
+    str_cut "${longstr}:b" ':' 9
+    rc=$?
+    if (( rc != 0 )) || [[ -n "$REPLY" ]] ; then log_test 0 2 ; return 1 ; fi
+
+    str_index_of 'abc' 'zz'
+    rc=$?
+    if (( rc == 0 )) || [[ "$REPLY" != -1 ]] ; then log_test 0 3 ; return 1 ; fi
+
+    str_index_of "${longstr}bc" 'zz'
+    rc=$?
+    if (( rc == 0 )) || [[ "$REPLY" != -1 ]] ; then log_test 0 4 ; return 1 ; fi
+
+    str_index_of 'abc' 'b'
+    rc=$?
+    if (( rc != 0 )) || [[ "$REPLY" != 1 ]] ; then log_test 0 5 ; return 1 ; fi
+
+    str_index_of "${longstr}bc" 'bc'
+    rc=$?
+    if (( rc != 0 )) || [[ "$REPLY" != 4000 ]] ; then log_test 0 6 ; return 1 ; fi
+
+    str_index_of 'abc' ''
+    rc=$?
+    if (( rc == 0 )) || [[ "$REPLY" != -1 ]] ; then log_test 0 7 ; return 1 ; fi
+
+    awk_cut 'a::b' ':' 1
+    rc=$?
+    if (( rc != 0 )) || [[ -n "$REPLY" ]] ; then log_test 0 8 ; return 1 ; fi
+
+    awk_cut 'a::b' ':' 9
+    rc=$?
+    if (( rc != 0 )) || [[ -n "$REPLY" ]] ; then log_test 0 9 ; return 1 ; fi
+
+    awk_cut_regex 'a1b22c' '[0-9]+' 1
+    rc=$?
+    if (( rc != 0 )) || [[ "$REPLY" != 'b' ]] ; then log_test 0 10 ; return 1 ; fi
+
+    awk_cut_regex 'a1b22c' '[0-9]+' 9
+    rc=$?
+    if (( rc != 0 )) || [[ -n "$REPLY" ]] ; then log_test 0 11 ; return 1 ; fi
+
+    awk_str_index_of 'abc' 'zz'
+    rc=$?
+    if (( rc == 0 )) || [[ "$REPLY" != -1 ]] ; then log_test 0 12 ; return 1 ; fi
+
+    awk_str_index_of 'abc' ''
+    rc=$?
+    if (( rc == 0 )) || [[ "$REPLY" != -1 ]] ; then log_test 0 13 ; return 1 ; fi
+
+    log_test 1 1
+}
+
 # step_test 12
 eval -- "$(AS_RUN_TEST_CASES)"
 

@@ -56,7 +56,7 @@ destroy            unset the object variable and remove the pool entry
 
 `Base_retire` 被每个类继承，因此类不必定义自己的无操作 retire 方法。当对象拥有必须随它一起离开世界的东西时，覆盖 `retire`。retire 失败时会返回失败，并将对象留在对象池中。Mixin 清理在 retire 之后运行；细节以及退役子对象的理由见[继承与 Mixin](mixins.md#object-level-mixins)。
 
-销毁会运行 Mixin 清理，即使对象自身的字段会消失，因为 Mixin 可能修改过另一个对象或全局状态。对象拥有其他对象的类必须使用 `xo_obj_bury`；子对象的销毁由该类的 retire 钩子执行。不要销毁不在对象池中的对象。这包括每个已回收的对象，无论其变量是否仍然存在。
+销毁会运行 Mixin 清理，即使对象自身的字段会消失，因为 Mixin 可能修改过另一个对象或全局状态。对象拥有其他对象的类必须使用 `xo_obj_bury`；子对象的销毁由该类的 retire 钩子执行。完整示例见[对象组合](README.md#object-composition)。不要销毁不在对象池中的对象。这包括每个已回收的对象，无论其变量是否仍然存在。
 
 ## 复用与回收是存储复用
 

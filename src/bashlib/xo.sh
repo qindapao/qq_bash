@@ -1483,8 +1483,8 @@ xo_obj_bury ()
 #     不能再 bury（bury 要求对象在池子里，且会二次执行 retire）。
 #   - xo_call / xo_obj_call 是**裸分发**，不查池：对死句柄会得到 bash 的
 #     "command not found: _move"。热路径上加了校验就是每对象每 tick 多一次查表，
-#     所以契约是"调用方先查 XO_OBJ_POOL"。xo_obj_call_all / xo_obj_mixin_list
-#     同理：它们只读对象自己的动态路由/名单，不替调用方兜底。
+#     所以契约是"调用方先查 XO_OBJ_POOL"。xo_obj_call_all 同理；它只读对象
+#     自己的动态路由，不替调用方兜底。xo_obj_mixin_list 会检查对象是否存活。
 #   - xo_obj_hire_n 中途失败会返回 1，REPLY 里是**已经返聘出来的部分**句柄。
 #   - 市场键用 '|' 分隔：类名是标识符，不含 '|'，所以不会歧义。
 # ==============================================================================
@@ -2190,9 +2190,16 @@ xo_obj_mixin_delete ()
 #-------------------------------------------------------------------------------
 
 # 查询对象的动态 Mixin 列表（空格分隔，可能为空），结果放 REPLY。
+# 对象必须仍在池中；fire 后变量还在但对象已不存活，会失败。
 xo_obj_mixin_list ()
 {
-    local -n _om=$1
+    local obj=${1:-}
+    REPLY=
+    [[ -n "${XO_OBJ_POOL[$obj]+_}" ]] || {
+        die ERR "xo: mixin list on unknown object '${obj}'"
+        return 1
+    }
+    local -n _om=$obj
     REPLY=${_om["{OBJMIX}$X"]}
     return 0
 }

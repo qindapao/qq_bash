@@ -88,7 +88,9 @@ reason for retiring children are in
 Burying runs mixin cleanup even though the object's own fields disappear,
 because a mixin may have changed another object or global state. A class whose
 objects own other objects must use `xo_obj_bury`; child destruction is whatever
-the class's retire hook performs. Do not bury an object that is not in the pool.
+the class's retire hook performs. See
+[Object composition](README.md#object-composition) for a complete example. Do
+not bury an object that is not in the pool.
 That includes every fired object, whether its variable is still present or not.
 
 ## Hire and fire are storage reuse

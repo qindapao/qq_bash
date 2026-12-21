@@ -207,11 +207,9 @@ so on. A string without a separator is one field: counts 0 and -1 return the
 whole string, other counts return empty. Fields outside the available range are
 empty.
 
-Writes the field to `REPLY`. Returns 1, clears `REPLY`, and prints an error when
-`SEPARATOR` is empty. For strings up to 3000 characters it returns 0 even when
-`COUNT` is outside the range. A longer string that contains the separator
-delegates to `awk_cut`, whose out-of-range counts return 1 instead. Check for an
-empty `REPLY` when a missing field matters.
+Writes the field to `REPLY`. Returns 0 for both found and missing fields; a
+missing field leaves `REPLY` empty. An empty `SEPARATOR` is an error: it prints a
+message, clears `REPLY`, and returns 1.
 
 ```bash
 . ./src/bashlib/str.sh >/dev/null
@@ -257,8 +255,8 @@ rc=0 REPLY=c
 
 Same field indexing as `str_cut`, but run by `awk` with a literal separator.
 Useful for long inputs. `SEPARATOR` should be non-empty. Writes the field to
-`REPLY`; returns 0 when the field exists (even if it is empty) and 1 when
-`COUNT` is outside the available field range.
+`REPLY`; returns 0 when extraction completes, including when `COUNT` is outside
+the available field range (`REPLY` is then empty).
 
 ```bash
 . ./src/bashlib/str.sh >/dev/null
@@ -271,14 +269,15 @@ $ . ./src/bashlib/str.sh >/dev/null
 $ awk_cut 'aXbXc' 'X' 1; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
 rc=0 REPLY=b
 $ awk_cut 'aXbXc' 'X' 9; printf 'rc=%s REPLY=[%s]\n' "$?" "$REPLY"
-rc=1 REPLY=[]
+rc=0 REPLY=[]
 ```
 
 ### `awk_cut_regex STRING REGEX COUNT`
 
 Like `awk_cut`, but `REGEX` is an `awk` extended regular expression (split on
 each match), not a literal. Metacharacters are active. Writes the selected field
-to `REPLY`; returns 0 when it exists and 1 when `COUNT` is out of range.
+to `REPLY`; returns 0 when extraction completes, including when `COUNT` is out
+of range (`REPLY` is then empty).
 
 ```bash
 . ./src/bashlib/str.sh >/dev/null
@@ -291,19 +290,16 @@ $ . ./src/bashlib/str.sh >/dev/null
 $ awk_cut_regex 'a1b22c' '[0-9]+' 1; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
 rc=0 REPLY=b
 $ awk_cut_regex 'a1b22c' '[0-9]+' 9; printf 'rc=%s REPLY=[%s]\n' "$?" "$REPLY"
-rc=1 REPLY=[]
+rc=0 REPLY=[]
 ```
 
 ### `str_index_of HAYSTACK NEEDLE [COUNT]`
 
 Finds the `COUNT`-th (integer, default 1) occurrence of the non-empty literal
 `NEEDLE`. Writes the 0-based character index of its start to `REPLY`, or `-1`
-when it is not found, and returns 0 when found. For short inputs it returns 1
-when not found; if `HAYSTACK` or `NEEDLE` is longer than 3000 characters it
-delegates to `awk_str_index_of`, which returns 0 even when not found. Detect a
-miss from `REPLY == -1`. Empty `NEEDLE` is not supported and gives different
-results on the two paths. The third transcript command shows the long-input
-case.
+when it is not found. Returns 0 when found and 1 when not found, for both short
+and long inputs. An empty `NEEDLE` returns 1 with `REPLY=-1`. The third
+transcript command shows the long-input case.
 
 ```bash
 . ./src/bashlib/str.sh >/dev/null
@@ -319,14 +315,15 @@ rc=0 REPLY=16
 $ str_index_of 'abc' 'zz'; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
 rc=1 REPLY=-1
 $ str_index_of "$(printf 'a%.0s' {1..4000})bc" 'zz'; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
-rc=0 REPLY=-1
+rc=1 REPLY=-1
 ```
 
 ### `awk_str_index_of HAYSTACK NEEDLE [COUNT]`
 
 `awk` implementation of the same search. Writes the 0-based character index of
 the `COUNT`-th occurrence to `REPLY`, or `-1` if `NEEDLE` is empty or not found.
-It always returns 0 on completion; check `REPLY`, not `$?`.
+Returns 0 when found and 1 when `NEEDLE` is empty or not found. This matches
+`str_index_of`.
 
 ```bash
 . ./src/bashlib/str.sh >/dev/null
@@ -339,7 +336,7 @@ $ . ./src/bashlib/str.sh >/dev/null
 $ awk_str_index_of 'xgeg中文2233svsg23中文2233' '中文' 2; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
 rc=0 REPLY=16
 $ awk_str_index_of 'abc' 'zz'; printf 'rc=%s REPLY=%s\n' "$?" "$REPLY"
-rc=0 REPLY=-1
+rc=1 REPLY=-1
 ```
 
 ### `str_bytes STRING`

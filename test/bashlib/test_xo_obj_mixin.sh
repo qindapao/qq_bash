@@ -413,7 +413,7 @@ test_case13 ()
     xo_obj_fire OBJ_f13 || bad=1
     joined="${HOOK_LOG[*]}"
     [[ "$joined" == 'clean:OBJ_f13:H1' ]] || bad=1
-    xo_obj_mixin_list OBJ_f13
+    if xo_obj_mixin_list OBJ_f13 2>/dev/null ; then bad=1 ; fi
     [[ -z "$REPLY" ]] || bad=1
 
     # pure-hook mixin + fire：没有公共方法，也必须 cleanup

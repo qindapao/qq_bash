@@ -108,11 +108,12 @@ x_from_json OUT_ASSOC JSON_STRING [BJSON_PATH ...]
   strings/empty containers become the corresponding x values.
 - **Returns:** `X_RET_ENUM_OK`; `X_RET_ENUM_KEY_OTHER_TOOL_NOT_INSTALLED`;
   `X_RET_ENUM_KEY_BJSON_TYPE_INVALID` when the selected JSON value is not an
-  object or array (for example a scalar root).
-- **Side effects:** none beyond the output tree. The current implementation
-  builds the tree with `x_insert` and does not propagate each insert's result
-  constant; keys that cannot be represented as x paths are not reported as a
-  parse error.
+  object or array (for example a scalar root); or the first `x_insert` failure
+  constant when a key cannot be represented or inserted.
+- **Side effects:** none beyond the output tree. It builds the tree with
+  `x_insert` and stops at the first failed insertion, returning that failure.
+  Nodes inserted before the failure may remain in the output tree, so do not
+  treat the tree as complete after a failure.
 
 The JSON root must be an object or an array. The optional arguments are
 `gobolt` bjson path components, for example `0` to select the first array

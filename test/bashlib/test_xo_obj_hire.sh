@@ -162,7 +162,7 @@ test_case4 ()
     xo_obj_fire "$h" || { log_test 0 4 ; return 1 ; }
 
     local -i ok=1
-    xo_obj_mixin_list "$h"
+    if xo_obj_mixin_list "$h" 2>/dev/null ; then ok=0 ; fi
     [[ -z "$REPLY" ]] || ok=0
 
     xo_obj_hire HireObj 1

@@ -42,6 +42,9 @@ which `xo.sh` sources for you.
 - A **method** is a function named `<Class>_<method>`. It receives the handle as
   `$1`; the usual implementation binds it with `local -n self=$1`. Extra
   arguments follow the handle.
+- A **composite object** owns other objects by storing their handles in fields;
+  the child object itself is not copied into the parent. The parent's `retire`
+  hook must bury the children it owns.
 - **Born** creates an object, **bury** destroys it, and **fire**/**hire** reuse
   its storage for simple objects. All of these steps are explicit.
 - **Dispatch** is a convenience. You can call `Class_method "$obj" args...`
@@ -210,6 +213,118 @@ The `{FLT} => 0` metadata value marks a tree class. A flat class is defined with
 `<Class>Obj` directly and must not use a template; a tree class must use a
 template and must not be defined as an array. The two shapes cannot be switched
 at runtime. The complete rules are on [Class definitions](classes.md).
+
+<a id="object-composition"></a>
+## Object composition: a parent owns child objects
+
+Composition means that one object stores the **handle** of another object in
+one of its fields. The child is a separate global array in `XO_OBJ_POOL`; it is
+not nested data inside the parent's array. This is the recommended alternative
+to deep `{a}${b}${c}$X` paths: keep each object small and store a handle at the
+boundary.
+
+The parent creates the child in its `born` hook. The parent's `retire` hook is
+responsible for burying the child, because `xo_obj_bury` only removes the
+handle it was given; it does not walk object fields. Ownership is one-to-one:
+do not share a child handle between parents, and do not `unset` a child
+directly.
+
+This complete example defines a `Car` that owns an `Engine`:
+
+```bash
+. ./src/bashlib/xo.sh >/dev/null
+
+declare -gA EngineObj=(
+    ["{CLS}$X"]=Engine
+    ["{SUP}$X"]=Base
+    ["{MIX}$X"]=''
+    ["{OBJMIX}$X"]=''
+    [power]=0
+)
+
+Engine_born () {
+    local -n self=$1
+    self[power]=${2:-0}
+}
+
+Engine_retire () { :; }
+
+declare -gA CarObj=(
+    ["{CLS}$X"]=Car
+    ["{SUP}$X"]=Base
+    ["{MIX}$X"]=''
+    ["{OBJMIX}$X"]=''
+    [name]=
+    [engine]=
+)
+
+Car_born () {
+    local -n self=$1
+    self[name]=${2:-car}
+    xo_obj_born Engine "${3:-100}" || return $?
+    self[engine]=$REPLY
+}
+
+Car_retire () {
+    local -n self=$1
+    local child=${self[engine]}
+    [[ -n "$child" ]] || return 0
+    if [[ -n "${XO_OBJ_POOL[$child]+_}" ]] ; then
+        xo_obj_bury "$child" || return $?
+    fi
+    self[engine]=''
+}
+
+XO_CLASS_FLAT_OBJ_VARS[EngineObj]=1
+XO_CLASS_FLAT_OBJ_VARS[CarObj]=1
+XO_CLASS_METHODS[Engine]='born retire'
+XO_CLASS_METHODS[Car]='born retire'
+
+xo_init
+
+xo_obj_born Car sedan 150
+car=$REPLY
+declare -n cv=$car
+child=${cv[engine]}
+printf 'before: car=%s name=%s engine=%s\n' "$car" "${cv[name]}" "$child"
+printf 'before: live car=%s live engine=%s\n' \
+    "$([[ -n ${XO_OBJ_POOL[$car]+_} ]] && echo yes || echo no)" \
+    "$([[ -n ${XO_OBJ_POOL[$child]+_} ]] && echo yes || echo no)"
+unset -n cv
+declare -n ev=$child
+printf 'before: engine power=%s\n' "${ev[power]}"
+unset -n ev
+
+xo_obj_bury "$car"
+
+printf 'after: car_var=%s car_pool=%s engine_var=%s engine_pool=%s\n' \
+    "$(declare -p "$car" >/dev/null 2>&1 && echo present || echo gone)" \
+    "$([[ -n ${XO_OBJ_POOL[$car]+_} ]] && echo yes || echo no)" \
+    "$(declare -p "$child" >/dev/null 2>&1 && echo present || echo gone)" \
+    "$([[ -n ${XO_OBJ_POOL[$child]+_} ]] && echo yes || echo no)"
+```
+
+The output is:
+
+```text
+before: car=OBJ_11 name=sedan engine=OBJ_12
+before: live car=yes live engine=yes
+before: engine power=150
+after: car_var=gone car_pool=no engine_var=gone engine_pool=no
+```
+
+`Car` keeps only `OBJ_12` in its `engine` field. When `xo_obj_bury OBJ_11`
+runs, `Car_retire` buries `OBJ_12` before the parent is removed; both variables
+and both pool entries are gone afterward.
+
+The parent may be a tree class instead of a flat class. In that case the field
+is stored as a wrapped key such as `{engine}$X`; use `xo_set` / `xo_get` for
+one-level access, and keep the same ownership rule in `retire`.
+
+A composite object must use `xo_obj_bury`, not `xo_obj_fire`. `retire` does not
+know whether it is running for a bury or a fire; firing a parent would retire
+its children while keeping the parent, leaving dead child handles in a later
+`hire` of the parent.
 
 ## The rest of the system
 
