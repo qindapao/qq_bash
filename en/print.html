@@ -8,6 +8,17 @@
 
 
         <!-- Custom HTML head -->
+        <link rel="stylesheet" href="../pagefind/pagefind-component-ui.css">
+        <script>
+            (function () {
+                var root = new URL('../', window.location.href).href;
+                var config = document.createElement('pagefind-config');
+                config.setAttribute('bundle-path', root + 'pagefind/');
+                config.setAttribute('base-url', root);
+                document.head.appendChild(config);
+            }());
+        </script>
+        <script type="module" src="../pagefind/pagefind-component-ui.js"></script>
         <style>
             .qq-lang-switch {
                 display: flex;
@@ -30,12 +41,53 @@
             .qq-lang-switch a.active {
                 font-weight: 600;
             }
+            pagefind-modal-trigger.qq-pagefind-trigger {
+                display: inline-flex;
+                align-items: center;
+                height: var(--menu-bar-height);
+            }
+            pagefind-modal-trigger.qq-pagefind-trigger .pf-trigger-btn {
+                width: auto !important;
+                height: var(--menu-bar-height) !important;
+                padding: 0 .55rem !important;
+                border: 0 !important;
+                border-radius: 0 !important;
+                background: transparent !important;
+                color: var(--fg, #333) !important;
+            }
+            pagefind-modal-trigger.qq-pagefind-trigger .pf-trigger-icon {
+                width: 18px !important;
+                height: 18px !important;
+                background: currentColor !important;
+            }
             @media print {
-                .qq-lang-switch {
+                .qq-lang-switch,
+                pagefind-modal-trigger.qq-pagefind-trigger {
                     display: none;
                 }
             }
         </style>
+        <script>
+            (function () {
+                function syncPagefindTheme() {
+                    var darkThemes = ['ayu', 'coal', 'navy'];
+                    var dark = darkThemes.some(function (name) {
+                        return document.documentElement.classList.contains(name);
+                    });
+                    document.documentElement.setAttribute('data-pf-theme', dark ? 'dark' : 'light');
+                }
+        
+                if (document.readyState === 'loading') {
+                    document.addEventListener('DOMContentLoaded', syncPagefindTheme);
+                } else {
+                    syncPagefindTheme();
+                }
+                new MutationObserver(syncPagefindTheme).observe(document.documentElement, {
+                    attributes: true,
+                    attributeFilter: ['class']
+                });
+            }());
+        </script>
         <script>
             document.addEventListener('DOMContentLoaded', function () {
                 var links = document.querySelectorAll('.qq-lang-switch a');
@@ -95,7 +147,6 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-a1e830c0.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-1df83e6a.js"></script>
@@ -106,7 +157,7 @@
             <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
             <div>
                 <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
-                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>/</kbd> to search in the book</p>
                 <p>Press <kbd>?</kbd> to show this help</p>
                 <p>Press <kbd>Esc</kbd> to hide this help</p>
             </div>
@@ -192,9 +243,7 @@
                             <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
                             <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
                         </ul>
-                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
-                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
-                        </button>
+                        <pagefind-modal-trigger id="qq-pagefind-trigger" class="qq-pagefind-trigger" compact hide-shortcut shortcut="/" placeholder="Search"></pagefind-modal-trigger>
                     </div>
 
                     <h1 class="menu-title">qq_bash</h1>
@@ -209,22 +258,6 @@
                             <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
                         </a>
 
-                    </div>
-                </div>
-
-                <div id="mdbook-search-wrapper" class="hidden">
-                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
-                        <div class="search-wrapper">
-                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
-                            <div class="spinner-wrapper">
-                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
-                            </div>
-                        </div>
-                    </form>
-                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
-                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
-                        <ul id="mdbook-searchresults">
-                        </ul>
                     </div>
                 </div>
 
@@ -9178,13 +9211,22 @@ and Chinese under <code>zh/</code>:</p>
 <pre><code class="language-bash">bash docs/build.sh
 </code></pre>
 <p>The build output is <code>docs/en/</code> and <code>docs/zh/</code>; both are ignored by Git. Images
-live once in <code>docs/images/</code> and are shared by both languages.</p>
+live once in <code>docs/images/</code> and are shared by both languages. Search is
+generated separately with Pagefind, after the book build:</p>
+<pre><code class="language-bash">npx --yes pagefind@1.6.0 --site docs
+</code></pre>
+<p>That writes the search bundle to <code>docs/pagefind/</code>. Node with <code>npx</code> is required
+for this search step; the GitHub Pages workflow runs it after <code>docs/build.sh</code>.</p>
 <p>To build and open one language directly:</p>
 <pre><code class="language-bash">mdbook build docs/config/en --open
 mdbook build docs/config/zh --open
 </code></pre>
+<p>These direct mdBook commands build the book HTML only; they do not produce the
+Pagefind search bundle. Use <code>bash docs/build.sh</code> when search is needed.</p>
 <p>After building both languages, open <code>docs/index.html</code>; it opens English by
-default. Every page has an <code>English | 简体中文</code> switch at the top.</p>
+default. Every page has an <code>English | 简体中文</code> switch at the top. Pagefind
+requires an HTTP origin, so search does not run when <code>docs/index.html</code> is
+opened directly from disk.</p>
 <p><code>mdbook serve</code> serves only one book and does not include the shared
 <code>docs/images/</code> directory in this layout; use the build-and-open commands above.</p>
 
@@ -9218,9 +9260,6 @@ default. Every page has an <code>English | 简体中文</code> switch at the top
         </script>
 
 
-        <script src="elasticlunr-ef4e11c1.min.js"></script>
-        <script src="mark-09e88c2c.min.js"></script>
-        <script src="searcher-09f2665d.js"></script>
 
         <script src="clipboard-1626706a.min.js"></script>
         <script src="highlight-abc7f01d.js"></script>
@@ -9236,5 +9275,6 @@ default. Every page has an <code>English | 简体中文</code> switch at the top
 
 
     </div>
+    <pagefind-modal reset-on-close></pagefind-modal>
     </body>
 </html>
