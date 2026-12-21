@@ -82,7 +82,7 @@ LATTICE_CONFIG          base commands file
 LATTICE_USER_COMMANDS_FILE  user command file
 LATTICE_HISTORY_LIMIT   history entry cap, default 512
 LATTICE_EDITOR          editor executable used by open-file
-LATTICE_OPEN_CMD        full editor launcher command
+LATTICE_OPEN_CMD        tree editor launcher command
 LATTICE_MACHINE_ID      override the detected machine ID
 ```
 
@@ -101,9 +101,6 @@ LATTICE_CONFIG="$usb/.lattice/commands.conf" \
     /path/to/qq_bash/src/lattice_bash/lattice.sh \
     --root "$root" --session "lattice-$(date +%s)"
 ```
-
-Do not point `LATTICE_CONFIG` back at the repository's `commands.conf`; that file
-is a shipped base example. Copy and maintain your own configuration.
 
 ## Editing commands
 

@@ -12,11 +12,13 @@ score multiplier, bullet speed, and/or fire interval.
 
 ## Shield and damage
 
-All selectable planes use the same shield rectangle: 9 cells wide and 3 cells
-high. Without a shield, damage is centered on the first row of the plane.
+Shield size depends on the plane: Bee uses 7×3 cells; Hornet, Eagle-1, and Il-2
+use 9×3. A shield lasts 30 seconds. Without a shield, damage is centered on the
+first row of the plane.
 
 After taking a hit, the player enters a short blink/invulnerability window.
-The Il-2 blinks for 4 seconds; the other planes blink for 3 seconds.
+The Il-2 blinks for 4 seconds; the other planes blink for 3 seconds. A boss wave
+can strip the shield when it deals damage.
 
 ## Il-2 ramming
 

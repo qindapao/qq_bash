@@ -1,8 +1,7 @@
 # Installation
 
 There is **no installation step** for qq_bash: no package, no installer, and no
-build. It is a source checkout that runs from the directory you clone. The
-generated HTML documentation is the only build artifact.
+build. It is a source checkout that runs from the directory you clone.
 
 ## Requirements
 

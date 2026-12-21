@@ -2,13 +2,18 @@
 
 ## Weapons
 
-There are five bullet slots. Slot 1 is the default `.` shot. Higher slots use
-the Quantum Energy Weapon `|`, star `#`, at `@`, and dollar `$` bullets. Each
-slot currently has one weapon; the game can pick among several weapons for a
-slot if more are added later.
+Slot 1 is the default `.` shot. The other four slots are weapon pickups:
 
-Player bullets and enemy bullets use different colors so you can tell them
-apart.
+| Pickup | Weapon | Duration |
+|---|---|---|
+| `\|` | Quantum Energy Weapon | 60 seconds |
+| `#` | star | 50 seconds |
+| `@` | at | 40 seconds |
+| `$` | dollar | 30 seconds |
+
+Picking one makes it the active weapon and clears the other weapon timers. When
+its timer expires, the default `.` shot returns. Each tier currently has one
+weapon class. Player and enemy bullets use different colors.
 
 ## Drops and words
 
@@ -16,11 +21,11 @@ Drops are single characters that can be collected:
 
 ```text
 H    heal 3 HP (up to the plane's maximum)
-b    bomb
+b    bomb: clears enemy bullets/missiles and deals 20 damage
 m    homing missiles for 45 seconds
-L    side lane for 60 seconds (up to 4 lanes)
-S    shield
-W    net: one upward scanning wave
+L    extra bullet lane for 60 seconds (up to 4 extra lanes)
+S    shield for 30 seconds
+W    net: one upward-scanning wave
 ```
 
 Collected `b` pickups add a bomb up to the limit. At five bombs, collecting
@@ -29,11 +34,11 @@ refreshes 45 seconds of automatic homing-missile fire, one missile about every
 10 ticks, aimed at the nearest enemy. Falling words can be touched to collect
 them for score.
 
-`L` adds a side bullet lane. You can have up to four; the lane timer is 60
-seconds. `W` immediately fires an upward scanning wave that clears enemy bullets
-in its row and damages enemies. `S` raises a shield.
+`L` adds one extra bullet lane; a hit removes one. `W` starts a wave at the
+bottom that sweeps upward, clears enemy bullets and missiles on each row it
+crosses, and deals 30 damage to each enemy once. `S` raises a shield; its size
+depends on the plane (see [Planes](planes.md)). A boss wave can strip it.
 
-A shield expands with the plane's width and clears enemy bullets over its area.
 A `*` spark marks an impact, a shield block, or player damage.
 
 ## Bosses
@@ -41,27 +46,32 @@ A `*` spark marks an impact, a shield block, or player damage.
 The game has three bosses:
 
 ```text
-Boss          classic boss, 180 HP
-BossSpinner   spinning boss, 300 HP
-SkullKing     compact boss, 600 HP, four damage phases
+Boss          classic boss, 180 HP, base score 5000
+BossSpinner   spinning boss, 300 HP, base score 8000
+SkullKing     compact boss, 600 HP, base score 20000
 ```
 
-SkullKing fires five volleys, each with an 8-bullet downward row plus 7 radial
-bullets (15 total), then rests for about 2.7 seconds. Its spawn chance is about
-two-thirds that of each other boss. At most one boss is on screen at a time.
+All bosses have four damage phases. SkullKing fires five volleys, each with an
+8-bullet downward row plus 7 radial bullets (15 total), then rests for about 2.7
+seconds. Its spawn chance is about two-thirds that of each other boss. At most
+one boss is on screen at a time. A boss death drops one random pickup: a weapon,
+heal, bomb, missiles, extra lane, shield, or net.
 
-A boss gains one temporary effect when it spawns and one when it enters a new
-damage phase; it can hold at most two effects. At each phase change it becomes
-invulnerable for 3 seconds and turns cyan. The possible effects are
-invulnerability, self-heal, homing missiles, a scanning red wave, or a slow
-effect on the player. The active effects appear as short labels on the boss HP
-row.
+Boss scores are multiplied by the plane's score percentage, and a boss kill
+also gives the fixed +2000 bonus below.
+
+A boss gains one effect when it spawns and one when it enters a new damage
+phase. It can hold at most two; when the cap is reached, adding another removes
+a random older effect. Some effects expire on their own. At each phase change
+the boss becomes invulnerable for 3 seconds and turns cyan. The possible effects
+are invulnerability, self-heal, homing missiles, a scanning red wave, and a slow
+effect on the player. Active effects appear as short labels on the boss HP row.
 
 ## Clear and boss bonuses
 
 Clearing the field after at least 30 seconds without an enemy escaping off the
-bottom shows `YOU ARE AN ACE FIGHTER PILOT! +1000`. The ace bonus has a
-60-second cooldown and cannot stack while one is showing. Killing a boss shows
+bottom shows `YOU ARE AN ACE FIGHTER PILOT! +1000`. The ace bonus has a 60-second
+cooldown and cannot stack while one is showing. Killing a boss shows
 `<BOSS NAME> WAS KILLED BY YOU! +2000`. Both show the large ASCII-art
 `EXCELLENT!` overlay. These bonuses are fixed and are not reduced by the Hornet
 score multiplier.

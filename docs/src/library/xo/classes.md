@@ -24,6 +24,7 @@ Fields are plain keys. Metadata keys stay wrapped with `$X`:
 {CLS}$X     class name
 {SUP}$X     parent class
 {MIX}$X     class-level mixin list
+{OBJMIX}$X  object-level mixin list (declare it to allow object mixins)
 {FLT}$X     flat/tree marker
 ```
 
@@ -62,17 +63,19 @@ XO_CLASS_METHODS[Enemy]='born move'
 XO_CLASS_METHODS[Division]='born'
 ```
 
-The registry is the list Lattice checks. A method that exists as a function but
-is missing from `XO_CLASS_METHODS` is an error. A class list should contain only
-methods defined by that class; inherited and mixin-injected methods are added by
-`xo_init`.
+The registry is the list used by class validation. A method that exists as a
+function but is missing from `XO_CLASS_METHODS` is an error when validation is
+enabled (`xo_init 1` or the debug path). Normal `xo_init` does not run that
+reverse check. A class list should contain only methods defined by that class;
+inherited and mixin-injected methods are added by `xo_init`.
 
 ## Validation
 
 `xo_init` accepts an optional debug flag. The test suite also runs registration
 validation with `xo_init 1` or the debug CLI path. Duplicate names, an unregistered
 method, a flat class declared as a template, or a tree class declared as an
-array are rejected.
+array are rejected. A class that uses object-level mixins must declare the
+`{OBJMIX}` field; otherwise adding an object mixin is rejected.
 
 ## Mixins are not classes
 

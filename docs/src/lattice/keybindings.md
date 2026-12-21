@@ -13,7 +13,7 @@ Enter            enter a directory or open a file
 h, Backspace     parent directory
 r                refresh the tree
 .                toggle hidden files
-o                open the selected directory in the file manager
+o                open the selected directory in the file manager (a file opens its parent)
 y                copy the selected path to the clipboard
 @a/@b/@c         store the selected path in register A/B/C
 :                open the command palette
@@ -22,7 +22,7 @@ H                command history
 Ctrl-r           recent commands
 R                reload commands.conf
 ?                help
-Ctrl-g           quit and close the Lattice session
+Ctrl-g           quit (closes the session when Lattice owns it)
 ```
 
 In the tree, plain `q` is intentionally disabled: `q` is too easy to hit by
@@ -31,12 +31,13 @@ accident, so `Ctrl-g` is the explicit quit key.
 ## Command palette and history
 
 ```text
-Enter            send the selected command
+Enter            send the selected command; commands with parameters open a form first
 p                preview the selected command
 Esc              leave the current list/form
 /                search commands
 Alt-Up/Down      move a command in the palette order
 Ctrl-t           pin the selected command to the top
+D                disable the selected command (type y to confirm)
 @name            insert a command skeleton without executing it
 R                reload commands.conf
 ```
@@ -55,16 +56,17 @@ Lattice keeps the normal tmux prefix, so the following combinations start with
 
 ```text
 Ctrl-b a/b/c     store the system clipboard in register A/B/C
-Ctrl-b v         refresh the WB_CLIP value
+Ctrl-b v         refresh the clipboard status preview only
 Ctrl-b e         open the tmux buffer as a file[:line] or directory
 Ctrl-b z         zoom the pane (asks for confirmation)
 Ctrl-b x         close the pane; protected for the TUI and executor
 Ctrl-b d         detach; the session remains
 ```
 
-`Ctrl-b c` is overridden to store register C, so it no longer opens a new
-window while Lattice is running. The [tmux integration](tmux.md) page explains
-how to restore it and lists the mouse bindings.
+`Ctrl-b c` is overridden to store register C. The binding is server-wide and is
+not restored on exit, so it remains until you run
+`tmux bind -T prefix c new-window` or restart the tmux server. The
+[tmux integration](tmux.md) page lists the other persistent tmux changes.
 
 ## Why the keys look like this
 

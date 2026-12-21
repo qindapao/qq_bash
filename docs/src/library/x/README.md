@@ -39,18 +39,7 @@ Nodes have internal IDs, but you normally use path tokens:
 ```
 
 The exact ID is an internal detail; use the path helpers when you can. Some
-pages call these "physical IDs"; that means the same internal ID. A node stores
-these internal fields:
-
-```text
-node.t    object or array type
-node.s    child token list
-node.c.<token>  object child lookup
-node.k    full internal key for a leaf
-```
-
-The `.k` and `.c` fields make value and child lookup faster. They are part of
-the current design; do not remove them without a full rewrite and benchmark.
+pages call these "physical IDs"; that means the same internal ID.
 
 ## Documentation pages
 

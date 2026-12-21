@@ -20,7 +20,7 @@ game runtime.
 ./src/lattice_bash/lattice.sh --root "$PWD"   # tmux workbench
 ```
 
-Lattice needs `tmux`; the game needs a real terminal and a UTF-8 locale.
+Lattice needs `tmux`; the game needs a real terminal.
 
 ## Documentation
 

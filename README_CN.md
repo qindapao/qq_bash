@@ -19,7 +19,7 @@
 ./src/lattice_bash/lattice.sh --root "$PWD"   # tmux 工作台
 ```
 
-Lattice 需要 `tmux`；游戏需要真实终端和 UTF-8 locale。
+Lattice 需要 `tmux`；游戏需要真实终端。
 
 ## 文档
 

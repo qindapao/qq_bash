@@ -21,13 +21,13 @@ Useful keys inside the workbench:
 ```text
 :        open the command palette
 /        search commands
-Enter    send the selected command
+Enter    send the selected command (parameterized commands open a form first)
 @name    (palette) insert a command skeleton without executing it
 @a/@b/@c (tree) store the selected tree path in register A / B / C
 Ctrl-t   pin the selected command to the top
 R        reload the command list
 p        preview the selected command
-Ctrl-g   quit and close the Lattice session
+Ctrl-g   quit Lattice (closes the session when Lattice owns it)
 ```
 
 The complete key list, the reasons behind the bindings, and the source files to

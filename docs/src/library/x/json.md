@@ -19,19 +19,17 @@ x_from_json t2 '{"a":1,"items":[true,null]}'
 path arguments for extracting a subtree. The JSON layer maps `null`, `true`,
 `false`, numbers, strings, objects, and arrays to the `x` tree.
 
-The JSON tests require a matching gobolt build; older gobolt binaries can have
-different gjson/sjson behavior. See the repository's `test_gobolt_xj.sh` for the
-version check and quote-key regression cases.
-
 ## Flat conversion
 
-`x_to_flat_array`, `x_to_flat_assoc`, and `x_layer_get_flat` expose one tree
-layer as ordinary Bash data. Use these when a caller needs plain arrays rather
-than tree paths.
+`x_to_flat_array`, `x_to_flat_assoc`, and `x_layer_get_flat` expose one fully
+flat tree layer as ordinary Bash data: every child must be a leaf or an empty
+container. Nested containers return `X_FLAT_IS_NOT_MATCH`; flatten them
+separately or walk the tree instead.
 
 `x_graft` attaches a subtree at a prefix. `x_pop_tree` and `x_shift_tree` move a
-subtree out. These are builder APIs; they are intentionally separate from the
-simple `x_get_leaf` path.
+subtree out. `x_flat_to_tree` is a replacement: it deletes the target subtree
+before writing the flat data. These are builder APIs, intentionally separate
+from the simple `x_get_leaf` path.
 
 ## Important rules
 

@@ -32,11 +32,12 @@ WB_ROOT WB_DIR WB_FILE WB_CLIP WB_A WB_B WB_C
 
 They cannot be declared as user parameters. Do not write `$WB_DIR` or `$LP_*`
 in a template; those names are rejected when you send the command. The executor
-receives the final command text; Lattice adds no hidden environment variables.
+receives the final command text; parameter values are not passed through
+environment variables.
 
 ## Parameters
 
-The last argument of `lattice_command` is a parameter list. Each argument is one
+The arguments after the snapshot are parameters. Each argument is one
 parameter:
 
 ```bash
@@ -47,11 +48,12 @@ lattice_command 'grep current tree' 'dir' 'pane' \
 ```
 
 When the command is selected, a form opens instead of sending immediately.
-Values are plain input strings, not shell fragments. Lattice wraps each value
-with Bash's `${value@Q}` quoting and substitutes it. It does not use `eval`;
-there is no `LP_` variable family. The form shows one field per parameter;
-defaults are prefilled, and the active field uses the terminal cursor. Confirm
-the form to send; Escape cancels it.
+Values are plain input strings, not shell fragments. Lattice normally wraps each
+value with Bash's `${value@Q}` quoting and substitutes it; the `$'...'` and raw
+exceptions are described below. It does not use `eval`; there is no `LP_`
+variable family. The form shows one field per parameter; defaults are prefilled,
+and the active field uses the terminal cursor. Confirm the form to send; Escape
+cancels it.
 
 Defaults use `NAME=default`. For example, the shipped `printf two params`
 command declares one parameter with no default and one with a default:
@@ -107,7 +109,8 @@ lattice_command 'brace range' 'dir' 'pane' \
 
 Raw values are for globs and brace expansion. They are not validated. A command
 containing a raw placeholder is forced to insert-only mode; the user reviews it
-in the executor and presses Enter.
+in the executor and presses Enter. Raw-placeholder and `$'...'` previews replace
+the current executor line; `@` skeletons append to it.
 
 Do not write `{{{NAME}}}`. A malformed placeholder is an error and the command
 is not sent.

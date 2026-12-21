@@ -30,10 +30,12 @@ text selected in tmux copy mode
 clipboard contents
 ```
 
-Lattice treats form values as plain text: it wraps each value in shell quotes
-and puts it into the command. It does not evaluate the value. The editor and
-file-manager helpers check that a path exists before opening it; that check is
-for convenience, not a security guarantee.
+Ordinary values from these sources are treated as plain text: Lattice wraps each
+value in shell quotes and puts it into the command; it does not evaluate the
+value. Two explicit exceptions bypass normal quoting: a complete `$'...'` value
+is inserted as ANSI-C syntax, and a raw `[{NAME}]` value is inserted verbatim.
+Both cases force insert-only review. The editor and file-manager helpers check that a path exists
+before opening it; that check is for convenience, not a security guarantee.
 
 ## Insert-only commands
 

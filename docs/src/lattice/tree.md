@@ -13,7 +13,7 @@ Enter              enter a directory, or open a file in the editor
 h / Backspace      go to the parent directory
 r                  refresh the directory listing
 .                  toggle hidden files
-o                  open the directory in the system file manager
+o                  open the selected directory in the file manager (a selected file opens its parent directory)
 y                  copy the selected path to the clipboard (clip.exe, pbcopy, wl-copy, or xclip)
 @a / @b / @c       copy the selected full path to register A / B / C (press @, then a/b/c)
 /                  filter names in the current tree
@@ -47,5 +47,3 @@ palette, see [Opening files and editors](editors.md).
 ## Paths and display
 
 Long names are truncated in the row; the footer shows the full selected path.
-The tree does not wrap names because wrapping breaks the one-entry-per-row model.
-The executor prompt uses `PROMPT_DIRTRIM=2` for deep directories.

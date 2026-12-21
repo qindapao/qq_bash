@@ -50,7 +50,7 @@ x_insert t "{items}$X[1]$X" "b"
 ```
 
 `x_push_leaf_fast` appends leaves when the array node is known. `x_layer_get_flat`
-exports one layer into an ordinary Bash array or associative array.
+exports one fully flat layer into an ordinary Bash array or associative array.
 
 ## Delete
 

@@ -53,9 +53,10 @@ xo_obj_call "$obj" buff_tick      # first holder that provides the method
 xo_obj_call_all "$obj" buff_tick  # every holder runs
 ```
 
-`xo_obj_call` calls the first active mixin that provides the method.
+`xo_obj_call` calls the first active mixin that provides the method. If no
+object mixin provides it, it falls back to the object's class method.
 `xo_obj_call_all` calls every active mixin, for example when each one must update
-its own state.
+its own state; it does not fall back to class methods.
 
 ## Method naming and validation
 

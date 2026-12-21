@@ -26,7 +26,7 @@ supported in keys or values on MSYS2/Bash.
 
 ## Node kinds
 
-The public type query returns one of:
+`x_get_node_type` returns one of these kinds in its exit status:
 
 ```text
 object
@@ -50,6 +50,8 @@ as they are.
 
 ## Rebuilding
 
-`x_id_rebuild` compacts internal IDs. Use it when you need stable IDs in a dump
-or stable handles. `x_equals` compares logical data, including the complete
-key/value set, and does not require rebuilt IDs.
+`x_id_rebuild TREE OUT` writes a compacted copy of TREE into the already-declared
+associative array OUT. The input tree is unchanged. Use it when you need canonical
+IDs in a dump or comparison; physical IDs are not preserved across a rebuild.
+`x_equals` compares logical data, including the complete key/value set, and does
+not require rebuilt IDs.

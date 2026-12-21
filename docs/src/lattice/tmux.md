@@ -36,19 +36,20 @@ mouse on, set-clipboard on
 environment variables LATTICE_HOME, LATTICE_STATE_DIR, LATTICE_EDITOR
 prefix bindings a/b/c, v, e, z, x
 Alt-left and Ctrl-left mouse bindings
+copy-mode MouseDragEnd1Pane binding
+global MouseDrag1Border and DoubleClick1Pane unbound
 ```
 
-The prefix bindings apply to every session on that server while it is running.
-Lattice restores most window/status settings on exit, but these prefix bindings
-are not restored. For example, after Lattice has run, `Ctrl-b c` still goes to
+These server-wide changes are not restored when Lattice exits. Status settings
+are restored. For example, after Lattice has run, `Ctrl-b c` still goes to
 register C instead of opening a new window. Restore that binding if you need it:
 
 ```bash
 tmux bind -T prefix c new-window
 ```
 
-Other Lattice bindings are listed below. Start Lattice in a separate tmux server
-if you need the server's normal bindings unchanged.
+See [Keybindings](keybindings.md) for the complete list. Start Lattice in a
+separate tmux server if you need the server's normal bindings unchanged.
 
 ## Open a file or directory from the executor
 

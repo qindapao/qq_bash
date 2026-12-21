@@ -1,12 +1,13 @@
 # Recent commands and history
 
-Only commands sent by Lattice are recorded. Commands run directly in the
-executor shell are not captured.
+Lattice records commands it sends, and also records raw-placeholder or `$'...'`
+preview commands before the user runs them. Commands run directly in the executor
+shell are not captured, and `@` insert-only skeletons are not recorded.
 
 ## Recent commands
 
-The left-bottom panel shows the last unique commands sent by Lattice. Press
-`Ctrl-r` to focus it.
+The left-bottom panel shows the last unique recorded commands. Press `Ctrl-r` to
+focus it.
 
 ```text
 j / k       select a recent command
@@ -15,25 +16,27 @@ Enter       rerun the selected command
 p           preview the full command
 ```
 
-The panel is capped at 10 entries and is fully visible. The wheel does not
-change its selection. Numeric keys do nothing in tree mode.
+The panel is capped at 10 entries by default and is fully visible. The wheel does
+not change its selection. Numeric keys do nothing in tree mode.
 
 ## Full history
 
-Press `H` to show history. The file is:
+Press `H` to show history. The default file is:
 
 ```text
 ~/.lattice/history.tsv
 ```
 
-Each entry stores the actual command text, including filled-in placeholders and
-form values. It stores something like:
+Change it with `LATTICE_STATE_DIR` or `LATTICE_HISTORY_FILE`. Each entry stores
+the expanded command as one line, with tabs and newlines normalized to spaces.
+It stores something like:
 
 ```bash
 grep -n -- '/path/to/file.txt'
 ```
 
-not the original template. Rerunning an entry runs that exact text again.
+not the original template. Rerunning an entry runs its stored text again,
+including a preview entry that was never executed.
 
 ## Searching history
 

@@ -43,7 +43,8 @@ lattice_command 'grep current tree' 'dir' 'pane' \
 
 ## Insert-only commands
 
-A command whose name starts with `@` is pasted without pressing Enter:
+A command whose name starts with `@` appends its text to the current executor
+line without pressing Enter:
 
 ```bash
 lattice_command '@ssh' 'dir' 'pane' 'ssh ' \
@@ -51,8 +52,10 @@ lattice_command '@ssh' 'dir' 'pane' 'ssh ' \
 ```
 
 Use this for interactive programs, prompts, and command skeletons. The
-inserted skeleton is not written to history; after pasting, focus moves to the
-executor so the user can finish review and press Enter.
+inserted skeleton appends to the current executor line and is not written to
+history; after pasting, focus moves to the executor so the user can finish
+review and press Enter. A raw-placeholder or `$'...'` preview also runs
+insert-only, but replaces the current line instead of appending.
 
 `commands.conf` ships the pipeline skeletons `@pipe`, `@grep`, `@awk`, `@sort`,
 `@uniq`, `@xargs`, and `@jq`. The optional user example adds `@ssh`; it appears
@@ -111,7 +114,8 @@ arguments are parameters.
 ## Adding, deleting, and duplicate names
 
 Add commands by editing `commands.user.conf` and pressing `R` in the palette.
-There is no in-panel add form. `D` disables a command; `Ctrl-t` moves the
+There is no in-panel add form. `D` disables a command after confirmation; remove
+its name from `commands.disabled` and reload to restore it. `Ctrl-t` moves the
 selected command to the top. There is no unpin key; use Alt-Up/Alt-Down to
 reorder. A user command may intentionally replace a shipped command with the
 same name. Duplicates within the same layer are ignored and reported. Deleted

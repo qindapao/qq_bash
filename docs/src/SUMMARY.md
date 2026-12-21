@@ -43,6 +43,7 @@
     - [Debugging and validation](library/xo/debug.md)
     - [API index](library/xo/api.md)
   - [String, array, var, and float helpers](library/utilities.md)
+  - [Data, binary, and snapshots](library/modules.md)
   - [Locale requirements](library/locale.md)
   - [Testing](library/testing.md)
 

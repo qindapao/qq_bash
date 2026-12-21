@@ -38,13 +38,20 @@ mixin method
 inherited method
 ```
 
-A mixin may declare `{REQUIRES}` in its first position to state the class shape
-and required fields:
+A class that supports object-level mixins must declare an `{OBJMIX}` field in
+its template or flat class array (for example `{OBJMIX} =>`). Otherwise
+`xo_obj_mixin_add` rejects the call.
+
+A mixin may declare `{REQUIRES}` in its first position to document the expected
+shape and fields:
 
 ```text
 {REQUIRES} => FLT=1 bi_cd inv_cd
 {REQUIRES} => FLT=0
 ```
+
+Only the `FLT` shape is enforced. Required field names in `{REQUIRES}` are
+advisory; initialization does not validate them.
 
 ## Object-level mixins
 

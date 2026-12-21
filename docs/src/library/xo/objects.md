@@ -36,7 +36,9 @@ xo_obj_fire "$obj"            # retire, then keep the body in the resource marke
 ```
 
 `hire` pops a body from the resource market and falls back to `born` when the
-market is empty. `fire` retires the object and retains the body for reuse. This
+market is empty. `fire` retires the object and retains the body for reuse while
+the pool has room; when the class's resource limit is full, the body is
+destroyed instead. `XO_RES_LIMIT[class]` controls that limit (default 512). This
 is a storage optimization for hot, simple objects.
 
 Do not reuse (fire) an object that owns other objects. Its retire function cannot

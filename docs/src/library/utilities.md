@@ -27,16 +27,15 @@ General string operations depend on a UTF-8 `LC_CTYPE`; see
 ## Arrays (`array.sh`)
 
 The array module provides insertion, removal, search, join, and conversion
-helpers. `array_index` performs a linear lookup and writes the index to
-`REPLY`; it is intended for small arrays. `array_delete_first_e` removes the
-first matching element.
+helpers. `array_index` performs a linear lookup and writes the index to `REPLY`,
+or `-1` when not found; it is intended for small arrays. `array_delete_first_e`
+removes the first matching element and is for indexed arrays only.
 
 ## Variables (`var.sh`)
 
 `var_bitmap_unpack` unpacks bits from an integer into named variables.
 `var_is_associative_array` reports whether a variable is an associative array.
-These are low-level helpers used by the object and tree layers; use `local -n`
-for ordinary aliases.
+These are low-level helpers; use `local -n` for ordinary aliases.
 
 ## Floating point (`float.sh`)
 
@@ -49,8 +48,8 @@ for ordinary aliases.
 ```
 
 The return codes are not the usual "0 means equal" convention. This is a small
-helper, not a high-precision math library; check locale and precision
-requirements before using it for financial or scientific calculations.
+helper, not a high-precision math library; check precision requirements before
+using it for financial or scientific calculations.
 
 ## Importing
 

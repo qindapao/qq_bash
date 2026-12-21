@@ -47,12 +47,12 @@ them with dynamic path data.
 ```text
 x_delete            idempotent subtree delete
 x_push_leaf_fast    append leaves to a known array
-x_layer_get_flat    read one layer into an array or associative array
+x_layer_get_flat    read one fully flat layer into an array or associative array
 x_pop_to_flat_*     pop a layer
 x_shift_to_flat_*   shift a layer
 x_pop_tree          pop a subtree
 x_shift_tree        shift a subtree
-x_flat_to_tree      build a tree from flat data
+x_flat_to_tree      replace a tree layer from flat data
 x_push_flat         append flat data
 x_unshift_flat      prepend flat data
 ```
@@ -64,7 +64,7 @@ x_dump              human-readable tree dump
 x_rebuild_from_dump rebuild from the dump format
 x_to_json / x_from_json   JSON via optional gobolt
 x_get_arg_limits    report command-line budgets
-x_id_rebuild        compact internal node IDs
+x_id_rebuild        write a compacted copy of a tree's IDs to OUT
 ```
 
 `x_search` is currently an empty placeholder; do not rely on it.

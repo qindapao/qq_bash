@@ -33,11 +33,14 @@ xo_fire_clear            clear the market
 ```text
 xo_call                  call a class method
 xo_dcall                 direct call to the final implementation
-xo_obj_call              call the first matching object-mixin method
+xo_obj_call              call the first object-mixin method, or the class method
 xo_obj_call_all          call every matching object-mixin implementation
-xo_set / xo_qset         set object fields
-xo_get                   get an object field
+xo_set / xo_qset         set tree-class fields (wrapped keys)
+xo_get                   get a tree-class field (wrapped key)
 ```
+
+`xo_set`, `xo_qset`, and `xo_get` are for tree classes; flat classes use plain
+`field` keys directly.
 
 ## Mixins
 

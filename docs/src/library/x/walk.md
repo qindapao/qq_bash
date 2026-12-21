@@ -2,16 +2,13 @@
 
 ## Callback walk
 
-`x_walk` traverses the tree and invokes a callback with node metadata:
+`x_walk` traverses the tree and invokes a callback for each descendant; the start
+node itself is not called. The callback receives the node kind, index token/key,
+value, physical token/key, node ID, and parent ID.
 
 ```bash
 x_walk t "" my_callback
 ```
-
-The callback receives the node kind, index token, index full key, value,
-physical token, physical full key, node ID, and parent ID. The exact callback
-rules are in the implementation comment and in `x_cb_print`, which is a
-demonstration only.
 
 `x_walk_dict_tree` is the dictionary-oriented walk used by class and tooling
 code.
@@ -54,13 +51,14 @@ x_rebuild_from_dump t "$dump_text"
 ```
 
 `x_dump` prints a human-readable tree and is intentionally recursive; it is a
-debugging tool. `x_rebuild_from_dump` parses that format back into a tree. It
-supports escaped keys, multiline keys and values, empty containers, arrays, and
-`max_index` handling. See the focused rebuild test for the accepted examples.
+debugging tool. `x_rebuild_from_dump` parses that format into a fresh tree: it
+supports escaped keys, multiline keys and values, empty containers, and arrays.
+The dump's `max_index` line is ignored; `max_index` and physical IDs are
+regenerated.
 
 ## Equality and IDs
 
 `x_equals` compares two trees as logical data, including the complete key/value
-set. Physical IDs are not part of the comparison. `x_id_rebuild` compacts
-physical IDs; use it when you need canonical IDs in dumps or stable handles, not
-as a prerequisite for `x_equals`.
+set. Physical IDs are not part of the comparison. `x_id_rebuild TREE OUT` writes a
+compacted copy into OUT; it does not modify TREE. Use it when you need canonical
+IDs in dumps, not as a prerequisite for `x_equals`.

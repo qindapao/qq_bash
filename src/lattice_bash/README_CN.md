@@ -28,11 +28,11 @@ cd /path/to/qq_bash
 ```text
 :        打开命令面板
 /        搜索命令
-Enter    发送选中的命令
+Enter    发送选中的命令（带参数的命令会先打开表单）
 @...     只插入命令骨架，不执行
-Ctrl-t   固定/取消固定命令
+Ctrl-t   将选中的命令固定到顶部
 R        重新加载命令列表
-Ctrl-g   退出并关闭 Lattice 会话
+Ctrl-g   退出（Lattice 拥有会话时关闭会话）
 ```
 
 文件树提供 `{{WB_DIR}}` 和 `{{WB_FILE}}`。寄存器 `{{WB_A}}`、`{{WB_B}}`、

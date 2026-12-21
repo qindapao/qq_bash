@@ -6,21 +6,16 @@ The game has a small save file. The default path is:
 ./.strafe_save
 ```
 
-`S` saves while paused. `L` loads while paused or from the title screen. Loading
-starts a fresh wave.
+`S` saves while paused. `L` loads while paused, or from the title screen when a
+save exists.
 
-The save records:
+The save records the plane, score, HP, bombs, boss kills, active weapon and
+weapon classes, remaining weapon/missile/lane/shield timers, lane side, and
+whether the shield is active. The slow effect is not saved.
 
-```text
-score, HP, bombs, cleared boss count
-chosen plane, active weapon slot, the five weapon classes
-timers and state: t2..t5, mt, lanes, lanes_side, lt, shield, st
-```
-
-The timer fields are the higher-weapon timers (`t2`-`t5`), homing-missile timer
-(`mt`), lane count/side and lane timer (`lanes`, `lanes_side`, `lt`), shield
-timer (`shield`), and slow timer (`st`). The save is intentionally small. It
-does not save the bullets currently on the screen.
+Loading starts a fresh wave. It restores the saved player values, but on-screen
+bullets, enemies, drops, and words, the player position, elapsed time, and the
+KILLS counter reset. The save format accepts only `v1.x.y` versions.
 
 Set `STRAFE_SAVE_FILE` to use a different save path. It is resolved relative to
 the game's working directory, like the default `./.strafe_save`.

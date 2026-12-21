@@ -71,7 +71,7 @@ Enter    (palette) send the selected command
 Ctrl-t   pin the selected command to the top
 R        reload the command list
 p        preview the selected command (or right-click)
-Ctrl-g   quit and close the Lattice session
+Ctrl-g   quit (closes the session when Lattice owns it)
 ```
 
 For the complete key list, the reasons behind the bindings, and the source
@@ -84,8 +84,8 @@ clipboard `{{WB_CLIP}}` are available as well. Selecting a subdirectory does not
 change `{{WB_DIR}}` until you enter it.
 
 To fill a register, select a file or directory in the tree and press `@` then
-`a`, `b`, or `c`. To fill it from the system clipboard, focus the executor and
-press `Ctrl-b` then `a`, `b`, or `c`. See
+`a`, `b`, or `c`. To fill it from the system clipboard, press `Ctrl-b` then `a`,
+`b`, or `c` from any pane. See
 [Registers and clipboard](registers.md) for exact steps and an example.
 
 Pipeline skeletons are a first-class part of the palette. Type the left side of

@@ -17,8 +17,8 @@ you fill them with keys while Lattice is running. Commands read them with
 | What you have | What to press | Where |
 |---|---|---|
 | A file or directory selected in the tree | `@` then `a`, `b`, or `c` | tree pane |
-| A path or value already on the system clipboard | `Ctrl-b` then `a`, `b`, or `c` | executor pane |
-| A path you want to put on the clipboard first | `y`, then later `Ctrl-b a/b/c` | tree, then executor |
+| A path or value already on the system clipboard | `Ctrl-b` then `a`, `b`, or `c` | any pane |
+| A path you want to put on the clipboard first | `y`, then later `Ctrl-b a/b/c` | tree, then any pane |
 
 ### Fill directly from the tree
 
@@ -37,8 +37,8 @@ select src/bashlib/xo.sh    @ then b     WB_B = /absolute/path/to/qq_bash/src/ba
 
 1. Put the text on the system clipboard. In the tree, `y` copies the selected
    path to the clipboard. In any other application, copy the text normally.
-2. Focus the executor pane.
-3. Press and release `Ctrl-b`, then press `a`, `b`, or `c`.
+2. Press and release `Ctrl-b`, then press `a`, `b`, or `c`. The binding works
+   from any pane or session on the tmux server.
 
 ```text
 copy /path/to/qq_bash/src/bashlib/x.sh   Ctrl-b a   WB_A = /path/to/qq_bash/src/bashlib/x.sh
@@ -58,8 +58,8 @@ fails, the command exits and leaves the old register value unchanged.
 
 ## Verify and preview
 
-`Ctrl-b v` refreshes the clipboard preview in the status area. A/B/C are shown
-from the saved register files. Preview values longer than ten characters show
+`Ctrl-b v` refreshes only the clipboard preview in the status area. A/B/C are
+shown from the saved register files. Preview values longer than ten characters show
 only the last ten characters, prefixed with `...`.
 
 Registers store their full values, even though the status preview is short.
@@ -86,7 +86,9 @@ lattice_command 'diff3 A B C' 'dir' 'pane' 'diff3 {{WB_A}} {{WB_B}} {{WB_C}}'
 After filling A and B:
 
 1. Open the command palette.
-2. Select `diff A B`.
+2. Select `diff A B`. This command is defined in the optional
+   `commands.user.example.conf`; add it to `commands.user.conf` first if your
+   palette does not show it.
 3. The command uses the two saved full paths immediately.
 
 ## Clipboard placeholder
@@ -117,8 +119,8 @@ The resulting command is:
 diff -u /absolute/path/to/qq_bash/src/bashlib/x.sh /absolute/path/to/qq_bash/src/bashlib/xo.sh
 ```
 
-To fill the same registers when the paths are already on the clipboard, focus
-the executor and use `Ctrl-b a` and `Ctrl-b b` instead.
+To fill the same registers when the paths are already on the clipboard, use
+`Ctrl-b a` and `Ctrl-b b` from any pane instead.
 
 ## Security boundary
 

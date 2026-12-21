@@ -32,7 +32,6 @@ including keys with quotes.
 library unit tests
 x tree and deletion edge cases
 xo classes, objects, mixins, method dispatch
-lattice behavior
 strafe_bash game rules and rendering helpers
 Bash capability tests
 ```

@@ -65,9 +65,9 @@ Registers hold full paths or other values the user explicitly placed there:
 ```
 
 Registers are runtime values. The tree keys `@a`, `@b`, and `@c` fill A/B/C;
-executor keys `Ctrl-b a/b/c` fill them from the system clipboard, and `Ctrl-b v`
-refreshes the clipboard preview. For exact filling steps and a worked example,
-see [Registers and clipboard](registers.md).
+the tmux prefix keys `Ctrl-b a/b/c` fill them from the system clipboard from any
+pane, and `Ctrl-b v` refreshes the clipboard preview. For exact filling steps and
+a worked example, see [Registers and clipboard](registers.md).
 
 ```bash
 lattice_command 'diff A B' 'dir' 'pane' 'diff -u {{WB_A}} {{WB_B}}'
@@ -198,7 +198,9 @@ snapshot
 ## Reference: all shipped examples
 
 This is the complete list of examples in `commands.conf` and
-`commands.user.example.conf`, grouped by primary kind.
+`commands.user.example.conf`, grouped by primary kind. Entries from
+`commands.user.example.conf` appear only after you copy that file to
+`commands.user.conf` or add the definition yourself.
 
 | Kind | Examples |
 |---|---|

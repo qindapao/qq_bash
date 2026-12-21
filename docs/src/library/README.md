@@ -18,6 +18,10 @@ ordinary Bash. The dot command (`.`) loads a file into the current shell:
 . ./src/bashlib/xoe.sh     # optional xo snapshots
 ```
 
+Loading `grammar.sh` (directly or through another module) prints the detected
+`BASH_GRAMMAR` table to stdout. It also sets `shopt -s globasciiranges` in the
+current shell. Redirect stdout if the caller needs quiet loading.
+
 ## Modules
 
 | File | Purpose |
@@ -40,6 +44,7 @@ ordinary Bash. The dot command (`.`) loads a file into the current shell:
 - [The `x` tree](x/README.md)
 - [The `xo` object system](xo/README.md)
 - [String, array, var, and float helpers](utilities.md)
+- [Data, binary, and snapshots](modules.md)
 - [Locale requirements](locale.md)
 - [Testing](testing.md)
 

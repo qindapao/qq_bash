@@ -23,12 +23,12 @@ vim / vim.exe       -> <editor>
 gvim / gvim.exe     -> <editor> --remote-silent
 ```
 
-The property of `gvim` is that it detaches its GUI; no `&` is needed in the
-template. If the editor is a terminal editor, it runs in the executor pane.
+If the editor is a terminal editor, it runs in the executor pane.
 
 The tree's `o` command is different: it opens the selected directory in the
-platform's file manager. It is not an editor action. Enter on a directory
-navigates into it in the tree; `o` opens it externally.
+platform's file manager, or the containing directory when a file is selected. It
+is not an editor action. Enter on a directory navigates into it in the tree; `o`
+opens it externally.
 
 ![Lattice file tree opens a file](../images/demos/lattice-tree-open-file.gif)
 
@@ -106,12 +106,12 @@ PAGER                used by command templates such as view file
 vim, vim.exe, gvim, gvim.exe
 ```
 
-The first executable on the executor's `PATH` wins. `LATTICE_OPEN_CMD`, if not
+The first executable on the `PATH` Lattice runs with wins. `LATTICE_OPEN_CMD`, if not
 set explicitly, is generated from that editor; only `gvim`/`gvim.exe` receive
 `--remote-silent`. There is no built-in machine-specific absolute editor path.
 
-If `LATTICE_EDITOR` is set but not executable, the tree/executor helpers report
-an error instead of trying another editor. If the editor cannot be found after
+If the selected opener is not executable, the tree/executor helper reports an
+error instead of trying another editor. If the editor cannot be found after
 restarting or changing configuration, check the effective tmux environment:
 
 ```bash

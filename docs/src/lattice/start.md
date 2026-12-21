@@ -30,13 +30,17 @@ setup in that rc file or source your own file from it.
 lattice.sh --root DIR       project root shown in the tree
 lattice.sh --session NAME   use a specific tmux session name
 lattice.sh --config FILE    use a specific command configuration
+lattice.sh --tui            run the TUI inside an existing tmux pane
+lattice.sh --no-tmux        run the TUI without looking for an executor
+lattice.sh --list-commands  print configured commands
+lattice.sh --print-command NAME print one expanded command
 lattice.sh --version        print the Lattice version
 lattice.sh --machine-id     print this machine's ID and config paths
+lattice.sh --help           show usage
 ```
 
-`--tui` starts only the TUI inside an existing tmux pane. It does not create a
-split. If no executor exists, it reports an error instead of trying to split from
-inside the TUI.
+`--tui` starts only the TUI inside an existing tmux pane and does not create a
+split. If no executor exists, sending a command reports an error.
 
 A launcher function can keep user state on a portable USB stick:
 

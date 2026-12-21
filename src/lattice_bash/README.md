@@ -28,11 +28,11 @@ right : executor shell
 ```text
 :        open the command palette
 /        search commands in the palette
-Enter    send the selected command
+Enter    send the selected command (parameterized commands open a form first)
 @...     insert a command skeleton without executing it
-Ctrl-t   pin or unpin a command
+Ctrl-t   pin the selected command to the top
 R        reload the command list
-Ctrl-g   quit and close the Lattice session
+Ctrl-g   quit (closes the session when Lattice owns it)
 ```
 
 The file tree supplies `{{WB_DIR}}` and `{{WB_FILE}}` to commands. Registers
