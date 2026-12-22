@@ -228,7 +228,9 @@ object providers in registration order (`shield fire`). After both are removed,
 ## Tree field helpers
 
 `xo_set`, `xo_qset`, and `xo_get` are for tree classes only. They operate on
-one wrapped field at a time:
+one wrapped field at a time. Flat classes do not use these helpers: their fixed
+fields and dynamic namespaced keys are ordinary associative-array keys; see
+[Flat dynamic attributes](classes.md#flat-dynamic-attributes).
 
 ```text
 xo_set HANDLE FIELD = VALUE ...

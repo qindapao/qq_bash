@@ -575,7 +575,8 @@ str_display_width ()
     # 快速路径：排除非 ASCII 和控制字符后，剩下的只能是 0x20..0x7E。
     # 这些字符每个正好占一个终端单元格，所以 ${#1} 就是显示宽度。
     # 用 [[:ascii:]] 而非 [ -~] 或 [[:print:]]：后两者在多字节 locale 下
-    # 会漏判或误判中文，[[:ascii:]] 与 locale 无关，最稳。
+    # 会漏判或误判中文；[[:ascii:]] 是 Bash 支持的 GNU 扩展，按 ASCII 判断，
+    # 但不是 POSIX 标准字符类，不能当作跨 shell 可移植写法。
     if [[ $1 != *[![:ascii:]]* && $1 != *[[:cntrl:]]* ]] ; then
         REPLY=${#1}
         return

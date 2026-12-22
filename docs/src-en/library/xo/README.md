@@ -32,7 +32,8 @@ which `xo.sh` sources for you.
 ## The mental model
 
 - A **flat class** is an associative array named `<Class>Obj`. Its user fields
-  are plain keys such as `hp`.
+  are plain keys such as `hp`; it may also use dynamic namespaced keys for
+  shallow grouping (see [class definitions](classes.md#flat-dynamic-attributes)).
 - A **tree class** is declared with a template named
   `<Class>StaticTemplate`. `xo_init` builds its class object. Its user fields
   keep wrapped keys such as `{hp}$X` and support nested objects and arrays.

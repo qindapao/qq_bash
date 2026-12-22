@@ -194,7 +194,7 @@ xo_obj_call tick=alpha
 
 ## 树字段辅助函数
 
-`xo_set`、`xo_qset` 和 `xo_get` 仅用于树类。它们一次操作一个包装字段：
+`xo_set`、`xo_qset` 和 `xo_get` 仅用于树类。它们一次操作一个包装字段。扁平类不使用这些辅助函数：它们的固定字段和动态命名空间键都是普通的关联数组键；参见[扁平动态属性](classes.md#flat-dynamic-attributes)。
 
 ```text
 xo_set HANDLE FIELD = VALUE ...

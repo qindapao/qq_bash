@@ -12,8 +12,9 @@ Choose the shape when you define the class and keep one shape per inheritance
 chain. A flat class must be defined as `<Class>Obj`; a tree class must be defined
 with a template. `xo_init` rejects definition-style mismatches and a tree child
 of a flat class that has user fields. Changing shape in a subclass is not a
-supported migration path; prefer composition when a flat class needs nested
-data.
+supported migration path. For genuine nested data, prefer composition. A flat
+class may use dynamic namespaced keys for shallow grouping; see
+[Flat dynamic attributes](#flat-dynamic-attributes).
 
 Flat classes are the normal choice for small records and hot objects. Tree
 classes are for nested data and are rooted at `BaseX`.
@@ -229,14 +230,69 @@ A class has a single parent. Child fields with the same name override parent
 fields. For tree classes, nested containers from the parent are merged with the
 child's containers; replacing a container with a scalar, or a scalar with a
 non-empty container, is rejected at initialization. Flat classes have no
-nested fields.
+`x`-tree nested fields; they may simulate one level of shallow grouping with
+dynamic keys.
 
-Fields belong to the class definition. Declare every field that a method reads
-or writes. A flat class can physically accept any new key, but an undeclared
-key is an ad hoc field and a contract bug; the framework does not validate it.
-Prefer lower snake case for public fields, a leading `_Class_` for class-private
-fields, and `_M_Mixin_` for a mixin's private fields. Mixins never add fields,
-so the consuming class must declare the state its abilities need.
+Fixed fields belong to the class definition. Declare every fixed field that a
+method reads or writes; an undeclared fixed field is a contract bug. Flat
+classes may also use dynamic namespaced keys for shallow grouping, as described
+below; the framework does not validate those keys either. Prefer lower snake
+case for fixed public fields, a leading `_Class_` for class-private fields, and
+`_M_Mixin_` for a mixin's private fields; these are naming conventions, not
+rules. User field names, fixed or dynamic, are not case-restricted; lowercase is
+only a readability convention. If a business key must be uppercase or mixed
+case, the framework does not interfere. The metadata keys are the only exact,
+case-sensitive reserved names. Dynamic keys are raw associative-array keys and
+may be uppercase or mixed case. Mixins never add fields, so the consuming class
+must declare the state its abilities need.
+
+<a id="flat-dynamic-attributes"></a>
+
+### Flat dynamic attributes
+
+> **Warning:** A class with dynamic keys is more dangerous than a normal
+> fixed-field class. The framework can only see ordinary associative-array
+> entries and cannot validate key formats, value types, lifetimes, or index
+> lists. It will not notice stale keys, missing index entries, or collisions
+> with fixed fields. Correctness is the caller's responsibility; use this
+> pattern only when its shallow grouping is worth the risk.
+
+A flat class can simulate one level of shallow nesting with dynamic
+associative-array keys. The framework does not reserve a separator and does not
+parse these keys. Choose a separator such as `|` and use it consistently in the
+group. For example, a flat `Slot` instance can keep a fixed `slots` index and
+generate keys such as:
+
+```bash
+local -n self=$1
+
+self['001|sn']=030WBE100001
+self['001|pn']=03030WBE
+self['002|sn']=030WBE100002
+self['002|pn']=03030WBE
+
+# Keep the index in sync yourself.
+self[slots]='001 002'
+```
+
+The `slots` list is a normal fixed class field; the namespaced keys are dynamic
+instance data. The framework will not validate them, enumerate them, or keep the
+index synchronized. Dynamic keys may use uppercase or mixed case; what is a
+business identifier is not restricted by the framework.
+
+Metadata keys are wrapped with `$X` and matched exactly, so ordinary flat
+dynamic keys do not collide with them. Do not use the wrapped metadata forms for
+user keys.
+
+This pattern is for flat classes and shallow grouping only. It is not an `x`
+tree: do not use wrapped `{field}$X` keys, `x_insert`, `xo_set`, `xo_qset`, or
+`xo_get` for these keys. Use a tree class or object composition for genuine
+nested structures.
+
+Dynamic keys are not class-definition fields. Do not rely on `xo_obj_fire` or
+`XO_RESET_FIELDS` to clear them automatically: with a reset field list, only the
+listed fields are reset. Remove or reinitialize dynamic keys in `retire` /
+`born`, or before reusing the object.
 
 ## Public methods and lifecycle hooks
 
