@@ -520,7 +520,9 @@ object providers in registration order (<code>shield fire</code>). After both ar
 <code>tick</code>.</p>
 <h2 id="tree-field-helpers"><a class="header" href="#tree-field-helpers">Tree field helpers</a></h2>
 <p><code>xo_set</code>, <code>xo_qset</code>, and <code>xo_get</code> are for tree classes only. They operate on
-one wrapped field at a time:</p>
+one wrapped field at a time. Flat classes do not use these helpers: their fixed
+fields and dynamic namespaced keys are ordinary associative-array keys; see
+<a href="classes.html#flat-dynamic-attributes">Flat dynamic attributes</a>.</p>
 <pre><code class="language-text">xo_set HANDLE FIELD = VALUE ...
 xo_qset HANDLE FIELD = VALUE ...
 xo_get HANDLE FIELD :- VARIABLE ...

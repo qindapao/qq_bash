@@ -4474,7 +4474,7 @@ Dispatch is optional.
 <p><code>xo</code> 需要 Bash 4.4.23 或更高版本；受支持的性能目标是 Bash 5+。它使用关联数组、命名引用（nameref），以及 <code>x</code> 树层中的函数；<code>xo.sh</code> 会替你 source 该树层。</p>
 <h2 id="心智模型"><a class="header" href="#心智模型">心智模型</a></h2>
 <ul>
-<li><strong>扁平类</strong>是名为 <code>&lt;Class&gt;Obj</code> 的关联数组。它的用户字段是 <code>hp</code> 这类普通键。</li>
+<li><strong>扁平类</strong>是名为 <code>&lt;Class&gt;Obj</code> 的关联数组。它的用户字段是 <code>hp</code> 这类普通键；也可以用动态命名空间键模拟浅层分组（见<a href="#flat-dynamic-attributes">类定义</a>）。</li>
 <li><strong>树类</strong>通过名为 <code>&lt;Class&gt;StaticTemplate</code> 的模板声明。<code>xo_init</code> 会构建它的类对象。它的用户字段保留 <code>{hp}$X</code> 这类包装键，并支持嵌套对象和数组。</li>
 <li><strong>对象</strong>是类的一个实例，存储在名称即其<strong>句柄</strong>的全局关联数组中，例如 <code>OBJ_11</code> 或 <code>OBJ_player</code>。句柄是普通变量名，而不是指针。</li>
 <li><strong>方法</strong>是名为 <code>&lt;Class&gt;_&lt;method&gt;</code> 的函数。它把句柄作为 <code>$1</code> 接收；通常实现会用 <code>local -n self=$1</code> 绑定句柄。额外参数跟在句柄之后。</li>
@@ -4711,7 +4711,7 @@ after: car_var=gone car_pool=no engine_var=gone engine_pool=no
 <li><strong>扁平类</strong>直接定义为名为 <code>&lt;Class&gt;Obj</code> 的关联数组。它们的字段是 <code>hp</code> 这类普通键。</li>
 <li><strong>树类</strong>通过名为 <code>&lt;Class&gt;StaticTemplate</code> 的模板定义。<code>xo_init</code> 会构建它们。它们的字段保留 <code>{hp}$X</code> 这类包装键，并且可以包含嵌套对象和数组。</li>
 </ul>
-<p>在定义类时选择形态，并在每条继承链中保持同一种形态。扁平类必须定义为 <code>&lt;Class&gt;Obj</code>；树类必须用模板定义。<code>xo_init</code> 会拒绝定义方式不匹配的情况，以及拥有用户字段的扁平类的树类子类。在子类中改变形态不是受支持的迁移路径；当扁平类需要嵌套数据时，优先使用组合。</p>
+<p>在定义类时选择形态，并在每条继承链中保持同一种形态。扁平类必须定义为 <code>&lt;Class&gt;Obj</code>；树类必须用模板定义。<code>xo_init</code> 会拒绝定义方式不匹配的情况，以及拥有用户字段的扁平类的树类子类。在子类中改变形态不是受支持的迁移路径；真正需要嵌套数据时优先使用组合。扁平类可以用动态命名空间键模拟浅层分组，见<a href="#flat-dynamic-attributes">扁平动态属性</a>。</p>
 <p>扁平类是小记录和热点对象的常规选择。树类用于嵌套数据，并以 <code>BaseX</code> 为根。</p>
 <h2 id="扁平类"><a class="header" href="#扁平类">扁平类</a></h2>
 <p>扁平类是一个普通的关联数组。类元数据使用包装键，而用户字段使用普通键：</p>
@@ -4840,8 +4840,31 @@ XO_MIXIN_METHODS[M_OnlyHook]=''
 </table>
 </div>
 <p><code>{CLS}</code>、<code>{SUP}</code>、<code>{MIX}</code>、<code>{OBJMIX}</code> 和 <code>{FLT}</code> 是仅有的元数据键。不要添加其他键。它们不是普通用户字段，用户代码不应在运行时改写 <code>{CLS}</code>、<code>{SUP}</code> 或 <code>{FLT}</code>。</p>
-<p>一个类只有一个父类。同名的子类字段会覆盖父类字段。对于树类，来自父类的嵌套容器会与子类的容器合并；在初始化时，用标量替换容器，或用非空容器替换标量，都会被拒绝。扁平类没有嵌套字段。</p>
-<p>字段属于类定义。声明方法读取或写入的每个字段。扁平类在物理上可以接受任意新键，但未声明的键属于临时字段，是约定上的错误；框架不会验证它。公共字段优先使用小写蛇形命名，类私有字段使用 <code>_Class_</code> 前缀，Mixin 的私有字段使用 <code>_M_Mixin_</code> 前缀。Mixin 从不添加字段，因此使用该 Mixin 的类必须声明其能力所需的状态。</p>
+<p>一个类只有一个父类。同名的子类字段会覆盖父类字段。对于树类，来自父类的嵌套容器会与子类的容器合并；在初始化时，用标量替换容器，或用非空容器替换标量，都会被拒绝。扁平类没有 <code>x</code> 树的嵌套字段；可以用动态键模拟一层浅分组。</p>
+<p>固定字段属于类定义。声明方法读取或写入的每个固定字段；未声明的固定字段是约定错误。扁平类也可以使用动态命名空间键做浅层分组，见下文；框架同样不会验证这些键。固定公共字段优先使用小写蛇形命名，类私有字段使用 <code>_Class_</code> 前缀，Mixin 的私有字段使用 <code>_M_Mixin_</code> 前缀；这些只是命名建议，不是规则。用户字段名无论固定字段还是动态字段都不限制大小写；小写只是为了可读性。如果业务要求键使用大写或大小写混用，框架不做干涉。只有元键是精确、大小写敏感的保留名称。动态键是原始的关联数组键，可以大写或大小写混用。Mixin 从不添加字段，因此使用该 Mixin 的类必须声明其能力所需的状态。</p>
+<p><a id="flat-dynamic-attributes"></a></p>
+<h3 id="扁平动态属性"><a class="header" href="#扁平动态属性">扁平动态属性</a></h3>
+<blockquote>
+<p><strong>警告：</strong> 含有动态键的类比普通固定字段类更危险。框架只能看到普通的
+关联数组条目，无法验证键格式、值类型、生命周期或索引列表；它也不会发现
+过期键、缺失的索引项或与固定字段的冲突。正确性由调用方负责；只有在浅层
+分组确实值得承担这些风险时才使用。</p>
+</blockquote>
+<p>扁平类可以用动态关联数组键模拟一层浅嵌套。框架不保留分隔符，也不解析这些键。用户自己选定一个分隔符（例如 <code>|</code>），并在同一组属性中保持一致。例如，扁平类 <code>Slot</code> 的实例可以保留固定字段 <code>slots</code>，运行期生成如下键：</p>
+<pre><code class="language-bash">local -n self=$1
+
+self['001|sn']=030WBE100001
+self['001|pn']=03030WBE
+self['002|sn']=030WBE100002
+self['002|pn']=03030WBE
+
+# 索引列表需要自己同步。
+self[slots]='001 002'
+</code></pre>
+<p><code>slots</code> 是普通固定字段；命名空间键是动态实例数据。框架不会验证、枚举或同步它们。动态键可以大写或大小写混用；框架不限制业务标识符的写法。</p>
+<p>元键带有 <code>$X</code> 包装并按完整键精确匹配，因此普通的扁平动态键不会与它们冲突。不要用包装后的元键形式作为用户键。</p>
+<p>这种模式只适用于扁平类和浅层分组。它不是 <code>x</code> 树：不要使用包装键 <code>{field}$X</code>、<code>x_insert</code>、<code>xo_set</code>、<code>xo_qset</code> 或 <code>xo_get</code> 来处理这些键。真正嵌套的结构请使用树类或对象组合。</p>
+<p>动态键不是类定义字段。不要指望 <code>xo_obj_fire</code> 或 <code>XO_RESET_FIELDS</code> 自动清理它们；存在重置字段列表时，只会重置列表中的字段。请在 <code>retire</code> / <code>born</code> 中，或在复用对象前删除或重新初始化动态键。</p>
 <h2 id="公共方法与生命周期钩子"><a class="header" href="#公共方法与生命周期钩子">公共方法与生命周期钩子</a></h2>
 <p>方法首先接收句柄。值的约定是通过 <code>REPLY</code> 返回；方法也可以写入标准输出。分派函数会返回方法的退出状态。</p>
 <ul>
@@ -5288,7 +5311,7 @@ xo_obj_call tick=alpha
 <p>终端记录显示，类自身的 <code>Card_act</code> 胜过 <code>M_Alpha_act</code>，而 <code>M_Alpha_speak</code> 胜过继承的 <code>Root_speak</code>。<code>M_Alpha_tick</code> 胜过 <code>M_Beta_tick</code>，因为它在 <code>{MIX}</code> 中更靠前。添加 <code>M_Shield</code> 会改变 <code>xo_obj_call act</code>，但不会改变 <code>xo_call</code> 或 <code>xo_dcall</code>。<code>xo_obj_call_all</code> 按注册顺序（<code>shield fire</code>）运行对象提供者。两者都被移除后，<code>xo_obj_call_all</code> 会让 <code>REPLY</code> 保持为哨兵值，并且不调用类的 <code>tick</code>。</p>
 <p><a id="tree-field-helpers"></a></p>
 <h2 id="树字段辅助函数"><a class="header" href="#树字段辅助函数">树字段辅助函数</a></h2>
-<p><code>xo_set</code>、<code>xo_qset</code> 和 <code>xo_get</code> 仅用于树类。它们一次操作一个包装字段：</p>
+<p><code>xo_set</code>、<code>xo_qset</code> 和 <code>xo_get</code> 仅用于树类。它们一次操作一个包装字段。扁平类不使用这些辅助函数：它们的固定字段和动态命名空间键都是普通的关联数组键；参见<a href="#flat-dynamic-attributes">扁平动态属性</a>。</p>
 <pre><code class="language-text">xo_set HANDLE FIELD = VALUE ...
 xo_qset HANDLE FIELD = VALUE ...
 xo_get HANDLE FIELD :- VARIABLE ...

@@ -333,7 +333,8 @@ which <code>xo.sh</code> sources for you.</p>
 <h2 id="the-mental-model"><a class="header" href="#the-mental-model">The mental model</a></h2>
 <ul>
 <li>A <strong>flat class</strong> is an associative array named <code>&lt;Class&gt;Obj</code>. Its user fields
-are plain keys such as <code>hp</code>.</li>
+are plain keys such as <code>hp</code>; it may also use dynamic namespaced keys for
+shallow grouping (see <a href="classes.html#flat-dynamic-attributes">class definitions</a>).</li>
 <li>A <strong>tree class</strong> is declared with a template named
 <code>&lt;Class&gt;StaticTemplate</code>. <code>xo_init</code> builds its class object. Its user fields
 keep wrapped keys such as <code>{hp}$X</code> and support nested objects and arrays.</li>

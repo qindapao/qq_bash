@@ -324,7 +324,7 @@ Dispatch is optional.
 <p><code>xo</code> 需要 Bash 4.4.23 或更高版本；受支持的性能目标是 Bash 5+。它使用关联数组、命名引用（nameref），以及 <code>x</code> 树层中的函数；<code>xo.sh</code> 会替你 source 该树层。</p>
 <h2 id="心智模型"><a class="header" href="#心智模型">心智模型</a></h2>
 <ul>
-<li><strong>扁平类</strong>是名为 <code>&lt;Class&gt;Obj</code> 的关联数组。它的用户字段是 <code>hp</code> 这类普通键。</li>
+<li><strong>扁平类</strong>是名为 <code>&lt;Class&gt;Obj</code> 的关联数组。它的用户字段是 <code>hp</code> 这类普通键；也可以用动态命名空间键模拟浅层分组（见<a href="classes.html#flat-dynamic-attributes">类定义</a>）。</li>
 <li><strong>树类</strong>通过名为 <code>&lt;Class&gt;StaticTemplate</code> 的模板声明。<code>xo_init</code> 会构建它的类对象。它的用户字段保留 <code>{hp}$X</code> 这类包装键，并支持嵌套对象和数组。</li>
 <li><strong>对象</strong>是类的一个实例，存储在名称即其<strong>句柄</strong>的全局关联数组中，例如 <code>OBJ_11</code> 或 <code>OBJ_player</code>。句柄是普通变量名，而不是指针。</li>
 <li><strong>方法</strong>是名为 <code>&lt;Class&gt;_&lt;method&gt;</code> 的函数。它把句柄作为 <code>$1</code> 接收；通常实现会用 <code>local -n self=$1</code> 绑定句柄。额外参数跟在句柄之后。</li>

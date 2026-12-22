@@ -322,8 +322,9 @@ can contain nested objects and arrays.</li>
 chain. A flat class must be defined as <code>&lt;Class&gt;Obj</code>; a tree class must be defined
 with a template. <code>xo_init</code> rejects definition-style mismatches and a tree child
 of a flat class that has user fields. Changing shape in a subclass is not a
-supported migration path; prefer composition when a flat class needs nested
-data.</p>
+supported migration path. For genuine nested data, prefer composition. A flat
+class may use dynamic namespaced keys for shallow grouping; see
+<a href="#flat-dynamic-attributes">Flat dynamic attributes</a>.</p>
 <p>Flat classes are the normal choice for small records and hot objects. Tree
 classes are for nested data and are rooted at <code>BaseX</code>.</p>
 <h2 id="flat-classes"><a class="header" href="#flat-classes">Flat classes</a></h2>
@@ -505,13 +506,60 @@ rewrite <code>{CLS}</code>, <code>{SUP}</code>, or <code>{FLT}</code> at runtime
 fields. For tree classes, nested containers from the parent are merged with the
 child’s containers; replacing a container with a scalar, or a scalar with a
 non-empty container, is rejected at initialization. Flat classes have no
-nested fields.</p>
-<p>Fields belong to the class definition. Declare every field that a method reads
-or writes. A flat class can physically accept any new key, but an undeclared
-key is an ad hoc field and a contract bug; the framework does not validate it.
-Prefer lower snake case for public fields, a leading <code>_Class_</code> for class-private
-fields, and <code>_M_Mixin_</code> for a mixin’s private fields. Mixins never add fields,
-so the consuming class must declare the state its abilities need.</p>
+<code>x</code>-tree nested fields; they may simulate one level of shallow grouping with
+dynamic keys.</p>
+<p>Fixed fields belong to the class definition. Declare every fixed field that a
+method reads or writes; an undeclared fixed field is a contract bug. Flat
+classes may also use dynamic namespaced keys for shallow grouping, as described
+below; the framework does not validate those keys either. Prefer lower snake
+case for fixed public fields, a leading <code>_Class_</code> for class-private fields, and
+<code>_M_Mixin_</code> for a mixin’s private fields; these are naming conventions, not
+rules. User field names, fixed or dynamic, are not case-restricted; lowercase is
+only a readability convention. If a business key must be uppercase or mixed
+case, the framework does not interfere. The metadata keys are the only exact,
+case-sensitive reserved names. Dynamic keys are raw associative-array keys and
+may be uppercase or mixed case. Mixins never add fields, so the consuming class
+must declare the state its abilities need.</p>
+<p><a id="flat-dynamic-attributes"></a></p>
+<h3 id="flat-dynamic-attributes"><a class="header" href="#flat-dynamic-attributes">Flat dynamic attributes</a></h3>
+<blockquote>
+<p><strong>Warning:</strong> A class with dynamic keys is more dangerous than a normal
+fixed-field class. The framework can only see ordinary associative-array
+entries and cannot validate key formats, value types, lifetimes, or index
+lists. It will not notice stale keys, missing index entries, or collisions
+with fixed fields. Correctness is the caller’s responsibility; use this
+pattern only when its shallow grouping is worth the risk.</p>
+</blockquote>
+<p>A flat class can simulate one level of shallow nesting with dynamic
+associative-array keys. The framework does not reserve a separator and does not
+parse these keys. Choose a separator such as <code>|</code> and use it consistently in the
+group. For example, a flat <code>Slot</code> instance can keep a fixed <code>slots</code> index and
+generate keys such as:</p>
+<pre><code class="language-bash">local -n self=$1
+
+self['001|sn']=030WBE100001
+self['001|pn']=03030WBE
+self['002|sn']=030WBE100002
+self['002|pn']=03030WBE
+
+# Keep the index in sync yourself.
+self[slots]='001 002'
+</code></pre>
+<p>The <code>slots</code> list is a normal fixed class field; the namespaced keys are dynamic
+instance data. The framework will not validate them, enumerate them, or keep the
+index synchronized. Dynamic keys may use uppercase or mixed case; what is a
+business identifier is not restricted by the framework.</p>
+<p>Metadata keys are wrapped with <code>$X</code> and matched exactly, so ordinary flat
+dynamic keys do not collide with them. Do not use the wrapped metadata forms for
+user keys.</p>
+<p>This pattern is for flat classes and shallow grouping only. It is not an <code>x</code>
+tree: do not use wrapped <code>{field}$X</code> keys, <code>x_insert</code>, <code>xo_set</code>, <code>xo_qset</code>, or
+<code>xo_get</code> for these keys. Use a tree class or object composition for genuine
+nested structures.</p>
+<p>Dynamic keys are not class-definition fields. Do not rely on <code>xo_obj_fire</code> or
+<code>XO_RESET_FIELDS</code> to clear them automatically: with a reset field list, only the
+listed fields are reset. Remove or reinitialize dynamic keys in <code>retire</code> /
+<code>born</code>, or before reusing the object.</p>
 <h2 id="public-methods-and-lifecycle-hooks"><a class="header" href="#public-methods-and-lifecycle-hooks">Public methods and lifecycle hooks</a></h2>
 <p>Methods receive the handle first. The convention for values is to return them
 in <code>REPLY</code>; a method can also write to standard output. The dispatcher returns
