@@ -61,6 +61,7 @@ declare -gA FlatDebugObj=(
     [{OBJMIX}$X]=''
     [hp]=10
     [tag]='flat'
+    ["a${X}b"]='xkey'
 )
 FlatDebug_hello () { REPLY='hello' ; }
 XO_CLASS_FLAT_OBJ_VARS[FlatDebugObj]=1
@@ -77,6 +78,7 @@ after=$(x_dump XO_CLASS_INHER_TREE '' 4 2) || { echo 'FAIL: dump after' ; exit 1
 grep -Fq '{FlatDebug}' /tmp/qq_debug_classes_test.txt || { echo 'FAIL: missing FlatDebug' ; exit 1 ; }
 grep -Fq '{hp} => 10' /tmp/qq_debug_classes_test.txt || { echo 'FAIL: missing flat attribute hp' ; exit 1 ; }
 grep -Fq '{tag} => flat' /tmp/qq_debug_classes_test.txt || { echo 'FAIL: missing flat attribute tag' ; exit 1 ; }
+grep -Fq '{a\u001cb} => xkey' /tmp/qq_debug_classes_test.txt || { echo 'FAIL: missing flat attribute containing X' ; exit 1 ; }
 grep -Fq '{hello} => own' /tmp/qq_debug_classes_test.txt || { echo 'FAIL: missing flat method hello' ; exit 1 ; }
 grep -Fq '{burn} => M_Debug' /tmp/qq_debug_classes_test.txt || { echo 'FAIL: missing mixin method burn source' ; exit 1 ; }
 grep -Fq '{retire} => Base' /tmp/qq_debug_classes_test.txt || { echo 'FAIL: missing inherited method retire source' ; exit 1 ; }

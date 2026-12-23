@@ -280,14 +280,20 @@ instance data. The framework will not validate them, enumerate them, or keep the
 index synchronized. Dynamic keys may use uppercase or mixed case; what is a
 business identifier is not restricted by the framework.
 
-Metadata keys are wrapped with `$X` and matched exactly, so ordinary flat
-dynamic keys do not collide with them. Do not use the wrapped metadata forms for
-user keys.
+Metadata keys are wrapped with `$X` and matched exactly. A user dynamic key may
+contain `$X` and use it as a custom delimiter (for example `slot${X}field`), or
+use any other separator, provided the complete key is not exactly one of the
+five metadata keys. `$X` is not a forbidden character in flat user keys.
+
+Using `$X` as the delimiter for flat dynamic keys is recommended for
+consistency with x-tree paths, for example `slot${X}field`. It is not required:
+flat classes do not parse these keys, so choose `$X`, `|`, or another delimiter
+according to the business data and readability.
 
 This pattern is for flat classes and shallow grouping only. It is not an `x`
-tree: do not use wrapped `{field}$X` keys, `x_insert`, `xo_set`, `xo_qset`, or
-`xo_get` for these keys. Use a tree class or object composition for genuine
-nested structures.
+tree: do not pass these keys to `x_insert`, `xo_set`, `xo_qset`, or `xo_get`,
+even if their text resembles `{field}$X`. Use a tree class or object
+composition for genuine nested structures.
 
 Dynamic keys are not class-definition fields. Do not rely on `xo_obj_fire` or
 `XO_RESET_FIELDS` to clear them automatically: with a reset field list, only the

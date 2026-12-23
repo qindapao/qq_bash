@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # 扁平类不变量：
-#   1) 扁平类对象（FLT=1）的键只能是：五个元键 + 小写/下划线开头的普通字段；
-#   2) 不允许出现任何 {..}$X 形式的非元键（说明剥离漏了）；
-#   3) 不允许出现 x 树内部节点（1.c.* / 1.k / 1.t / 1.s / max_index ...）。
+#   1) 五个元键按完整键精确匹配；其余键都是用户字段，允许包含 $X 和任意大小写；
+#   2) 不允许出现 x 树内部节点（1.c.* / 1.k / 1.t / 1.s / max_index ...）。
 # 这条用例是"扁平化"的守门员：以后有人往扁平类里塞树操作，这里直接红。
 STRAFE_PROJ_DIR=$(cd ../../src/strafe_bash && pwd -P)
 STRAFE_LIB_HOME=$(cd ../../src/bashlib && pwd -P)
@@ -32,21 +31,19 @@ declare -A META_OK=( ["{CLS}$X"]=1 ["{SUP}$X"]=1 ["{MIX}$X"]=1 ["{OBJMIX}$X"]=1 
 # 检查一个扁平类对象
 check_flat ()          # $1=对象变量名（类对象）
 {
-    local var=$1 bad_meta=0 bad_case=0 bad_tree=0 k
+    local var=$1 bad_tree=0 k
     local -n _o=$var
     for k in "${!_o[@]}" ; do
         [[ -n "${META_OK[$k]+_}" ]] && continue
-        if [[ "$k" == '{'* || "$k" == *'$X' ]] ; then
-            bad_meta=$((bad_meta+1))
-        elif [[ "$k" =~ ^[a-z_][a-z0-9_]*$ ]] ; then
-            :
-        else
-            bad_case=$((bad_case+1))     # 大写开头/带点/纯数字 -> 树节点或非法键
+        # 用户键允许包含 $X、大括号和任意大小写；只拦 x 树内部节点形式。
+        if [[ "$k" == max_index ||
+              "$k" =~ ^[0-9]+\.(k|s|t)$ ||
+              "$k" =~ ^[0-9]+\.c\. ]] ; then
+            bad_tree=$((bad_tree+1))
         fi
     done
     unset -n _o
-    check "$var: 非元键的 {\$X} 键" 0 "$bad_meta"
-    check "$var: 非法键名（树节点/大写）" 0 "$bad_case"
+    check "$var: x 树内部键" 0 "$bad_tree"
 }
 
 printf '\n== 扁平类不变量 ==\n'
