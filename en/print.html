@@ -6071,13 +6071,18 @@ self[slots]='001 002'
 instance data. The framework will not validate them, enumerate them, or keep the
 index synchronized. Dynamic keys may use uppercase or mixed case; what is a
 business identifier is not restricted by the framework.</p>
-<p>Metadata keys are wrapped with <code>$X</code> and matched exactly, so ordinary flat
-dynamic keys do not collide with them. Do not use the wrapped metadata forms for
-user keys.</p>
+<p>Metadata keys are wrapped with <code>$X</code> and matched exactly. A user dynamic key may
+contain <code>$X</code> and use it as a custom delimiter (for example <code>slot${X}field</code>), or
+use any other separator, provided the complete key is not exactly one of the
+five metadata keys. <code>$X</code> is not a forbidden character in flat user keys.</p>
+<p>Using <code>$X</code> as the delimiter for flat dynamic keys is recommended for
+consistency with x-tree paths, for example <code>slot${X}field</code>. It is not required:
+flat classes do not parse these keys, so choose <code>$X</code>, <code>|</code>, or another delimiter
+according to the business data and readability.</p>
 <p>This pattern is for flat classes and shallow grouping only. It is not an <code>x</code>
-tree: do not use wrapped <code>{field}$X</code> keys, <code>x_insert</code>, <code>xo_set</code>, <code>xo_qset</code>, or
-<code>xo_get</code> for these keys. Use a tree class or object composition for genuine
-nested structures.</p>
+tree: do not pass these keys to <code>x_insert</code>, <code>xo_set</code>, <code>xo_qset</code>, or <code>xo_get</code>,
+even if their text resembles <code>{field}$X</code>. Use a tree class or object
+composition for genuine nested structures.</p>
 <p>Dynamic keys are not class-definition fields. Do not rely on <code>xo_obj_fire</code> or
 <code>XO_RESET_FIELDS</code> to clear them automatically: with a reset field list, only the
 listed fields are reset. Remove or reinitialize dynamic keys in <code>retire</code> /

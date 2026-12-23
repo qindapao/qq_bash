@@ -4862,8 +4862,9 @@ self['002|pn']=03030WBE
 self[slots]='001 002'
 </code></pre>
 <p><code>slots</code> 是普通固定字段；命名空间键是动态实例数据。框架不会验证、枚举或同步它们。动态键可以大写或大小写混用；框架不限制业务标识符的写法。</p>
-<p>元键带有 <code>$X</code> 包装并按完整键精确匹配，因此普通的扁平动态键不会与它们冲突。不要用包装后的元键形式作为用户键。</p>
-<p>这种模式只适用于扁平类和浅层分组。它不是 <code>x</code> 树：不要使用包装键 <code>{field}$X</code>、<code>x_insert</code>、<code>xo_set</code>、<code>xo_qset</code> 或 <code>xo_get</code> 来处理这些键。真正嵌套的结构请使用树类或对象组合。</p>
+<p>元键带有 <code>$X</code> 包装并按完整键精确匹配。用户动态键可以包含 <code>$X</code> 并用它作为自定义分隔符（例如 <code>slot${X}field</code>），也可以使用其他分隔符；只要完整键不恰好等于五个元键即可。<code>$X</code> 不是扁平用户键的禁用字符。</p>
+<p>推荐把 <code>$X</code> 作为扁平动态键的分隔符，与 x 树保持同一套约定，例如 <code>slot${X}field</code>。这不是强制要求：扁平类不会解析这些键，具体采用 <code>$X</code>、<code>|</code> 还是其他分隔符，按业务数据和可读性选择即可。</p>
+<p>这种模式只适用于扁平类和浅层分组。它不是 <code>x</code> 树：不要把这些键交给 <code>x_insert</code>、<code>xo_set</code>、<code>xo_qset</code> 或 <code>xo_get</code>，即使它们的文本形似 <code>{field}$X</code>。真正嵌套的结构请使用树类或对象组合。</p>
 <p>动态键不是类定义字段。不要指望 <code>xo_obj_fire</code> 或 <code>XO_RESET_FIELDS</code> 自动清理它们；存在重置字段列表时，只会重置列表中的字段。请在 <code>retire</code> / <code>born</code> 中，或在复用对象前删除或重新初始化动态键。</p>
 <h2 id="公共方法与生命周期钩子"><a class="header" href="#公共方法与生命周期钩子">公共方法与生命周期钩子</a></h2>
 <p>方法首先接收句柄。值的约定是通过 <code>REPLY</code> 返回；方法也可以写入标准输出。分派函数会返回方法的退出状态。</p>
