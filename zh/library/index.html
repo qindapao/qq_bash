@@ -366,7 +366,7 @@ $ str_cut 'a:b:c' ':' -1
 $ printf '%s\n' "$REPLY"
 c
 </code></pre>
-<p>退出状态为 0 表示调用已完成；它并不总表示找到了值。有些辅助函数把状态当作数据（<code>float_compare</code>），或者对“未找到”返回非零值（<code>str_grep_first_line</code>、<code>array_delete_first_e</code>、<code>str_index_of</code>）。另一些辅助函数即使结果为“未找到”也返回 0（<code>array_index</code>）。在条件判断中或 <code>set -e</code> 下使用某个函数的状态之前，请先阅读该函数的约定。</p>
+<p>退出状态为 0 表示调用已完成；它并不总表示找到了值。有些辅助函数把状态当作数据（<code>float_compare</code>），或者对“未找到”返回非零值（<code>str_grep_first_line</code>、<code>str_index_of</code>）。另一些辅助函数即使结果为“未找到”也返回 0（<code>array_index</code>）。在条件判断中或 <code>set -e</code> 下使用某个函数的状态之前，请先阅读该函数的约定。</p>
 <p>数组和输出数组参数是变量名，而不是值。这些辅助函数会创建指向调用方变量的命名引用。不要把 <code>a</code>、<code>arr</code> 或 <code>ret_arr</code> 用作传入这些辅助函数的数组名：这些名称在某些辅助函数中会与局部引用名冲突，并曾导致 Bash 的名称引用循环警告和错误结果。请使用 <code>items</code>、<code>fields</code> 或 <code>out</code> 等描述性名称。</p>
 <p>UTF-8 字符串操作需要 UTF-8 的 <code>LC_CTYPE</code>；如果设置了 <code>LC_ALL</code>，它会覆盖其他 locale 设置。只有在 <code>LC_ALL</code> 为空时，<code>grammar_set_locale</code> 才会修改 locale 设置，否则会发出警告。少数辅助函数有意使用函数局部的 <code>LC_ALL=C</code> 来获得按字节或 ASCII 的语义（<code>str_bytes</code>、ASCII 数组排序以及 <code>float_compare</code> 中的 <code>awk</code> 调用）；它们不会改变调用方的 locale。参见 <a href="locale.html">Locale 要求</a>。</p>
 <p>除非页面另有说明（例如 <code>x_dump</code> 会打印树），辅助函数通过 <code>REPLY</code>、具名变量/数组或退出状态报告结果，而不是通过 stdout。</p>

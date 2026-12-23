@@ -384,8 +384,8 @@ c
 </code></pre>
 <p>A zero exit status means the call completed; it does not always mean that a
 value was found. Some helpers use the status as data (<code>float_compare</code>) or return
-nonzero for “not found” (<code>str_grep_first_line</code>, <code>array_delete_first_e</code>,
-<code>str_index_of</code>). Others return 0 even when the result is “not found”
+nonzero for “not found” (<code>str_grep_first_line</code>, <code>str_index_of</code>). Others return 0
+even when the result is “not found”
 (<code>array_index</code>). Read each function’s contract before using its status in a
 condition or under <code>set -e</code>.</p>
 <p>Array and output-array arguments are variable names, not values. These helpers
