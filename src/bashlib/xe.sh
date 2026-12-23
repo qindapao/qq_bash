@@ -124,8 +124,12 @@ x_push_leaf_fast ()
             tr_w_out+=("$tr_child_id" "$tr_prefix$tr_token$X")
     done
 
-    # Update the parent node's children list
-    tr_t[$tr_node.s]=${tr_children[*]@Q}
+    # Update the parent node's children list; zero-value calls must not leave .s="".
+    if ((${#tr_children[@]})); then
+        tr_t[$tr_node.s]=${tr_children[*]@Q}
+    else
+        unset -v 'tr_t[$tr_node.s]'
+    fi
 }
 
 # ===== 公开 API：有序数组写入 =====
@@ -528,7 +532,8 @@ x_id_rebuild ()
         if [[ "$new_token" != '<'*'>' ]] ; then
             tr_w_new["$new_parent_id.c.$new_token"]="$new_id"
         fi
-        tr_w_new[$new_parent_id.s]+=" ${new_token@Q}"
+        # Do not emit a leading space for the first child.
+        tr_w_new[$new_parent_id.s]+="${tr_w_new[$new_parent_id.s]:+ }${new_token@Q}"
     }
     x_walk $1 '' _x_id_rebuild_cb
 
