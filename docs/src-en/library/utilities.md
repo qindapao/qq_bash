@@ -563,9 +563,9 @@ bad rule rc=1
 
 Removes the first element whose value equals `VALUE` from an indexed array and
 returns 0. Remaining elements keep their original indices, so the array can have
-holes. Returns 1 when no element matches in a non-empty array; an empty array
-returns 0. Do not use this on an associative array: its key order is undefined,
-so "first" is not meaningful. Sets no `REPLY`.
+holes. A missing `VALUE` is a no-op and still returns 0 (idempotent deletion).
+Do not use this on an associative array: its key order is undefined, so "first"
+is not meaningful. Sets no `REPLY`.
 
 ```bash
 . ./src/bashlib/array.sh >/dev/null
@@ -589,7 +589,7 @@ after: 1 2 4 5 a 3 6
 $ printf 'indices: %s\n' "${!items[*]}"
 indices: 0 1 3 4 5 6
 $ array_delete_first_e items 'missing'; printf 'miss rc=%s\n' "$?"
-miss rc=1
+miss rc=0
 ```
 
 ### `array_delete_e ARRAY_NAME VALUE`
@@ -597,10 +597,9 @@ miss rc=1
 Removes every element whose value equals `VALUE` from an indexed or associative
 array. Holes remain in indexed arrays; keys are not renumbered. Sets no `REPLY`.
 
-The return status is not a reliable "found" flag. It is the loop's final status:
-it is 0 only when the last iterated element matched (or the array was empty), so
-it can be 1 even though earlier matches were removed. Check the resulting array
-rather than `$?`.
+The return status is always 0; deletion is idempotent whether or not any element
+matched. Check the resulting array if you need to know whether anything was
+removed.
 
 ```bash
 . ./src/bashlib/array.sh >/dev/null
@@ -618,7 +617,7 @@ $ items=(1 2 'a 3' 4 5 'a 3' 6)
 $ printf 'before: %s\n' "${items[*]}"
 before: 1 2 a 3 4 5 a 3 6
 $ array_delete_e items 'a 3'; printf 'rc=%s\n' "$?"
-rc=1
+rc=0
 $ printf 'after: %s\n' "${items[*]}"
 after: 1 2 4 5 6
 $ printf 'indices: %s\n' "${!items[*]}"

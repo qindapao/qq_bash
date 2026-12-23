@@ -90,8 +90,8 @@ c
 
 A zero exit status means the call completed; it does not always mean that a
 value was found. Some helpers use the status as data (`float_compare`) or return
-nonzero for "not found" (`str_grep_first_line`, `array_delete_first_e`,
-`str_index_of`). Others return 0 even when the result is "not found"
+nonzero for "not found" (`str_grep_first_line`, `str_index_of`). Others return 0
+even when the result is "not found"
 (`array_index`). Read each function's contract before using its status in a
 condition or under `set -e`.
 

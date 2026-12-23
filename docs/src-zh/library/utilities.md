@@ -465,7 +465,7 @@ bad rule rc=1
 
 ### `array_delete_first_e ARRAY_NAME VALUE`
 
-从索引数组中移除第一个值等于 `VALUE` 的元素并返回 0。其余元素保留原索引，因此数组中可能出现空洞。非空数组中没有元素匹配时返回 1；空数组返回 0。不要对关联数组使用它：其键的顺序未定义，因此“第一个”没有意义。不设置 `REPLY`。
+从索引数组中移除第一个值等于 `VALUE` 的元素并返回 0。其余元素保留原索引，因此数组中可能出现空洞。没有找到 `VALUE` 时什么也不做，也返回 0（幂等删除）。不要对关联数组使用它：其键的顺序未定义，因此“第一个”没有意义。不设置 `REPLY`。
 
 ```bash
 . ./src/bashlib/array.sh >/dev/null
@@ -489,14 +489,14 @@ after: 1 2 4 5 a 3 6
 $ printf 'indices: %s\n' "${!items[*]}"
 indices: 0 1 3 4 5 6
 $ array_delete_first_e items 'missing'; printf 'miss rc=%s\n' "$?"
-miss rc=1
+miss rc=0
 ```
 
 ### `array_delete_e ARRAY_NAME VALUE`
 
 从索引数组或关联数组中移除所有值等于 `VALUE` 的元素。索引数组中的空洞会保留；键不会重新编号。不设置 `REPLY`。
 
-返回状态不是可靠的“找到”标志。它是循环的最终状态：只有最后迭代的元素匹配（或数组为空）时才为 0，因此即使之前的匹配项已被移除，它也可能为 1。请检查结果数组，而不是 `$?`。
+返回状态始终为 0；是否找到过匹配项都不影响这个状态，删除是幂等的。如果需要知道是否实际移除了元素，请检查结果数组。
 
 ```bash
 . ./src/bashlib/array.sh >/dev/null
@@ -514,7 +514,7 @@ $ items=(1 2 'a 3' 4 5 'a 3' 6)
 $ printf 'before: %s\n' "${items[*]}"
 before: 1 2 a 3 4 5 a 3 6
 $ array_delete_e items 'a 3'; printf 'rc=%s\n' "$?"
-rc=1
+rc=0
 $ printf 'after: %s\n' "${items[*]}"
 after: 1 2 4 5 6
 $ printf 'indices: %s\n' "${!items[*]}"
