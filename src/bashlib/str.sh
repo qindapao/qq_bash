@@ -3,6 +3,14 @@ declare -gA _BASHLIB_IMPORTED
 
 . "${BASH_SOURCE[0]%/*}/grammar.sh"
 
+# Locale contract:
+# - Character-oriented helpers (${#s}, ${s:i:1}, character classes, or awk
+#   character indexing) require UTF-8 LC_CTYPE. grammar.sh configures it and
+#   warns if LC_ALL overrides it.
+# - Do not add local LC_ALL=C to those helpers: byte slicing can split UTF-8
+#   characters (e.g. str_common_prefix over two different CJK letters).
+# - Only explicitly byte-oriented helpers use local LC_ALL=C, e.g. str_bytes.
+
 readonly _STR_BUILT_IN_THRESHOLDS=3000
 # readonly _STR_BUILT_IN_THRESHOLDS=-1
 
