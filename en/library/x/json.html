@@ -419,7 +419,7 @@ x_dump r
         0(4) = true\u001c
         1(5) = null\u001c
     {a}(6) =&gt; 1\u001c
-    max_index =&gt; 7
+    next =&gt; 7
 </code></pre>
 <pre><code class="language-bash">declare -A e=()
 x_from_json e '[{"a":1},{"b":2}]' 0
@@ -428,7 +428,7 @@ x_dump e
 <p>Output:</p>
 <pre><code class="language-text">e(1) -&gt;
     {a}(2) =&gt; 1\u001c
-    max_index =&gt; 3
+    next =&gt; 3
 </code></pre>
 <p><code>x_get_arg_limits</code> reports the command-line budget used by <code>x_to_json</code>:</p>
 <pre><code class="language-text">x_get_arg_limits OUT_ASSOC [ARG_COUNT]
@@ -553,12 +553,12 @@ a(1) -&gt;
     1(3)
         0(4) = x
         1(5) = y
-    max_index =&gt; 6
+    next =&gt; 6
 popped=x y
 --- after ---
 a(1) -&gt;
     0(2) = keep
-    max_index =&gt; 6
+    next =&gt; 6
 </code></pre>
 <p>Changed: the last element was flattened into <code>out</code> and removed.</p>
 <p><code>x_flat_to_tree</code> writes a flat layer as a subtree. It deletes the target first,
@@ -595,13 +595,13 @@ x_dump a
 a(1) -&gt;
     {list}(2)
         {old}(3) =&gt; 1
-    max_index =&gt; 4
+    next =&gt; 4
 --- after ---
 a(1) -&gt;
     {list}(4)
         0(5) = x
         1(6) = y
-    max_index =&gt; 7
+    next =&gt; 7
 </code></pre>
 <p>Changed: the old object under <code>{list}</code> was replaced by an array of the flat
 values.</p>
@@ -628,13 +628,13 @@ x_dump c
 <pre><code class="language-text">--- before ---
 c(1) -&gt;
     []\u001c
-    max_index =&gt; 2
+    next =&gt; 2
 --- after ---
 c(1) -&gt;
     0(2)
         0(3) = a
         1(4) = b
-    max_index =&gt; 5
+    next =&gt; 5
 </code></pre>
 <p>Changed: the flat array became one new array element.</p>
 <h2 id="search"><a class="header" href="#search">Search</a></h2>

@@ -1907,7 +1907,7 @@ t(1) -&gt;
         1(5) = two
     {meta}(6)
         {owner}(7) =&gt; Ada
-    max_index =&gt; 8
+    next =&gt; 8
 --- after deleting {items}[1] ---
 t(1) -&gt;
     {name}(2) =&gt; Lattice
@@ -1915,10 +1915,10 @@ t(1) -&gt;
         0(4) = one
     {meta}(6)
         {owner}(7) =&gt; Ada
-    max_index =&gt; 8
+    next =&gt; 8
 </code></pre>
 <p><code>x_iter</code> 的每一行依次为：节点种类（从其 <code>X_NODE_KIND_*</code> 常量映射为可读名称）、索引标记、值、物理标记和节点 ID。<code>x_dump</code> 会在括号中打印节点 ID。转储值中的控制分隔符会转义为 <code>\u001c</code>；存储的标记仍然是 <code>$X_VALUE_TRUE</code>、<code>$X_VALUE_NULL</code> 等的值。</p>
-<p>删除 <code>{items}[1]</code> 会移除该节点及其子树。剩余的数组元素保留其物理 ID，数组节点仍然保留。根节点的 <code>max_index</code> 不会减小；ID 不会被复用。参见<a href="#删除-1">删除</a>。</p>
+<p>删除 <code>{items}[1]</code> 会移除该节点及其子树。剩余的数组元素保留其物理 ID，数组节点仍然保留。根节点的 <code>next</code> 不会减小；ID 不会被复用。参见<a href="#删除-1">删除</a>。</p>
 <h2 id="叶子可以包含什么"><a class="header" href="#叶子可以包含什么">叶子可以包含什么</a></h2>
 <p>叶子通常是原始字符串。对于 JSON 类型，请使用标记常量：</p>
 <div class="table-wrapper">
@@ -1951,7 +1951,7 @@ t(1) -&gt;
 <p>实现说明与规则见 <a href="https://github.com/qindapao/qq_bash/blob/main/DEVELOP.md#the-x-tree"><code>DEVELOP.md</code></a>。</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="节点模型与路径"><a class="header" href="#节点模型与路径">节点模型与路径</a></h1>
-<p><code>x</code> 树是一个关联数组，包含一个根节点、它的后代以及一个 <code>max_index</code> 记账条目。根节点具有常量 ID <code>X_ROOT_ID</code>。值存储在路径末端；对象和数组是带有子节点的节点。所有 API 函数接收的都是树数组的<strong>名称</strong>，而不是数组值。</p>
+<p><code>x</code> 树是一个关联数组，包含一个根节点、它的后代以及一个 <code>next</code> 记账条目。根节点具有常量 ID <code>X_ROOT_ID</code>。值存储在路径末端；对象和数组是带有子节点的节点。所有 API 函数接收的都是树数组的<strong>名称</strong>，而不是数组值。</p>
 <h2 id="标记"><a class="header" href="#标记">标记</a></h2>
 <p>路径是由全局分隔符 <code>$X</code> 分隔并终止的一串标记。面向用户的示例写 <code>$X</code>，而不是字面的控制字符：</p>
 <pre><code class="language-text">{name}             object key "name"
@@ -1973,12 +1973,12 @@ x_dump t
 <pre><code class="language-text">--- before ---
 t(1) -&gt;
     {}\u001c
-    max_index =&gt; 2
+    next =&gt; 2
 --- after ---
 t(1) -&gt;
     {a}(2)
         {b}(3) =&gt; value
-    max_index =&gt; 4
+    next =&gt; 4
 </code></pre>
 <p>变化：对象路径已创建，且 <code>{a}{b}</code> 被设置为 <code>value</code>。</p>
 <p>空路径（<code>""</code>）表示根节点，对于那些允许起始节点的 API 是合法的。<code>x_key_is_valid</code> 检查分隔符的位置：它拒绝空字符串、开头的 <code>$X</code>、相邻分隔符以及缺少末尾 <code>$X</code> 的路径。它不会验证每个标记的形状。解析标记的 API 对错误标记使用 <code>X_RET_ENUM_KEY_IS_INVALID</code>，对错误分隔符或为空的必需键使用 <code>X_RET_ENUM_KEY_IS_NULL</code>。</p>
@@ -2046,20 +2046,20 @@ esac
 <p><a id="node-ids"></a></p>
 <h2 id="节点-id"><a class="header" href="#节点-id">节点 ID</a></h2>
 <ul>
-<li>根 ID 是 <code>X_ROOT_ID</code>。<code>x_init</code> 会为下一个新节点初始化 <code>max_index</code>。</li>
-<li>每个新创建的非根节点都会取用当前的 <code>max_index</code> 并推进它。对象键、数组元素和空容器都会消耗 ID。</li>
+<li>根 ID 是 <code>X_ROOT_ID</code>。<code>x_init</code> 会为下一个新节点初始化 <code>next</code>。</li>
+<li>每个新创建的非根节点都会取用当前的 <code>next</code> 并推进它。对象键、数组元素和空容器都会消耗 ID。</li>
 <li>删除节点会移除它及其后代，但不会重新编号兄弟节点，也不会复用 ID。</li>
 <li>ID 只在一棵树内有效。树 <code>t</code> 中的 ID 在树 <code>u</code> 中毫无意义。</li>
-<li><code>x_get_tree</code> 将子树复制到一棵新树中；副本的根使用 <code>X_ROOT_ID</code>，而被复制的子节点 ID 保持不变，源树的 <code>max_index</code> 也会保留（因此 ID 可能稀疏）。它不会压缩 ID。</li>
+<li><code>x_get_tree</code> 将子树复制到一棵新树中；副本的根使用 <code>X_ROOT_ID</code>，而被复制的子节点 ID 保持不变，源树的 <code>next</code> 也会保留（因此 ID 可能稀疏）。它不会压缩 ID。</li>
 <li><code>x_graft</code>、<code>x_insert</code>、<code>x_flat_to_tree</code> 以及各个 push 辅助函数会在目标树中分配新 ID。</li>
 <li><code>x_rebuild_from_dump</code> 和 <code>x_id_rebuild</code> 会生成新的紧凑 ID。</li>
 </ul>
 <p>ID 是匹配/记账用的标记，不是稳定的业务标识符。应持久化逻辑路径、转储文本或 JSON，而不是物理 ID。如果数组元素发生移动，它的 ID 保持不变，但逻辑索引会改变。</p>
 <h2 id="重建"><a class="header" href="#重建">重建</a></h2>
-<p><code>x_id_rebuild TREE OUT</code> 将 <code>TREE</code> 的紧凑副本写入已声明的关联数组 <code>OUT</code>。ID 在 <code>X_ROOT_ID</code> 之后按 <code>x_walk</code> 访问顺序重新分配，并将 <code>OUT[max_index]</code> 设置为下一个可用 ID。输入树保持不变。<strong>这不是原地操作：</strong> <code>OUT</code> 必须是另一个数组。如果为两个参数传入相同的名称，就会在遍历输入之前先清空它。</p>
-<p><code>x_equals A B</code> 比较逻辑数据：根种类、每个逻辑索引路径、节点种类和叶子值，包括数组顺序。它忽略物理 ID 和 <code>max_index</code>。因此，相等性比较不需要重建；仅当需要紧凑/规范 ID 时才使用 <code>x_id_rebuild</code>。参见<a href="#equality-and-ids">遍历、转储与重建</a>。</p>
+<p><code>x_id_rebuild TREE OUT</code> 将 <code>TREE</code> 的紧凑副本写入已声明的关联数组 <code>OUT</code>。ID 在 <code>X_ROOT_ID</code> 之后按 <code>x_walk</code> 访问顺序重新分配，并将 <code>OUT[next]</code> 设置为下一个可用 ID。输入树保持不变。<strong>这不是原地操作：</strong> <code>OUT</code> 必须是另一个数组。如果为两个参数传入相同的名称，就会在遍历输入之前先清空它。</p>
+<p><code>x_equals A B</code> 比较逻辑数据：根种类、每个逻辑索引路径、节点种类和叶子值，包括数组顺序。它忽略物理 ID 和 <code>next</code>。因此，相等性比较不需要重建；仅当需要紧凑/规范 ID 时才使用 <code>x_id_rebuild</code>。参见<a href="#equality-and-ids">遍历、转储与重建</a>。</p>
 <h2 id="从转储重建"><a class="header" href="#从转储重建">从转储重建</a></h2>
-<p><code>x_dump</code> 输出逻辑树数据加上节点 ID 的可读表示。<code>x_rebuild_from_dump OUT DUMP</code> 将该表示解析为一棵新树。转储中的 <code>max_index</code> 行会被忽略；ID 和 <code>max_index</code> 会重新生成。重建支持转义的键、多行键和值、空容器以及数组。用作交换数据的转储应作为单个字符串传入，例如用 <code>dump=$(x_dump t)</code> 捕获。</p>
+<p><code>x_dump</code> 输出逻辑树数据加上节点 ID 的可读表示。<code>x_rebuild_from_dump OUT DUMP</code> 将该表示解析为一棵新树。转储中的 <code>next</code> 行会被忽略；ID 和 <code>next</code> 会重新生成。重建支持转义的键、多行键和值、空容器以及数组。用作交换数据的转储应作为单个字符串传入，例如用 <code>dump=$(x_dump t)</code> 捕获。</p>
 <h2 id="验证与平台限制"><a class="header" href="#验证与平台限制">验证与平台限制</a></h2>
 <ul>
 <li><code>$X</code> 是保留的结构字符。树一旦存在，就不要更改 <code>X</code>；它可修改只是为了让测试能在子 shell 中覆盖它。</li>
@@ -2112,7 +2112,7 @@ fi
 <ul>
 <li><strong>参数：</strong> 输出关联数组名称；树名称；路径；可选的预解析起始对（要么两者都提供，要么都不提供；普通调用方会省略它们）。</li>
 <li><strong>读取：</strong> 目标节点及其所有后代；当 <code>PATH</code> 为空时读取整棵树。</li>
-<li><strong>写入：</strong> <code>OUT_ASSOC</code>，先清空为空数组，然后填充一棵新树，其根使用 <code>X_ROOT_ID</code>。被复制的子节点 ID 和源 <code>max_index</code> 会保留，因此它们可能稀疏。</li>
+<li><strong>写入：</strong> <code>OUT_ASSOC</code>，先清空为空数组，然后填充一棵新树，其根使用 <code>X_ROOT_ID</code>。被复制的子节点 ID 和源 <code>next</code> 会保留，因此它们可能稀疏。</li>
 <li><strong>返回：</strong> <code>X_RET_ENUM_OK</code>；<code>X_RET_ENUM_KEY_IS_LEAF</code>；<code>X_RET_ENUM_KEY_IS_NOTFOUND</code>；<code>X_RET_ENUM_KEY_IS_INVALID</code>；<code>X_RET_ENUM_KEY_OUT_OF_INDEX</code>；<code>X_RET_ENUM_KEY_IS_NULL</code>。</li>
 <li><strong>副作用：</strong> 即使调用无法解析路径，<code>OUT_ASSOC</code> 也会被清空。源树不会被修改。</li>
 </ul>
@@ -2130,7 +2130,7 @@ fi
 sub(1) -&gt;
     0(4) = one
     1(5) = two
-    max_index =&gt; 8
+    next =&gt; 8
 </code></pre>
 <p>单个叶子值使用 <code>x_get_leaf</code>，嵌套对象或数组使用 <code>x_get_tree</code>。<code>x_get_tree</code> 不会压缩 ID。</p>
 <pre><code class="language-text">x_get_node_type TREE NODE_OR_PATH [id|path]
@@ -2196,12 +2196,12 @@ x_dump a
 <pre><code class="language-text">--- before ---
 a(1) -&gt;
     {p}(2) =&gt; null\u001c
-    max_index =&gt; 3
+    next =&gt; 3
 --- after ---
 a(1) -&gt;
     {p}(2)
         {c}(3) =&gt; value
-    max_index =&gt; 4
+    next =&gt; 4
 </code></pre>
 <p>变化：null 叶子 <code>{p}</code> 变成了对象，并新增了子节点 <code>{c}</code>。</p>
 <p><a id="arrays"></a></p>
@@ -2227,7 +2227,7 @@ x_dump b
 <pre><code class="language-text">--- before ---
 b(1) -&gt;
     []\u001c
-    max_index =&gt; 2
+    next =&gt; 2
 --- after ---
 b(1) -&gt;
     0(6) = first
@@ -2236,7 +2236,7 @@ b(1) -&gt;
     3(3) = null\u001c
     4(4) = null\u001c
     5(5) = d
-    max_index =&gt; 8
+    next =&gt; 8
 </code></pre>
 <p>变化：<code>[3]</code> 用 null 扩展了数组，<code>(0)</code> 在头部插入了 <code>first</code>，<code>(2)</code> 插入 <code>mid</code> 并发生移位。<code>(0)</code> 是真正的头部插入，而不是对索引 0 赋值。插入或删除元素时，后续元素会移动到新的逻辑索引；它们的物理 ID 保持不变。已有的 <code>[i]</code> 索引在调用时解析。</p>
 <p><code>x_array_push</code> 直接向已有的数组节点追加元素：</p>
@@ -2262,14 +2262,14 @@ x_dump a
 <pre><code class="language-text">--- before ---
 a(1) -&gt;
     []\u001c
-    max_index =&gt; 2
+    next =&gt; 2
 first id=2
 second id=3
 --- after ---
 a(1) -&gt;
     0(2) = one
     1(3) = two
-    max_index =&gt; 4
+    next =&gt; 4
 </code></pre>
 <p>这些封装函数提供有序的 push/unshift/pop/shift 操作：</p>
 <pre><code class="language-text">x_push_leaf   TREE PARENT_PATH VALUE        [OUT_ARRAY]
@@ -2305,12 +2305,12 @@ x_dump d
 <pre><code class="language-text">--- before ---
 d(1) -&gt;
     {}\u001c
-    max_index =&gt; 2
+    next =&gt; 2
 --- after ---
 d(1) -&gt;
     {a}(2)
         {b}(3) =&gt; 1
-    max_index =&gt; 4
+    next =&gt; 4
 </code></pre>
 <p><code>x_insert_token_dict</code> 写入一层直接子节点。标记是<strong>不带</strong>末尾 <code>$X</code> 的对象键，例如 <code>{a}</code>，或者是已存在的叶子/预分配的 <code>&lt;id&gt;</code> 标记。当父 ID 参数为空时，它从物理前缀解析父节点；当显式给出 ID 时，它不会验证 ID/前缀配对。它返回 <code>X_RET_ENUM_OK</code>，父路径缺失时返回 <code>X_RET_ENUM_KEY_IS_NOTFOUND</code>，前缀分隔符无效时返回 <code>X_RET_ENUM_KEY_IS_NULL</code>，自动定位的父节点是叶子时返回 <code>X_RET_ENUM_KEY_UP_LEV_TYPE_MISMATCH</code>。标记参数不会被验证。它不会解释 <code>[i]</code> 或 <code>()</code>：这些会被存储为字面对象键，因此不要传入数组标记。传入带末尾 <code>$X</code> 的标记同样属于误用，会产生格式错误的键数据。不要用它覆盖空容器目标；它假定该路径是叶子或者是新路径。</p>
 <pre><code class="language-bash">declare -A k=()
@@ -2326,13 +2326,13 @@ x_dump k
 <pre><code class="language-text">--- before ---
 k(1) -&gt;
     {meta}(2) =&gt; {}\u001c
-    max_index =&gt; 3
+    next =&gt; 3
 --- after ---
 k(1) -&gt;
     {meta}(2)
         {role}(3) =&gt; admin
         {team}(4) =&gt; core
-    max_index =&gt; 5
+    next =&gt; 5
 </code></pre>
 <p>只要路径可能需要类型升级、数组语义或处理不受信任的输入，就应使用 <code>x_insert</code>。有关性能方面的理由，参见 <a href="https://github.com/qindapao/qq_bash/blob/main/DEVELOP.md#choosing-an-insert-api"><code>DEVELOP.md</code></a>。</p>
 <h2 id="删除"><a class="header" href="#删除">删除</a></h2>
@@ -2360,13 +2360,13 @@ a(1) -&gt;
     {a}(2)
         {deep}(3) =&gt; 1
     {b}(4) =&gt; 2
-    max_index =&gt; 5
+    next =&gt; 5
 --- after ---
 a(1) -&gt;
     {b}(4) =&gt; 2
-    max_index =&gt; 5
+    next =&gt; 5
 </code></pre>
-<p>变化：<code>{a}</code> 子树已被移除；<code>{b}</code> 和 <code>max_index</code> 没有重新编号。删除不存在的键或越界的数组索引是成功的空操作。完整规则和前后对比示例参见<a href="#删除-1">删除</a>。</p>
+<p>变化：<code>{a}</code> 子树已被移除；<code>{b}</code> 和 <code>next</code> 没有重新编号。删除不存在的键或越界的数组索引是成功的空操作。完整规则和前后对比示例参见<a href="#删除-1">删除</a>。</p>
 <h2 id="多次插入"><a class="header" href="#多次插入">多次插入</a></h2>
 <pre><code class="language-text">x_inserts TREE OUT_ARRAY_OR_EMPTY KEY1 VALUE1 KEY2 VALUE2 ...
 </code></pre>
@@ -2394,14 +2394,14 @@ x_dump a
 <pre><code class="language-text">--- before ---
 a(1) -&gt;
     {cfg}(2) =&gt; {}\u001c
-    max_index =&gt; 3
+    next =&gt; 3
 leaves: &lt;3&gt; &lt;{cfg}|{host}|&gt; &lt;4&gt; &lt;{cfg}|{port}|&gt;
 --- after ---
 a(1) -&gt;
     {cfg}(2)
         {host}(3) =&gt; localhost
         {port}(4) =&gt; 5432
-    max_index =&gt; 5
+    next =&gt; 5
 </code></pre>
 <p>变化：空的 <code>{cfg}</code> 对象新增了 <code>{host}</code> 和 <code>{port}</code>；输出数组保存每个叶子的节点 ID 和物理键。</p>
 <h2 id="嫁接子树"><a class="header" href="#嫁接子树">嫁接子树</a></h2>
@@ -2425,7 +2425,7 @@ x_dump a
 <pre><code class="language-text">--- before ---
 a(1) -&gt;
     {}\u001c
-    max_index =&gt; 2
+    next =&gt; 2
 mount id=2 key={copy}|
 --- after ---
 a(1) -&gt;
@@ -2433,7 +2433,7 @@ a(1) -&gt;
         {a}(3) =&gt; 1
         {b}(4)
             {c}(5) =&gt; 2
-    max_index =&gt; 6
+    next =&gt; 6
 </code></pre>
 <p>变化：源子树已挂载到 <code>{copy}</code> 下；输出对报告的是挂载节点。</p>
 <div style="break-before: page; page-break-before: always;"></div>
@@ -2445,7 +2445,7 @@ a(1) -&gt;
 <li><strong>读取/写入：</strong> <code>TREE</code>。</li>
 <li><strong>写入：</strong> 移除目标及其所有后代。如果 <code>OUT_ARRAY</code> 非空，则先清空它，并在确实移除节点时接收两个元素：被移除节点的 ID 及其物理路径。缺失的路径会使其保持为空。空的 <code>PATH</code> 会重置树并返回 <code>("1" "")</code>。</li>
 <li><strong>返回：</strong> <code>X_RET_ENUM_OK</code> 表示删除或幂等的缺失/越界删除；无效标记返回 <code>X_RET_ENUM_KEY_IS_INVALID</code>；空/无效分隔符返回 <code>X_RET_ENUM_KEY_IS_NULL</code>。</li>
-<li><strong>副作用：</strong> 如果最后一个子节点被移除，父节点会保留为空容器。ID 和 <code>max_index</code> 从不减小，已删除的 ID 不会被复用。</li>
+<li><strong>副作用：</strong> 如果最后一个子节点被移除，父节点会保留为空容器。ID 和 <code>next</code> 从不减小，已删除的 ID 不会被复用。</li>
 </ul>
 <pre><code class="language-bash">declare -A t=()
 x_init t "$X_TYPE_OBJ"
@@ -2464,12 +2464,12 @@ t(1) -&gt;
     {a}(2)
         {deep}(3) =&gt; 1
     {b}(4) =&gt; 2
-    max_index =&gt; 5
+    next =&gt; 5
 removed id=2 key={a}|
 --- after ---
 t(1) -&gt;
     {b}(4) =&gt; 2
-    max_index =&gt; 5
+    next =&gt; 5
 </code></pre>
 <p>变化：<code>{a}</code> 子树已被移除；输出对标识了被移除的节点。</p>
 <h2 id="移除了什么"><a class="header" href="#移除了什么">移除了什么</a></h2>
@@ -2497,13 +2497,13 @@ x_dump r
 <pre><code class="language-text">--- before ---
 r(1) -&gt;
     0(2) = x
-    max_index =&gt; 3
+    next =&gt; 3
 --- after ---
 r(1) -&gt;
     []\u001c
-    max_index =&gt; 2
+    next =&gt; 2
 </code></pre>
-<p>变化：根数组被保留，其子节点被移除，<code>max_index</code> 针对空树重置；根 ID 保持为 <code>X_ROOT_ID</code>。</p>
+<p>变化：根数组被保留，其子节点被移除，<code>next</code> 针对空树重置；根 ID 保持为 <code>X_ROOT_ID</code>。</p>
 <h2 id="被移除节点列表"><a class="header" href="#被移除节点列表">被移除节点列表</a></h2>
 <p>可选输出数组接收的是被移除节点的物理路径，而不是索引路径。这对于跟踪 ID 很有用，但该路径是内部数据，在 ID 重建后可能会改变。上面的主示例打印 <code>removed id=2 key={a}|</code>。对于数组元素，物理路径包含其 <code>&lt;id&gt;</code> 标记（例如 <code>{items}|&lt;5&gt;|</code>），而不是逻辑索引 <code>[1]</code>。</p>
 <p><a href="#arrays">读取与写入</a>中的 pop/shift 辅助函数会在读取元素后调用 <code>x_delete</code>。</p>
@@ -2700,7 +2700,7 @@ done
 </tbody>
 </table>
 </div>
-<p>默认会打印 ID、值和数组索引，并保留对象插入顺序。头部是 <code>NAME(root_id) -&gt; PHYSICAL_PREFIX</code>（根节点为空）。对象子节点打印 <code>{key}(id) =&gt; value</code>；数组子节点打印 <code>index(id) = value</code>。非空容器没有 <code>=&gt;</code>/<code>=</code> 值，最后一行是 <code>max_index =&gt; N</code>。值中的控制字符（包括分隔符）会被转义（例如 <code>\u001c</code>）。多行键/值使用 <code>|</code> 续行；转储设计为可往返。可选前缀出现在 <code>-&gt;</code> 之后。</p>
+<p>默认会打印 ID、值和数组索引，并保留对象插入顺序。头部是 <code>NAME(root_id) -&gt; PHYSICAL_PREFIX</code>（根节点为空）。对象子节点打印 <code>{key}(id) =&gt; value</code>；数组子节点打印 <code>index(id) = value</code>。非空容器没有 <code>=&gt;</code>/<code>=</code> 值，最后一行是 <code>next =&gt; N</code>。值中的控制字符（包括分隔符）会被转义（例如 <code>\u001c</code>）。多行键/值使用 <code>|</code> 续行；转储设计为可往返。可选前缀出现在 <code>-&gt;</code> 之后。</p>
 <pre><code class="language-bash">fixture
 x_dump t '' 4 15
 </code></pre>
@@ -2712,7 +2712,7 @@ x_dump t '' 4 15
     {meta}(6)
         {owner}(7) =&gt; Ada
     {name}(2) =&gt; Lattice
-    max_index =&gt; 8
+    next =&gt; 8
 </code></pre>
 <p>掩码 15 增加了对象键排序；请将 <code>{items}</code>、<code>{meta}</code>、<code>{name}</code> 的顺序与 README 中的默认转储进行比较。</p>
 <pre><code class="language-text">x_rebuild_from_dump OUT_ASSOC DUMP_STRING
@@ -2722,7 +2722,7 @@ x_dump t '' 4 15
 <li><strong>读取：</strong> 由 <code>x_dump</code> 生成的转储文本或兼容的转储。</li>
 <li><strong>写入：</strong> <code>OUT_ASSOC</code>，先清空，然后填充重建后的树。</li>
 <li><strong>返回：</strong> <code>X_RET_ENUM_OK</code>；空/无效转储返回 <code>X_RET_ENUM_TREE_IS_INVALID</code>；其他插入常量可能会继续传播。</li>
-<li><strong>副作用：</strong> <code>max_index</code> 和物理 ID 会重新生成；转储中的 <code>max_index</code> 行会被忽略。支持转义的键、多行键/值、空容器以及数组。</li>
+<li><strong>副作用：</strong> <code>next</code> 和物理 ID 会重新生成；转储中的 <code>next</code> 行会被忽略。支持转义的键、多行键/值、空容器以及数组。</li>
 </ul>
 <pre><code class="language-bash">fixture
 x_delete t "{name}$X"
@@ -2742,7 +2742,7 @@ t(1) -&gt;
         1(5) = two
     {meta}(6)
         {owner}(7) =&gt; Ada
-    max_index =&gt; 8
+    next =&gt; 8
 --- rebuilt ---
 r(1) -&gt;
     {items}(2)
@@ -2750,7 +2750,7 @@ r(1) -&gt;
         1(4) = two
     {meta}(5)
         {owner}(6) =&gt; Ada
-    max_index =&gt; 7
+    next =&gt; 7
 </code></pre>
 <p>变化：源树仍然具有稀疏 ID；重建后的树是紧凑的。</p>
 <p>持久化时请使用 JSON 或转储格式；不要用 <code>declare -p</code> 保存树并在稍后 source 它。</p>
@@ -2758,7 +2758,7 @@ r(1) -&gt;
 <h2 id="相等性与-id"><a class="header" href="#相等性与-id">相等性与 ID</a></h2>
 <pre><code class="language-text">x_equals TREE_A TREE_B
 </code></pre>
-<p><code>x_equals</code> 遍历两棵树，比较根种类、每个逻辑索引路径、每个节点的种类以及每个叶子值。数组顺序有意义；对象键顺序没有意义。它忽略物理 ID 和 <code>max_index</code>，因此不需要重建 ID：</p>
+<p><code>x_equals</code> 遍历两棵树，比较根种类、每个逻辑索引路径、每个节点的种类以及每个叶子值。数组顺序有意义；对象键顺序没有意义。它忽略物理 ID 和 <code>next</code>，因此不需要重建 ID：</p>
 <pre><code class="language-bash">fixture
 if x_equals t t; then
     printf 'trees are equal\n'
@@ -2772,7 +2772,7 @@ fi
 <p>逻辑相等时返回 <code>X_RET_ENUM_OK</code>，否则返回 <code>X_RET_ENUM_TREE_IS_NOT_SAME</code>；后者还会在 stderr 上打印诊断信息。</p>
 <pre><code class="language-text">x_id_rebuild OLD_TREE NEW_TREE
 </code></pre>
-<p><code>x_id_rebuild</code> 将 <code>OLD_TREE</code> 的紧凑副本写入已声明的关联数组 <code>NEW_TREE</code>。ID 在 <code>X_ROOT_ID</code> 之后按 <code>x_walk</code> 访问顺序重新分配，并将 <code>NEW_TREE[max_index]</code> 设置为下一个可用 ID。旧树保持不变。<strong>它不是原地操作：</strong> 请使用两个不同的数组名称。传入相同名称会在遍历输入之前先清空它。新 ID 是内部标识符；请用 <code>x_equals</code> 比较数据，而不是比较 ID。</p>
+<p><code>x_id_rebuild</code> 将 <code>OLD_TREE</code> 的紧凑副本写入已声明的关联数组 <code>NEW_TREE</code>。ID 在 <code>X_ROOT_ID</code> 之后按 <code>x_walk</code> 访问顺序重新分配，并将 <code>NEW_TREE[next]</code> 设置为下一个可用 ID。旧树保持不变。<strong>它不是原地操作：</strong> 请使用两个不同的数组名称。传入相同名称会在遍历输入之前先清空它。新 ID 是内部标识符；请用 <code>x_equals</code> 比较数据，而不是比较 ID。</p>
 <pre><code class="language-bash">fixture
 declare -A ids=()
 printf '%s\n' '--- source ---'
@@ -2790,7 +2790,7 @@ t(1) -&gt;
         1(5) = two
     {meta}(6)
         {owner}(7) =&gt; Ada
-    max_index =&gt; 8
+    next =&gt; 8
 --- rebuilt ---
 ids(1) -&gt;
     {name}(2) =&gt; Lattice
@@ -2799,7 +2799,7 @@ ids(1) -&gt;
         1(7) = two
     {meta}(4)
         {owner}(5) =&gt; Ada
-    max_index =&gt; 8
+    next =&gt; 8
 </code></pre>
 <p>变化：若干 ID 发生了变化，但逻辑树保持不变；源树未变。有关 ID 如何分配，参见<a href="#node-ids">节点 ID</a>。</p>
 <div style="break-before: page; page-break-before: always;"></div>
@@ -2886,7 +2886,7 @@ x_dump r
         0(4) = true\u001c
         1(5) = null\u001c
     {a}(6) =&gt; 1\u001c
-    max_index =&gt; 7
+    next =&gt; 7
 </code></pre>
 <pre><code class="language-bash">declare -A e=()
 x_from_json e '[{"a":1},{"b":2}]' 0
@@ -2895,7 +2895,7 @@ x_dump e
 <p>输出：</p>
 <pre><code class="language-text">e(1) -&gt;
     {a}(2) =&gt; 1\u001c
-    max_index =&gt; 3
+    next =&gt; 3
 </code></pre>
 <p><code>x_get_arg_limits</code> 报告 <code>x_to_json</code> 使用的命令行预算：</p>
 <pre><code class="language-text">x_get_arg_limits OUT_ASSOC [ARG_COUNT]
@@ -3002,12 +3002,12 @@ a(1) -&gt;
     1(3)
         0(4) = x
         1(5) = y
-    max_index =&gt; 6
+    next =&gt; 6
 popped=x y
 --- after ---
 a(1) -&gt;
     0(2) = keep
-    max_index =&gt; 6
+    next =&gt; 6
 </code></pre>
 <p>变化：最后一个元素已被扁平化写入 <code>out</code> 并移除。</p>
 <p><code>x_flat_to_tree</code> 将扁平层写为子树。它会先删除目标，然后插入扁平的子节点，因此已有目标会被替换。空的扁平数据会创建空容器。关联扁平数组会变成对象键；索引扁平数组会变成数组索引。</p>
@@ -3036,13 +3036,13 @@ x_dump a
 a(1) -&gt;
     {list}(2)
         {old}(3) =&gt; 1
-    max_index =&gt; 4
+    next =&gt; 4
 --- after ---
 a(1) -&gt;
     {list}(4)
         0(5) = x
         1(6) = y
-    max_index =&gt; 7
+    next =&gt; 7
 </code></pre>
 <p>变化：<code>{list}</code> 下的旧对象已被扁平值组成的数组替换。</p>
 <p><code>x_push_flat</code> 和 <code>x_unshift_flat</code> 将扁平层添加为数组节点新的最后一个/第一个元素：</p>
@@ -3063,13 +3063,13 @@ x_dump c
 <pre><code class="language-text">--- before ---
 c(1) -&gt;
     []\u001c
-    max_index =&gt; 2
+    next =&gt; 2
 --- after ---
 c(1) -&gt;
     0(2)
         0(3) = a
         1(4) = b
-    max_index =&gt; 5
+    next =&gt; 5
 </code></pre>
 <p>变化：扁平数组变成了一个新的数组元素。</p>
 <h2 id="搜索"><a class="header" href="#搜索">搜索</a></h2>
@@ -3153,7 +3153,7 @@ kind_name () {
 </code></pre>
 <ul>
 <li><strong>参数：</strong> 已存在的关联数组名称；可选的根种类 <code>X_TYPE_OBJ</code>（默认）或 <code>X_TYPE_ARR</code>。</li>
-<li><strong>读取/写入：</strong> 用新的根节点（ID 为 <code>X_ROOT_ID</code>）替换 <code>TREE</code>，并为下一个节点初始化 <code>max_index</code>。</li>
+<li><strong>读取/写入：</strong> 用新的根节点（ID 为 <code>X_ROOT_ID</code>）替换 <code>TREE</code>，并为下一个节点初始化 <code>next</code>。</li>
 <li><strong>返回：</strong> <code>X_RET_ENUM_OK</code>。</li>
 <li><strong>副作用：</strong> 丢弃 <code>TREE</code> 之前的所有内容。</li>
 </ul>
@@ -3166,7 +3166,7 @@ x_dump u
 <pre><code class="language-text">before entries=0
 u(1) -&gt;
     []\u001c
-    max_index =&gt; 2
+    next =&gt; 2
 </code></pre>
 <h3 id="x_key_is_valid"><a class="header" href="#x_key_is_valid">x_key_is_valid</a></h3>
 <pre><code class="language-text">x_key_is_valid KEY
@@ -3213,7 +3213,7 @@ fi
 <ul>
 <li><strong>参数：</strong> 输出关联数组名称；树名称；路径；可选的预解析起始对（两者都提供或都不提供）。</li>
 <li><strong>读取：</strong> 目标节点及其后代；空的 <code>PATH</code> 复制整棵树。</li>
-<li><strong>写入：</strong> <code>OUT_ASSOC</code>，先清空。副本根是 <code>X_ROOT_ID</code>；被复制的子节点 ID 和源 <code>max_index</code> 会保留，因此 ID 可能稀疏。</li>
+<li><strong>写入：</strong> <code>OUT_ASSOC</code>，先清空。副本根是 <code>X_ROOT_ID</code>；被复制的子节点 ID 和源 <code>next</code> 会保留，因此 ID 可能稀疏。</li>
 <li><strong>返回：</strong> <code>X_RET_ENUM_OK</code>；<code>X_RET_ENUM_KEY_IS_LEAF</code>；<code>X_RET_ENUM_KEY_IS_NOTFOUND</code>；<code>X_RET_ENUM_KEY_IS_INVALID</code>；<code>X_RET_ENUM_KEY_OUT_OF_INDEX</code>；<code>X_RET_ENUM_KEY_IS_NULL</code>。</li>
 <li><strong>副作用：</strong> 即使失败，<code>OUT_ASSOC</code> 也会被清空；源树未变。</li>
 </ul>
@@ -3231,7 +3231,7 @@ fi
 sub(1) -&gt;
     0(4) = one
     1(5) = two
-    max_index =&gt; 8
+    next =&gt; 8
 </code></pre>
 <h3 id="x_get_node_type"><a class="header" href="#x_get_node_type">x_get_node_type</a></h3>
 <pre><code class="language-text">x_get_node_type TREE NODE_OR_PATH [id|path]
@@ -3350,7 +3350,7 @@ printf 'walk finished\n'
 <li><strong>读取：</strong> 两棵树。</li>
 <li><strong>写入：</strong> 无。</li>
 <li><strong>返回：</strong> 逻辑数据相等时返回 <code>X_RET_ENUM_OK</code>；否则返回 <code>X_RET_ENUM_TREE_IS_NOT_SAME</code>。</li>
-<li><strong>副作用：</strong> 无。比较根种类、每个逻辑索引路径、节点种类和值，包括数组顺序（对象键顺序无关紧要）。物理 ID 和 <code>max_index</code> 被忽略。不匹配时会打印诊断信息。</li>
+<li><strong>副作用：</strong> 无。比较根种类、每个逻辑索引路径、节点种类和值，包括数组顺序（对象键顺序无关紧要）。物理 ID 和 <code>next</code> 被忽略。不匹配时会打印诊断信息。</li>
 </ul>
 <pre><code class="language-bash">fixture
 if x_equals t t; then
@@ -3386,12 +3386,12 @@ x_dump a
 <pre><code class="language-text">--- before ---
 a(1) -&gt;
     {p}(2) =&gt; null\u001c
-    max_index =&gt; 3
+    next =&gt; 3
 --- after ---
 a(1) -&gt;
     {p}(2)
         {c}(3) =&gt; value
-    max_index =&gt; 4
+    next =&gt; 4
 </code></pre>
 <p>变化：null 叶子 <code>{p}</code> 变成了对象，并新增了子节点 <code>{c}</code>。</p>
 <h3 id="x_inserts"><a class="header" href="#x_inserts">x_inserts</a></h3>
@@ -3416,12 +3416,12 @@ x_dump a
 <pre><code class="language-text">--- before ---
 a(1) -&gt;
     {}\u001c
-    max_index =&gt; 2
+    next =&gt; 2
 --- after ---
 a(1) -&gt;
     {role}(2) =&gt; admin
     {team}(3) =&gt; core
-    max_index =&gt; 4
+    next =&gt; 4
 </code></pre>
 <p>变化：新增了两个对象子节点。</p>
 <h3 id="x_qinserts"><a class="header" href="#x_qinserts">x_qinserts</a></h3>
@@ -3452,14 +3452,14 @@ x_dump a
 <pre><code class="language-text">--- before ---
 a(1) -&gt;
     {cfg}(2) =&gt; {}\u001c
-    max_index =&gt; 3
+    next =&gt; 3
 leaves: &lt;3&gt; &lt;{cfg}|{host}|&gt; &lt;4&gt; &lt;{cfg}|{port}|&gt;
 --- after ---
 a(1) -&gt;
     {cfg}(2)
         {host}(3) =&gt; localhost
         {port}(4) =&gt; 5432
-    max_index =&gt; 5
+    next =&gt; 5
 </code></pre>
 <p>变化：空的 <code>{cfg}</code> 对象新增了 <code>{host}</code> 和 <code>{port}</code>；输出数组保存每个叶子的节点 ID 和物理键。</p>
 <h3 id="x_insert_dict"><a class="header" href="#x_insert_dict">x_insert_dict</a></h3>
@@ -3484,12 +3484,12 @@ x_dump a
 <pre><code class="language-text">--- before ---
 a(1) -&gt;
     {}\u001c
-    max_index =&gt; 2
+    next =&gt; 2
 --- after ---
 a(1) -&gt;
     {meta}(2)
         {team}(3) =&gt; core
-    max_index =&gt; 4
+    next =&gt; 4
 </code></pre>
 <p>变化：缺失的对象路径已创建，且 <code>{meta}{team}</code> 已写入。</p>
 <h3 id="x_insert_token_dict"><a class="header" href="#x_insert_token_dict">x_insert_token_dict</a></h3>
@@ -3515,13 +3515,13 @@ x_dump a
 <pre><code class="language-text">--- before ---
 a(1) -&gt;
     {meta}(2) =&gt; {}\u001c
-    max_index =&gt; 3
+    next =&gt; 3
 --- after ---
 a(1) -&gt;
     {meta}(2)
         {role}(3) =&gt; admin
         {team}(4) =&gt; core
-    max_index =&gt; 5
+    next =&gt; 5
 </code></pre>
 <p>变化：<code>{meta}</code> 成为带有 <code>{role}</code> 和 <code>{team}</code> 的非空对象。</p>
 <h3 id="x_array_push"><a class="header" href="#x_array_push">x_array_push</a></h3>
@@ -3547,14 +3547,14 @@ x_dump a
 <pre><code class="language-text">--- before ---
 a(1) -&gt;
     []\u001c
-    max_index =&gt; 2
+    next =&gt; 2
 first id=2
 second id=3
 --- after ---
 a(1) -&gt;
     0(2) = one
     1(3) = two
-    max_index =&gt; 4
+    next =&gt; 4
 </code></pre>
 <p>变化：追加了两个元素。</p>
 <h3 id="x_push_leaf_fast"><a class="header" href="#x_push_leaf_fast">x_push_leaf_fast</a></h3>
@@ -3583,14 +3583,14 @@ x_dump a
 <pre><code class="language-text">--- before ---
 a(1) -&gt;
     []\u001c
-    max_index =&gt; 2
+    next =&gt; 2
 id=2 key=&lt;2&gt;|
 id=3 key=&lt;3&gt;|
 --- after ---
 a(1) -&gt;
     0(2) = one
     1(3) = two
-    max_index =&gt; 4
+    next =&gt; 4
 </code></pre>
 <p>变化：追加了两个叶子元素；输出对报告了它们的 ID 和物理键。</p>
 <h3 id="x_push_leaf"><a class="header" href="#x_push_leaf">x_push_leaf</a></h3>
@@ -3619,13 +3619,13 @@ x_dump a
 <pre><code class="language-text">--- before ---
 a(1) -&gt;
     0(2) = one
-    max_index =&gt; 3
+    next =&gt; 3
 id=3 key=&lt;3&gt;|
 --- after ---
 a(1) -&gt;
     0(2) = one
     1(3) = two
-    max_index =&gt; 4
+    next =&gt; 4
 </code></pre>
 <p>变化：<code>"two"</code> 被追加到逻辑索引 1。</p>
 <h3 id="x_push_tree"><a class="header" href="#x_push_tree">x_push_tree</a></h3>
@@ -3657,14 +3657,14 @@ x_dump a
 <pre><code class="language-text">--- before ---
 a(1) -&gt;
     0(2) = first
-    max_index =&gt; 3
+    next =&gt; 3
 id=3 key=&lt;3&gt;|
 --- after ---
 a(1) -&gt;
     0(2) = first
     1(3)
         0(4) = x
-    max_index =&gt; 5
+    next =&gt; 5
 </code></pre>
 <p>变化：复制的子树被追加到逻辑索引 1。</p>
 <h3 id="x_unshift_leaf"><a class="header" href="#x_unshift_leaf">x_unshift_leaf</a></h3>
@@ -3690,12 +3690,12 @@ x_dump a
 <pre><code class="language-text">--- before ---
 a(1) -&gt;
     0(2) = one
-    max_index =&gt; 3
+    next =&gt; 3
 --- after ---
 a(1) -&gt;
     0(3) = zero
     1(2) = one
-    max_index =&gt; 4
+    next =&gt; 4
 </code></pre>
 <p>变化：<code>"zero"</code> 成为第一个元素，旧元素移动到逻辑索引 1。</p>
 <h3 id="x_unshift_tree"><a class="header" href="#x_unshift_tree">x_unshift_tree</a></h3>
@@ -3724,13 +3724,13 @@ x_dump a
 <pre><code class="language-text">--- before ---
 a(1) -&gt;
     0(2) = first
-    max_index =&gt; 3
+    next =&gt; 3
 --- after ---
 a(1) -&gt;
     0(3)
         0(4) = x
     1(2) = first
-    max_index =&gt; 5
+    next =&gt; 5
 </code></pre>
 <p>变化：复制的子树成为第一个元素，<code>"first"</code> 移动到逻辑索引 1。</p>
 <h3 id="x_graft"><a class="header" href="#x_graft">x_graft</a></h3>
@@ -3760,7 +3760,7 @@ x_dump a
 <pre><code class="language-text">--- before ---
 a(1) -&gt;
     {}\u001c
-    max_index =&gt; 2
+    next =&gt; 2
 mount id=2 key={copy}|
 --- after ---
 a(1) -&gt;
@@ -3768,7 +3768,7 @@ a(1) -&gt;
         {a}(3) =&gt; 1
         {b}(4)
             {c}(5) =&gt; 2
-    max_index =&gt; 6
+    next =&gt; 6
 </code></pre>
 <p>变化：源子树已挂载到 <code>{copy}</code> 下；输出对报告的是挂载节点。</p>
 <h2 id="删除与转换"><a class="header" href="#删除与转换">删除与转换</a></h2>
@@ -3780,7 +3780,7 @@ a(1) -&gt;
 <li><strong>读取/写入：</strong> 从 <code>TREE</code> 移除目标及其子树。</li>
 <li><strong>写入：</strong> <code>TREE</code>；清空 <code>OUT_ARRAY</code>，并在移除节点时追加被移除节点的 ID 和物理路径。缺失/越界的路径会使其保持为空；空路径返回 <code>("1" "")</code>。</li>
 <li><strong>返回：</strong> <code>X_RET_ENUM_OK</code> 表示删除、缺失路径或越界索引；无效标记返回 <code>X_RET_ENUM_KEY_IS_INVALID</code>；无效分隔符返回 <code>X_RET_ENUM_KEY_IS_NULL</code>。</li>
-<li><strong>副作用：</strong> 如果最后一个子节点被移除，父节点会保留为空；ID 和 <code>max_index</code> 不会被复用或压缩。</li>
+<li><strong>副作用：</strong> 如果最后一个子节点被移除，父节点会保留为空；ID 和 <code>next</code> 不会被复用或压缩。</li>
 </ul>
 <pre><code class="language-bash">declare -A a=()
 x_init a "$X_TYPE_OBJ"
@@ -3797,13 +3797,13 @@ a(1) -&gt;
     {a}(2)
         {deep}(3) =&gt; 1
     {b}(4) =&gt; 2
-    max_index =&gt; 5
+    next =&gt; 5
 --- after ---
 a(1) -&gt;
     {b}(4) =&gt; 2
-    max_index =&gt; 5
+    next =&gt; 5
 </code></pre>
-<p>变化：<code>{a}</code> 子树已被移除；<code>{b}</code> 和根的 <code>max_index</code> 没有重新编号。</p>
+<p>变化：<code>{a}</code> 子树已被移除；<code>{b}</code> 和根的 <code>next</code> 没有重新编号。</p>
 <p><a id="x_pop_leaf"></a></p>
 <h3 id="x_pop_leaf-1"><a class="header" href="#x_pop_leaf-1">x_pop_leaf</a></h3>
 <pre><code class="language-text">x_pop_leaf TREE PARENT_PATH OUT_VAR
@@ -3829,14 +3829,14 @@ x_dump a
 a(1) -&gt;
     0(2) = one
     1(3) = two
-    max_index =&gt; 4
+    next =&gt; 4
 popped=two
 --- after ---
 a(1) -&gt;
     0(2) = one
-    max_index =&gt; 4
+    next =&gt; 4
 </code></pre>
-<p>变化：最后一个元素被移除；<code>max_index</code> 保持不变。</p>
+<p>变化：最后一个元素被移除；<code>next</code> 保持不变。</p>
 <h3 id="x_pop_tree"><a class="header" href="#x_pop_tree">x_pop_tree</a></h3>
 <pre><code class="language-text">x_pop_tree TREE PARENT_PATH OUT_ASSOC
 </code></pre>
@@ -3863,15 +3863,15 @@ x_dump a
 a(1) -&gt;
     0(2)
         {k}(3) =&gt; v
-    max_index =&gt; 4
+    next =&gt; 4
 --- popped tree ---
 v(1) -&gt;
     {k}(3) =&gt; v
-    max_index =&gt; 4
+    next =&gt; 4
 --- after ---
 a(1) -&gt;
     []\u001c
-    max_index =&gt; 4
+    next =&gt; 4
 </code></pre>
 <p>变化：最后一个元素成为一棵独立的树；父数组现在为空。</p>
 <h3 id="x_shift_leaf"><a class="header" href="#x_shift_leaf">x_shift_leaf</a></h3>
@@ -3898,12 +3898,12 @@ x_dump a
 a(1) -&gt;
     0(2) = one
     1(3) = two
-    max_index =&gt; 4
+    next =&gt; 4
 shifted=one
 --- after ---
 a(1) -&gt;
     0(3) = two
-    max_index =&gt; 4
+    next =&gt; 4
 </code></pre>
 <p>变化：第一个元素被移除；原来的第二个元素移动到逻辑索引 0，ID 不变。</p>
 <h3 id="x_shift_tree"><a class="header" href="#x_shift_tree">x_shift_tree</a></h3>
@@ -3933,15 +3933,15 @@ a(1) -&gt;
     0(2)
         {k}(3) =&gt; v
     1(4) = tail
-    max_index =&gt; 5
+    next =&gt; 5
 --- shifted tree ---
 v(1) -&gt;
     {k}(3) =&gt; v
-    max_index =&gt; 5
+    next =&gt; 5
 --- after ---
 a(1) -&gt;
     0(4) = tail
-    max_index =&gt; 5
+    next =&gt; 5
 </code></pre>
 <p>变化：第一个元素成为一棵独立的树；<code>tail</code> 移动到逻辑索引 0。</p>
 <h3 id="x_layer_get_flat"><a class="header" href="#x_layer_get_flat">x_layer_get_flat</a></h3>
@@ -4036,12 +4036,12 @@ a(1) -&gt;
     1(3)
         0(4) = x
         1(5) = y
-    max_index =&gt; 6
+    next =&gt; 6
 popped=x y
 --- after ---
 a(1) -&gt;
     0(2) = keep
-    max_index =&gt; 6
+    next =&gt; 6
 </code></pre>
 <p>变化：最后一个元素被扁平化写入 <code>v</code> 并从数组中移除。</p>
 <h3 id="x_pop_to_flat_assoc"><a class="header" href="#x_pop_to_flat_assoc">x_pop_to_flat_assoc</a></h3>
@@ -4070,12 +4070,12 @@ x_dump a
 a(1) -&gt;
     0(2)
         {k}(3) =&gt; v
-    max_index =&gt; 4
+    next =&gt; 4
 popped k=v
 --- after ---
 a(1) -&gt;
     []\u001c
-    max_index =&gt; 4
+    next =&gt; 4
 </code></pre>
 <p>变化：最后一个元素被扁平化写入 <code>v</code> 并移除。</p>
 <h3 id="x_shift_to_flat_array"><a class="header" href="#x_shift_to_flat_array">x_shift_to_flat_array</a></h3>
@@ -4108,12 +4108,12 @@ a(1) -&gt;
     0(2)
         0(3) = x
     1(4) = tail
-    max_index =&gt; 5
+    next =&gt; 5
 shifted=x
 --- after ---
 a(1) -&gt;
     0(4) = tail
-    max_index =&gt; 5
+    next =&gt; 5
 </code></pre>
 <p>变化：第一个元素被扁平化写入 <code>v</code> 并移除；<code>tail</code> 移动了。</p>
 <h3 id="x_shift_to_flat_assoc"><a class="header" href="#x_shift_to_flat_assoc">x_shift_to_flat_assoc</a></h3>
@@ -4146,12 +4146,12 @@ a(1) -&gt;
     0(2)
         {k}(3) =&gt; v
     1(4) = tail
-    max_index =&gt; 5
+    next =&gt; 5
 shifted k=v
 --- after ---
 a(1) -&gt;
     0(4) = tail
-    max_index =&gt; 5
+    next =&gt; 5
 </code></pre>
 <p>变化：第一个元素被扁平化写入 <code>v</code> 并移除；<code>tail</code> 移动了。</p>
 <h3 id="x_flat_to_tree"><a class="header" href="#x_flat_to_tree">x_flat_to_tree</a></h3>
@@ -4180,13 +4180,13 @@ x_dump a
 a(1) -&gt;
     {list}(2)
         {old}(3) =&gt; 1
-    max_index =&gt; 4
+    next =&gt; 4
 --- after ---
 a(1) -&gt;
     {list}(4)
         0(5) = x
         1(6) = y
-    max_index =&gt; 7
+    next =&gt; 7
 </code></pre>
 <p>变化：<code>{list}</code> 下的旧对象已被扁平值组成的数组替换。</p>
 <h3 id="x_push_flat"><a class="header" href="#x_push_flat">x_push_flat</a></h3>
@@ -4212,13 +4212,13 @@ x_dump a
 <pre><code class="language-text">--- before ---
 a(1) -&gt;
     []\u001c
-    max_index =&gt; 2
+    next =&gt; 2
 --- after ---
 a(1) -&gt;
     0(2)
         0(3) = a
         1(4) = b
-    max_index =&gt; 5
+    next =&gt; 5
 </code></pre>
 <p>变化：扁平数组变成了一个新的数组元素。</p>
 <h3 id="x_unshift_flat"><a class="header" href="#x_unshift_flat">x_unshift_flat</a></h3>
@@ -4245,14 +4245,14 @@ x_dump a
 <pre><code class="language-text">--- before ---
 a(1) -&gt;
     0(2) = tail
-    max_index =&gt; 3
+    next =&gt; 3
 --- after ---
 a(1) -&gt;
     0(3)
         0(4) = a
         1(5) = b
     1(2) = tail
-    max_index =&gt; 6
+    next =&gt; 6
 </code></pre>
 <p>变化：扁平数组成为新的第一个元素，<code>tail</code> 移动了。</p>
 <h2 id="转储重建json"><a class="header" href="#转储重建json">转储、重建、JSON</a></h2>
@@ -4275,7 +4275,7 @@ x_dump a '' 4 15
 <pre><code class="language-text">a(1) -&gt;
     {a}(3) =&gt; 1
     {b}(2) =&gt; 2
-    max_index =&gt; 4
+    next =&gt; 4
 </code></pre>
 <p>掩码 15 还对对象键进行了排序；原始插入顺序是先 <code>{b}</code> 后 <code>{a}</code>。</p>
 <h3 id="x_rebuild_from_dump"><a class="header" href="#x_rebuild_from_dump">x_rebuild_from_dump</a></h3>
@@ -4284,7 +4284,7 @@ x_dump a '' 4 15
 <ul>
 <li><strong>参数：</strong> 输出关联数组名称；转储文本。</li>
 <li><strong>读取：</strong> 转储。</li>
-<li><strong>写入：</strong> <code>OUT_ASSOC</code>，先清空。转储中的 <code>max_index</code> 会被忽略，ID/<code>max_index</code> 会重新生成。支持转义/多行的键和值、空容器以及数组。</li>
+<li><strong>写入：</strong> <code>OUT_ASSOC</code>，先清空。转储中的 <code>next</code> 会被忽略，ID/<code>next</code> 会重新生成。支持转义/多行的键和值、空容器以及数组。</li>
 <li><strong>返回：</strong> <code>X_RET_ENUM_OK</code>；空/无效转储返回 <code>X_RET_ENUM_TREE_IS_INVALID</code>；传播的插入常量。</li>
 <li><strong>副作用：</strong> 替换输出树。</li>
 </ul>
@@ -4304,20 +4304,20 @@ x_dump r
 <pre><code class="language-text">--- source ---
 a(1) -&gt;
     {b}(3) =&gt; 2
-    max_index =&gt; 4
+    next =&gt; 4
 --- rebuilt ---
 r(1) -&gt;
     {b}(2) =&gt; 2
-    max_index =&gt; 3
+    next =&gt; 3
 </code></pre>
-<p>变化：重建后的树使用紧凑 ID 和紧凑的 <code>max_index</code>。</p>
+<p>变化：重建后的树使用紧凑 ID 和紧凑的 <code>next</code>。</p>
 <h3 id="x_id_rebuild"><a class="header" href="#x_id_rebuild">x_id_rebuild</a></h3>
 <pre><code class="language-text">x_id_rebuild OLD_TREE NEW_TREE
 </code></pre>
 <ul>
 <li><strong>参数：</strong> 源树名称；不同的输出关联数组名称。</li>
 <li><strong>读取：</strong> <code>OLD_TREE</code>。</li>
-<li><strong>写入：</strong> <code>NEW_TREE</code>，先清空；ID 在 <code>X_ROOT_ID</code> 之后按 <code>x_walk</code> 顺序紧凑地重新分配，并相应设置 <code>max_index</code>。</li>
+<li><strong>写入：</strong> <code>NEW_TREE</code>，先清空；ID 在 <code>X_ROOT_ID</code> 之后按 <code>x_walk</code> 顺序紧凑地重新分配，并相应设置 <code>next</code>。</li>
 <li><strong>返回：</strong> <code>X_RET_ENUM_OK</code>。</li>
 <li><strong>副作用：</strong> 不是原地操作。为两个参数传入同一个变量会清空输入。名称不同时，旧树保持不变。</li>
 </ul>
@@ -4336,13 +4336,13 @@ x_dump ids
 <pre><code class="language-text">--- source ---
 a(1) -&gt;
     {b}(3) =&gt; 2
-    max_index =&gt; 4
+    next =&gt; 4
 --- rebuilt ---
 ids(1) -&gt;
     {b}(2) =&gt; 2
-    max_index =&gt; 3
+    next =&gt; 3
 </code></pre>
-<p>变化：新树中的 ID 和 <code>max_index</code> 是紧凑的；源树仍然稀疏。</p>
+<p>变化：新树中的 ID 和 <code>next</code> 是紧凑的；源树仍然稀疏。</p>
 <h3 id="x_to_json"><a class="header" href="#x_to_json">x_to_json</a></h3>
 <pre><code class="language-text">x_to_json TREE [PATH]
 </code></pre>
@@ -4399,7 +4399,7 @@ x_dump r
         0(4) = true\u001c
         1(5) = null\u001c
     {a}(6) =&gt; 1\u001c
-    max_index =&gt; 7
+    next =&gt; 7
 </code></pre>
 <h3 id="x_get_arg_limits"><a class="header" href="#x_get_arg_limits">x_get_arg_limits</a></h3>
 <pre><code class="language-text">x_get_arg_limits OUT_ASSOC [ARG_COUNT]
@@ -4441,11 +4441,11 @@ x_dump a
 <pre><code class="language-text">--- before ---
 a(1) -&gt;
     {a}(2) =&gt; 1
-    max_index =&gt; 3
+    next =&gt; 3
 --- after ---
 a(1) -&gt;
     {a}(2) =&gt; 1
-    max_index =&gt; 3
+    next =&gt; 3
 </code></pre>
 <p>树保持不变，因为 <code>x_search</code> 是空操作。</p>
 <h2 id="重要说明"><a class="header" href="#重要说明">重要说明</a></h2>
@@ -5753,7 +5753,7 @@ load_state               (inherited from Base)
         {Animal} =&gt; null\u001c
         {BaseX}
             {Node} =&gt; null\u001c
-    max_index =&gt; 6
+    next =&gt; 6
 </code></pre>
 <p><code>\u001c</code> 标记是转义后的 <code>$X</code> 分隔符，它结束 x 树的 <code>X_VALUE_NULL</code> 叶子。该树本身是普通的 <code>x</code> 数据。</p>
 <h3 id="xo_debug_classes"><a class="header" href="#xo_debug_classes"><code>xo_debug_classes</code></a></h3>
@@ -5827,7 +5827,7 @@ OBJ_node(1) -&gt;
   {name} =&gt; Oak
   {stats}
     {wins} =&gt; 0
-  max_index =&gt; 10
+  next =&gt; 10
 Animal           0 / 512
 after fire: pool=gone var=present
 Animal           1 / 512
@@ -5835,7 +5835,7 @@ Animal           1 / 512
 <p><code>xo_obj_mixin_list</code> 只报告对象级 Mixin；类级 <code>M_Talk</code> 在类视图中，不在这里。由于 <code>Node</code> 是树类，<code>x_dump</code> 会打印树的包装字段。回收之后，<code>OBJ_animal</code> 作为变量仍然存在，但对象池不再认为它存活，市场计数为一。使用 <code>xo_obj_hire</code> 将实体取回，或使用 <code>xo_fire_clear</code> 将其丢弃。</p>
 <p>其他有用的检查：</p>
 <ul>
-<li><code>declare -p "$obj"</code> 打印对象的关联数组及其内部树元数据。对于扁平对象，这是普通数组；对于树对象，它包含 <code>max_index</code> 等 <code>x</code> 记录信息。</li>
+<li><code>declare -p "$obj"</code> 打印对象的关联数组及其内部树元数据。对于扁平对象，这是普通数组；对于树对象，它包含 <code>next</code> 等 <code>x</code> 记录信息。</li>
 <li><code>XO_OBJ_POOL[$obj]</code> 给出存活对象的类，并确认对象存活。</li>
 <li><code>xo_fire_stats Class</code> 显示市场计数和上限。</li>
 <li><code>xo_obj_mixin_list "$obj"</code> 显示该对象上的运行时能力。</li>
@@ -6502,7 +6502,7 @@ load_state               (inherited from Base)
         {Unit} =&gt; null\u001c
         {BaseX}
             {Node} =&gt; null\u001c
-    max_index =&gt; 6
+    next =&gt; 6
 </code></pre>
 <h3 id="xo_debug_classes-1"><a class="header" href="#xo_debug_classes-1"><code>xo_debug_classes</code></a></h3>
 <pre><code class="language-bash">xo_debug_classes [INDENT]

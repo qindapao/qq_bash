@@ -311,7 +311,7 @@
                     <main data-pagefind-body>
                         <h1 id="node-model-and-paths"><a class="header" href="#node-model-and-paths">Node model and paths</a></h1>
 <p>An <code>x</code> tree is an associative array containing a root node, its descendants,
-and one <code>max_index</code> bookkeeping entry. The root node has the constant ID
+and one <code>next</code> bookkeeping entry. The root node has the constant ID
 <code>X_ROOT_ID</code>. Values are stored at the end of a path; objects and arrays are nodes
 with children. All API functions take the <strong>name</strong> of the tree array, not the
 array value.</p>
@@ -337,12 +337,12 @@ x_dump t
 <pre><code class="language-text">--- before ---
 t(1) -&gt;
     {}\u001c
-    max_index =&gt; 2
+    next =&gt; 2
 --- after ---
 t(1) -&gt;
     {a}(2)
         {b}(3) =&gt; value
-    max_index =&gt; 4
+    next =&gt; 4
 </code></pre>
 <p>Changed: the object path was created and <code>{a}{b}</code> was set to <code>value</code>.</p>
 <p>An empty path (<code>""</code>) means the root and is valid for APIs that allow a start
@@ -442,16 +442,16 @@ are also passed to <code>x_walk</code> callbacks and returned by <code>x_iter</c
 field is enabled; compare them against the constants, not their raw values.</p>
 <h2 id="node-ids"><a class="header" href="#node-ids">Node IDs</a></h2>
 <ul>
-<li>The root ID is <code>X_ROOT_ID</code>. <code>x_init</code> initializes <code>max_index</code> for the next new
+<li>The root ID is <code>X_ROOT_ID</code>. <code>x_init</code> initializes <code>next</code> for the next new
 node.</li>
-<li>Each newly created non-root node takes the current <code>max_index</code> and advances
+<li>Each newly created non-root node takes the current <code>next</code> and advances
 it. Object keys, array elements, and empty containers all consume IDs.</li>
 <li>Deleting a node removes it and its descendants but does not renumber
 siblings or reuse IDs.</li>
 <li>IDs are local to one tree. An ID from tree <code>t</code> is meaningless in tree <code>u</code>.</li>
 <li><code>x_get_tree</code> copies a subtree into a new tree; the copy root has
 <code>X_ROOT_ID</code>, while copied child IDs are left unchanged and the source
-<code>max_index</code> is retained (so the IDs may be sparse). It does not compact IDs.</li>
+<code>next</code> is retained (so the IDs may be sparse). It does not compact IDs.</li>
 <li><code>x_graft</code>, <code>x_insert</code>, <code>x_flat_to_tree</code>, and the push helpers allocate new
 IDs in the destination tree.</li>
 <li><code>x_rebuild_from_dump</code> and <code>x_id_rebuild</code> generate fresh, compact IDs.</li>
@@ -462,19 +462,19 @@ shifts, its ID stays the same but its logical index changes.</p>
 <h2 id="rebuilding"><a class="header" href="#rebuilding">Rebuilding</a></h2>
 <p><code>x_id_rebuild TREE OUT</code> writes a compacted copy of <code>TREE</code> into the already
 declared associative array <code>OUT</code>. IDs are reassigned in <code>x_walk</code> visit order
-after <code>X_ROOT_ID</code>, and <code>OUT[max_index]</code> is set to the next free ID. The input
+after <code>X_ROOT_ID</code>, and <code>OUT[next]</code> is set to the next free ID. The input
 tree is unchanged. <strong>This is not an in-place operation:</strong> <code>OUT</code> must be a different
 array. Passing the same name for both arguments would clear the input before it
 can be walked.</p>
 <p><code>x_equals A B</code> compares logical data: root kind, every logical index path, node
 kind, and leaf value, including array order. It ignores physical IDs and
-<code>max_index</code>. A rebuild is therefore not required for equality; use
+<code>next</code>. A rebuild is therefore not required for equality; use
 <code>x_id_rebuild</code> only when you need compact/canonical IDs. See <a href="walk.html#equality-and-ids">Walking, dumping,
 and rebuilding</a>.</p>
 <h2 id="rebuilding-from-dump"><a class="header" href="#rebuilding-from-dump">Rebuilding from dump</a></h2>
 <p><code>x_dump</code> emits a readable representation of logical tree data plus node IDs.
 <code>x_rebuild_from_dump OUT DUMP</code> parses that representation into a fresh tree.
-The dump’s <code>max_index</code> line is ignored; IDs and <code>max_index</code> are regenerated.
+The dump’s <code>next</code> line is ignored; IDs and <code>next</code> are regenerated.
 Rebuild handles escaped keys, multiline keys and values, empty containers, and
 arrays. A dump used as interchange data should be passed as a single string, for
 example captured with <code>dump=$(x_dump t)</code>.</p>

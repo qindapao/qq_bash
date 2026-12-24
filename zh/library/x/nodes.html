@@ -310,7 +310,7 @@
                 <div id="mdbook-content" class="content">
                     <main data-pagefind-body>
                         <h1 id="节点模型与路径"><a class="header" href="#节点模型与路径">节点模型与路径</a></h1>
-<p><code>x</code> 树是一个关联数组，包含一个根节点、它的后代以及一个 <code>max_index</code> 记账条目。根节点具有常量 ID <code>X_ROOT_ID</code>。值存储在路径末端；对象和数组是带有子节点的节点。所有 API 函数接收的都是树数组的<strong>名称</strong>，而不是数组值。</p>
+<p><code>x</code> 树是一个关联数组，包含一个根节点、它的后代以及一个 <code>next</code> 记账条目。根节点具有常量 ID <code>X_ROOT_ID</code>。值存储在路径末端；对象和数组是带有子节点的节点。所有 API 函数接收的都是树数组的<strong>名称</strong>，而不是数组值。</p>
 <h2 id="标记"><a class="header" href="#标记">标记</a></h2>
 <p>路径是由全局分隔符 <code>$X</code> 分隔并终止的一串标记。面向用户的示例写 <code>$X</code>，而不是字面的控制字符：</p>
 <pre><code class="language-text">{name}             object key "name"
@@ -332,12 +332,12 @@ x_dump t
 <pre><code class="language-text">--- before ---
 t(1) -&gt;
     {}\u001c
-    max_index =&gt; 2
+    next =&gt; 2
 --- after ---
 t(1) -&gt;
     {a}(2)
         {b}(3) =&gt; value
-    max_index =&gt; 4
+    next =&gt; 4
 </code></pre>
 <p>变化：对象路径已创建，且 <code>{a}{b}</code> 被设置为 <code>value</code>。</p>
 <p>空路径（<code>""</code>）表示根节点，对于那些允许起始节点的 API 是合法的。<code>x_key_is_valid</code> 检查分隔符的位置：它拒绝空字符串、开头的 <code>$X</code>、相邻分隔符以及缺少末尾 <code>$X</code> 的路径。它不会验证每个标记的形状。解析标记的 API 对错误标记使用 <code>X_RET_ENUM_KEY_IS_INVALID</code>，对错误分隔符或为空的必需键使用 <code>X_RET_ENUM_KEY_IS_NULL</code>。</p>
@@ -405,20 +405,20 @@ esac
 <p><a id="node-ids"></a></p>
 <h2 id="节点-id"><a class="header" href="#节点-id">节点 ID</a></h2>
 <ul>
-<li>根 ID 是 <code>X_ROOT_ID</code>。<code>x_init</code> 会为下一个新节点初始化 <code>max_index</code>。</li>
-<li>每个新创建的非根节点都会取用当前的 <code>max_index</code> 并推进它。对象键、数组元素和空容器都会消耗 ID。</li>
+<li>根 ID 是 <code>X_ROOT_ID</code>。<code>x_init</code> 会为下一个新节点初始化 <code>next</code>。</li>
+<li>每个新创建的非根节点都会取用当前的 <code>next</code> 并推进它。对象键、数组元素和空容器都会消耗 ID。</li>
 <li>删除节点会移除它及其后代，但不会重新编号兄弟节点，也不会复用 ID。</li>
 <li>ID 只在一棵树内有效。树 <code>t</code> 中的 ID 在树 <code>u</code> 中毫无意义。</li>
-<li><code>x_get_tree</code> 将子树复制到一棵新树中；副本的根使用 <code>X_ROOT_ID</code>，而被复制的子节点 ID 保持不变，源树的 <code>max_index</code> 也会保留（因此 ID 可能稀疏）。它不会压缩 ID。</li>
+<li><code>x_get_tree</code> 将子树复制到一棵新树中；副本的根使用 <code>X_ROOT_ID</code>，而被复制的子节点 ID 保持不变，源树的 <code>next</code> 也会保留（因此 ID 可能稀疏）。它不会压缩 ID。</li>
 <li><code>x_graft</code>、<code>x_insert</code>、<code>x_flat_to_tree</code> 以及各个 push 辅助函数会在目标树中分配新 ID。</li>
 <li><code>x_rebuild_from_dump</code> 和 <code>x_id_rebuild</code> 会生成新的紧凑 ID。</li>
 </ul>
 <p>ID 是匹配/记账用的标记，不是稳定的业务标识符。应持久化逻辑路径、转储文本或 JSON，而不是物理 ID。如果数组元素发生移动，它的 ID 保持不变，但逻辑索引会改变。</p>
 <h2 id="重建"><a class="header" href="#重建">重建</a></h2>
-<p><code>x_id_rebuild TREE OUT</code> 将 <code>TREE</code> 的紧凑副本写入已声明的关联数组 <code>OUT</code>。ID 在 <code>X_ROOT_ID</code> 之后按 <code>x_walk</code> 访问顺序重新分配，并将 <code>OUT[max_index]</code> 设置为下一个可用 ID。输入树保持不变。<strong>这不是原地操作：</strong> <code>OUT</code> 必须是另一个数组。如果为两个参数传入相同的名称，就会在遍历输入之前先清空它。</p>
-<p><code>x_equals A B</code> 比较逻辑数据：根种类、每个逻辑索引路径、节点种类和叶子值，包括数组顺序。它忽略物理 ID 和 <code>max_index</code>。因此，相等性比较不需要重建；仅当需要紧凑/规范 ID 时才使用 <code>x_id_rebuild</code>。参见<a href="walk.html#equality-and-ids">遍历、转储与重建</a>。</p>
+<p><code>x_id_rebuild TREE OUT</code> 将 <code>TREE</code> 的紧凑副本写入已声明的关联数组 <code>OUT</code>。ID 在 <code>X_ROOT_ID</code> 之后按 <code>x_walk</code> 访问顺序重新分配，并将 <code>OUT[next]</code> 设置为下一个可用 ID。输入树保持不变。<strong>这不是原地操作：</strong> <code>OUT</code> 必须是另一个数组。如果为两个参数传入相同的名称，就会在遍历输入之前先清空它。</p>
+<p><code>x_equals A B</code> 比较逻辑数据：根种类、每个逻辑索引路径、节点种类和叶子值，包括数组顺序。它忽略物理 ID 和 <code>next</code>。因此，相等性比较不需要重建；仅当需要紧凑/规范 ID 时才使用 <code>x_id_rebuild</code>。参见<a href="walk.html#equality-and-ids">遍历、转储与重建</a>。</p>
 <h2 id="从转储重建"><a class="header" href="#从转储重建">从转储重建</a></h2>
-<p><code>x_dump</code> 输出逻辑树数据加上节点 ID 的可读表示。<code>x_rebuild_from_dump OUT DUMP</code> 将该表示解析为一棵新树。转储中的 <code>max_index</code> 行会被忽略；ID 和 <code>max_index</code> 会重新生成。重建支持转义的键、多行键和值、空容器以及数组。用作交换数据的转储应作为单个字符串传入，例如用 <code>dump=$(x_dump t)</code> 捕获。</p>
+<p><code>x_dump</code> 输出逻辑树数据加上节点 ID 的可读表示。<code>x_rebuild_from_dump OUT DUMP</code> 将该表示解析为一棵新树。转储中的 <code>next</code> 行会被忽略；ID 和 <code>next</code> 会重新生成。重建支持转义的键、多行键和值、空容器以及数组。用作交换数据的转储应作为单个字符串传入，例如用 <code>dump=$(x_dump t)</code> 捕获。</p>
 <h2 id="验证与平台限制"><a class="header" href="#验证与平台限制">验证与平台限制</a></h2>
 <ul>
 <li><code>$X</code> 是保留的结构字符。树一旦存在，就不要更改 <code>X</code>；它可修改只是为了让测试能在子 shell 中覆盖它。</li>

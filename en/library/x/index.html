@@ -386,7 +386,7 @@ t(1) -&gt;
         1(5) = two
     {meta}(6)
         {owner}(7) =&gt; Ada
-    max_index =&gt; 8
+    next =&gt; 8
 --- after deleting {items}[1] ---
 t(1) -&gt;
     {name}(2) =&gt; Lattice
@@ -394,7 +394,7 @@ t(1) -&gt;
         0(4) = one
     {meta}(6)
         {owner}(7) =&gt; Ada
-    max_index =&gt; 8
+    next =&gt; 8
 </code></pre>
 <p>The <code>x_iter</code> rows are, in order: node kind (mapped from its <code>X_NODE_KIND_*</code>
 constant to a readable name), index token, value, physical token, and node ID.
@@ -402,7 +402,7 @@ constant to a readable name), index token, value, physical token, and node ID.
 inside a dumped value is escaped as <code>\u001c</code>; the stored marker is still the
 value of <code>$X_VALUE_TRUE</code>, <code>$X_VALUE_NULL</code>, and so on.</p>
 <p>Deleting <code>{items}[1]</code> removes that node and its subtree. The remaining array
-element keeps its physical ID, and the array node remains. The root’s <code>max_index</code>
+element keeps its physical ID, and the array node remains. The root’s <code>next</code>
 does not decrease; IDs are not reused. See <a href="delete.html">Deletion</a>.</p>
 <h2 id="what-a-leaf-can-contain"><a class="header" href="#what-a-leaf-can-contain">What a leaf can contain</a></h2>
 <p>A leaf is usually a raw string. Use the marker constants for JSON types:</p>

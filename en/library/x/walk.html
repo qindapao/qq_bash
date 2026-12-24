@@ -543,7 +543,7 @@ tool, not the right tool for very large trees in a tight loop.</li>
 insertion order. The header is <code>NAME(root_id) -&gt; PHYSICAL_PREFIX</code> (empty for the
 root). Object children print <code>{key}(id) =&gt; value</code>; array children print
 <code>index(id) = value</code>. Non-empty containers have no <code>=&gt;</code>/<code>=</code> value, and the final
-line is <code>max_index =&gt; N</code>. Control characters in values, including the separator,
+line is <code>next =&gt; N</code>. Control characters in values, including the separator,
 are escaped (for example <code>\u001c</code>). Multiline keys/values use <code>|</code> continuation
 lines; the dump is designed to round-trip. The optional prefix appears after
 <code>-&gt;</code>.</p>
@@ -558,7 +558,7 @@ x_dump t '' 4 15
     {meta}(6)
         {owner}(7) =&gt; Ada
     {name}(2) =&gt; Lattice
-    max_index =&gt; 8
+    next =&gt; 8
 </code></pre>
 <p>Mask 15 adds object-key sorting; compare the <code>{items}</code>, <code>{meta}</code>, <code>{name}</code> order
 with the default dump in the README.</p>
@@ -570,8 +570,8 @@ with the default dump in the README.</p>
 <li><strong>Writes:</strong> <code>OUT_ASSOC</code>, cleared first, then filled with the rebuilt tree.</li>
 <li><strong>Returns:</strong> <code>X_RET_ENUM_OK</code>; <code>X_RET_ENUM_TREE_IS_INVALID</code> for an
 empty/invalid dump; other insert constants may propagate.</li>
-<li><strong>Side effects:</strong> <code>max_index</code> and physical IDs are regenerated; the dump’s
-<code>max_index</code> line is ignored. Escaped keys, multiline keys/values, empty
+<li><strong>Side effects:</strong> <code>next</code> and physical IDs are regenerated; the dump’s
+<code>next</code> line is ignored. Escaped keys, multiline keys/values, empty
 containers, and arrays are supported.</li>
 </ul>
 <pre><code class="language-bash">fixture
@@ -592,7 +592,7 @@ t(1) -&gt;
         1(5) = two
     {meta}(6)
         {owner}(7) =&gt; Ada
-    max_index =&gt; 8
+    next =&gt; 8
 --- rebuilt ---
 r(1) -&gt;
     {items}(2)
@@ -600,7 +600,7 @@ r(1) -&gt;
         1(4) = two
     {meta}(5)
         {owner}(6) =&gt; Ada
-    max_index =&gt; 7
+    next =&gt; 7
 </code></pre>
 <p>Changed: the source still has sparse IDs; the rebuilt tree is compact.</p>
 <p>Use JSON or the dump format for persistence; do not save a tree with
@@ -611,7 +611,7 @@ r(1) -&gt;
 <p><code>x_equals</code> walks both trees and compares the root kind, every logical index
 path, each node’s kind, and each leaf value. Array order is significant; object
 key order is not. It
-ignores physical IDs and <code>max_index</code>, so it does not require an ID rebuild:</p>
+ignores physical IDs and <code>next</code>, so it does not require an ID rebuild:</p>
 <pre><code class="language-bash">fixture
 if x_equals t t; then
     printf 'trees are equal\n'
@@ -629,7 +629,7 @@ stderr.</p>
 </code></pre>
 <p><code>x_id_rebuild</code> writes a compacted copy of <code>OLD_TREE</code> into the already-declared
 associative array <code>NEW_TREE</code>. IDs are reassigned in <code>x_walk</code> visit order after
-<code>X_ROOT_ID</code>, and <code>NEW_TREE[max_index]</code> is set to the next free ID. The old tree
+<code>X_ROOT_ID</code>, and <code>NEW_TREE[next]</code> is set to the next free ID. The old tree
 is unchanged. <strong>It is not in-place:</strong> use two different array names.
 Passing the same name clears the input before it can be walked. New IDs are
 internal identifiers; compare data with <code>x_equals</code>, not with IDs.</p>
@@ -650,7 +650,7 @@ t(1) -&gt;
         1(5) = two
     {meta}(6)
         {owner}(7) =&gt; Ada
-    max_index =&gt; 8
+    next =&gt; 8
 --- rebuilt ---
 ids(1) -&gt;
     {name}(2) =&gt; Lattice
@@ -659,7 +659,7 @@ ids(1) -&gt;
         1(7) = two
     {meta}(4)
         {owner}(5) =&gt; Ada
-    max_index =&gt; 8
+    next =&gt; 8
 </code></pre>
 <p>Changed: several IDs changed but the logical tree was preserved; the source tree
 is unchanged. See

@@ -421,7 +421,7 @@ load_state               (inherited from Base)
         {Animal} =&gt; null\u001c
         {BaseX}
             {Node} =&gt; null\u001c
-    max_index =&gt; 6
+    next =&gt; 6
 </code></pre>
 <p><code>\u001c</code> 标记是转义后的 <code>$X</code> 分隔符，它结束 x 树的 <code>X_VALUE_NULL</code> 叶子。该树本身是普通的 <code>x</code> 数据。</p>
 <h3 id="xo_debug_classes"><a class="header" href="#xo_debug_classes"><code>xo_debug_classes</code></a></h3>
@@ -495,7 +495,7 @@ OBJ_node(1) -&gt;
   {name} =&gt; Oak
   {stats}
     {wins} =&gt; 0
-  max_index =&gt; 10
+  next =&gt; 10
 Animal           0 / 512
 after fire: pool=gone var=present
 Animal           1 / 512
@@ -503,7 +503,7 @@ Animal           1 / 512
 <p><code>xo_obj_mixin_list</code> 只报告对象级 Mixin；类级 <code>M_Talk</code> 在类视图中，不在这里。由于 <code>Node</code> 是树类，<code>x_dump</code> 会打印树的包装字段。回收之后，<code>OBJ_animal</code> 作为变量仍然存在，但对象池不再认为它存活，市场计数为一。使用 <code>xo_obj_hire</code> 将实体取回，或使用 <code>xo_fire_clear</code> 将其丢弃。</p>
 <p>其他有用的检查：</p>
 <ul>
-<li><code>declare -p "$obj"</code> 打印对象的关联数组及其内部树元数据。对于扁平对象，这是普通数组；对于树对象，它包含 <code>max_index</code> 等 <code>x</code> 记录信息。</li>
+<li><code>declare -p "$obj"</code> 打印对象的关联数组及其内部树元数据。对于扁平对象，这是普通数组；对于树对象，它包含 <code>next</code> 等 <code>x</code> 记录信息。</li>
 <li><code>XO_OBJ_POOL[$obj]</code> 给出存活对象的类，并确认对象存活。</li>
 <li><code>xo_fire_stats Class</code> 显示市场计数和上限。</li>
 <li><code>xo_obj_mixin_list "$obj"</code> 显示该对象上的运行时能力。</li>

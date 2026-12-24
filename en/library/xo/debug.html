@@ -442,7 +442,7 @@ the debug view is too large. This transcript is the raw dump:</p>
         {Animal} =&gt; null\u001c
         {BaseX}
             {Node} =&gt; null\u001c
-    max_index =&gt; 6
+    next =&gt; 6
 </code></pre>
 <p>The <code>\u001c</code> marker is the escaped <code>$X</code> separator that ends the x tree’s
 <code>X_VALUE_NULL</code> leaf. The tree itself is ordinary <code>x</code> data.</p>
@@ -531,7 +531,7 @@ OBJ_node(1) -&gt;
   {name} =&gt; Oak
   {stats}
     {wins} =&gt; 0
-  max_index =&gt; 10
+  next =&gt; 10
 Animal           0 / 512
 after fire: pool=gone var=present
 Animal           1 / 512
@@ -545,7 +545,7 @@ but the pool no longer considers it live and the market count is one. Use
 <ul>
 <li><code>declare -p "$obj"</code> prints the object’s associative array and its internal
 tree metadata. For a flat object this is a plain array; for a tree object it
-includes <code>x</code> bookkeeping such as <code>max_index</code>.</li>
+includes <code>x</code> bookkeeping such as <code>next</code>.</li>
 <li><code>XO_OBJ_POOL[$obj]</code> gives the live class and confirms object liveness.</li>
 <li><code>xo_fire_stats Class</code> shows the market count and limit.</li>
 <li><code>xo_obj_mixin_list "$obj"</code> shows the runtime abilities on that object.</li>

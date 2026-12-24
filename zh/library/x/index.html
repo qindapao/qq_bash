@@ -375,7 +375,7 @@ t(1) -&gt;
         1(5) = two
     {meta}(6)
         {owner}(7) =&gt; Ada
-    max_index =&gt; 8
+    next =&gt; 8
 --- after deleting {items}[1] ---
 t(1) -&gt;
     {name}(2) =&gt; Lattice
@@ -383,10 +383,10 @@ t(1) -&gt;
         0(4) = one
     {meta}(6)
         {owner}(7) =&gt; Ada
-    max_index =&gt; 8
+    next =&gt; 8
 </code></pre>
 <p><code>x_iter</code> 的每一行依次为：节点种类（从其 <code>X_NODE_KIND_*</code> 常量映射为可读名称）、索引标记、值、物理标记和节点 ID。<code>x_dump</code> 会在括号中打印节点 ID。转储值中的控制分隔符会转义为 <code>\u001c</code>；存储的标记仍然是 <code>$X_VALUE_TRUE</code>、<code>$X_VALUE_NULL</code> 等的值。</p>
-<p>删除 <code>{items}[1]</code> 会移除该节点及其子树。剩余的数组元素保留其物理 ID，数组节点仍然保留。根节点的 <code>max_index</code> 不会减小；ID 不会被复用。参见<a href="delete.html">删除</a>。</p>
+<p>删除 <code>{items}[1]</code> 会移除该节点及其子树。剩余的数组元素保留其物理 ID，数组节点仍然保留。根节点的 <code>next</code> 不会减小；ID 不会被复用。参见<a href="delete.html">删除</a>。</p>
 <h2 id="叶子可以包含什么"><a class="header" href="#叶子可以包含什么">叶子可以包含什么</a></h2>
 <p>叶子通常是原始字符串。对于 JSON 类型，请使用标记常量：</p>
 <div class="table-wrapper">

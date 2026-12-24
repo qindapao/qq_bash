@@ -353,7 +353,7 @@ fi
 <ul>
 <li><strong>参数：</strong> 输出关联数组名称；树名称；路径；可选的预解析起始对（要么两者都提供，要么都不提供；普通调用方会省略它们）。</li>
 <li><strong>读取：</strong> 目标节点及其所有后代；当 <code>PATH</code> 为空时读取整棵树。</li>
-<li><strong>写入：</strong> <code>OUT_ASSOC</code>，先清空为空数组，然后填充一棵新树，其根使用 <code>X_ROOT_ID</code>。被复制的子节点 ID 和源 <code>max_index</code> 会保留，因此它们可能稀疏。</li>
+<li><strong>写入：</strong> <code>OUT_ASSOC</code>，先清空为空数组，然后填充一棵新树，其根使用 <code>X_ROOT_ID</code>。被复制的子节点 ID 和源 <code>next</code> 会保留，因此它们可能稀疏。</li>
 <li><strong>返回：</strong> <code>X_RET_ENUM_OK</code>；<code>X_RET_ENUM_KEY_IS_LEAF</code>；<code>X_RET_ENUM_KEY_IS_NOTFOUND</code>；<code>X_RET_ENUM_KEY_IS_INVALID</code>；<code>X_RET_ENUM_KEY_OUT_OF_INDEX</code>；<code>X_RET_ENUM_KEY_IS_NULL</code>。</li>
 <li><strong>副作用：</strong> 即使调用无法解析路径，<code>OUT_ASSOC</code> 也会被清空。源树不会被修改。</li>
 </ul>
@@ -371,7 +371,7 @@ fi
 sub(1) -&gt;
     0(4) = one
     1(5) = two
-    max_index =&gt; 8
+    next =&gt; 8
 </code></pre>
 <p>单个叶子值使用 <code>x_get_leaf</code>，嵌套对象或数组使用 <code>x_get_tree</code>。<code>x_get_tree</code> 不会压缩 ID。</p>
 <pre><code class="language-text">x_get_node_type TREE NODE_OR_PATH [id|path]
@@ -437,12 +437,12 @@ x_dump a
 <pre><code class="language-text">--- before ---
 a(1) -&gt;
     {p}(2) =&gt; null\u001c
-    max_index =&gt; 3
+    next =&gt; 3
 --- after ---
 a(1) -&gt;
     {p}(2)
         {c}(3) =&gt; value
-    max_index =&gt; 4
+    next =&gt; 4
 </code></pre>
 <p>变化：null 叶子 <code>{p}</code> 变成了对象，并新增了子节点 <code>{c}</code>。</p>
 <p><a id="arrays"></a></p>
@@ -468,7 +468,7 @@ x_dump b
 <pre><code class="language-text">--- before ---
 b(1) -&gt;
     []\u001c
-    max_index =&gt; 2
+    next =&gt; 2
 --- after ---
 b(1) -&gt;
     0(6) = first
@@ -477,7 +477,7 @@ b(1) -&gt;
     3(3) = null\u001c
     4(4) = null\u001c
     5(5) = d
-    max_index =&gt; 8
+    next =&gt; 8
 </code></pre>
 <p>变化：<code>[3]</code> 用 null 扩展了数组，<code>(0)</code> 在头部插入了 <code>first</code>，<code>(2)</code> 插入 <code>mid</code> 并发生移位。<code>(0)</code> 是真正的头部插入，而不是对索引 0 赋值。插入或删除元素时，后续元素会移动到新的逻辑索引；它们的物理 ID 保持不变。已有的 <code>[i]</code> 索引在调用时解析。</p>
 <p><code>x_array_push</code> 直接向已有的数组节点追加元素：</p>
@@ -503,14 +503,14 @@ x_dump a
 <pre><code class="language-text">--- before ---
 a(1) -&gt;
     []\u001c
-    max_index =&gt; 2
+    next =&gt; 2
 first id=2
 second id=3
 --- after ---
 a(1) -&gt;
     0(2) = one
     1(3) = two
-    max_index =&gt; 4
+    next =&gt; 4
 </code></pre>
 <p>这些封装函数提供有序的 push/unshift/pop/shift 操作：</p>
 <pre><code class="language-text">x_push_leaf   TREE PARENT_PATH VALUE        [OUT_ARRAY]
@@ -546,12 +546,12 @@ x_dump d
 <pre><code class="language-text">--- before ---
 d(1) -&gt;
     {}\u001c
-    max_index =&gt; 2
+    next =&gt; 2
 --- after ---
 d(1) -&gt;
     {a}(2)
         {b}(3) =&gt; 1
-    max_index =&gt; 4
+    next =&gt; 4
 </code></pre>
 <p><code>x_insert_token_dict</code> 写入一层直接子节点。标记是<strong>不带</strong>末尾 <code>$X</code> 的对象键，例如 <code>{a}</code>，或者是已存在的叶子/预分配的 <code>&lt;id&gt;</code> 标记。当父 ID 参数为空时，它从物理前缀解析父节点；当显式给出 ID 时，它不会验证 ID/前缀配对。它返回 <code>X_RET_ENUM_OK</code>，父路径缺失时返回 <code>X_RET_ENUM_KEY_IS_NOTFOUND</code>，前缀分隔符无效时返回 <code>X_RET_ENUM_KEY_IS_NULL</code>，自动定位的父节点是叶子时返回 <code>X_RET_ENUM_KEY_UP_LEV_TYPE_MISMATCH</code>。标记参数不会被验证。它不会解释 <code>[i]</code> 或 <code>()</code>：这些会被存储为字面对象键，因此不要传入数组标记。传入带末尾 <code>$X</code> 的标记同样属于误用，会产生格式错误的键数据。不要用它覆盖空容器目标；它假定该路径是叶子或者是新路径。</p>
 <pre><code class="language-bash">declare -A k=()
@@ -567,13 +567,13 @@ x_dump k
 <pre><code class="language-text">--- before ---
 k(1) -&gt;
     {meta}(2) =&gt; {}\u001c
-    max_index =&gt; 3
+    next =&gt; 3
 --- after ---
 k(1) -&gt;
     {meta}(2)
         {role}(3) =&gt; admin
         {team}(4) =&gt; core
-    max_index =&gt; 5
+    next =&gt; 5
 </code></pre>
 <p>只要路径可能需要类型升级、数组语义或处理不受信任的输入，就应使用 <code>x_insert</code>。有关性能方面的理由，参见 <a href="https://github.com/qindapao/qq_bash/blob/main/DEVELOP.md#choosing-an-insert-api"><code>DEVELOP.md</code></a>。</p>
 <h2 id="删除"><a class="header" href="#删除">删除</a></h2>
@@ -601,13 +601,13 @@ a(1) -&gt;
     {a}(2)
         {deep}(3) =&gt; 1
     {b}(4) =&gt; 2
-    max_index =&gt; 5
+    next =&gt; 5
 --- after ---
 a(1) -&gt;
     {b}(4) =&gt; 2
-    max_index =&gt; 5
+    next =&gt; 5
 </code></pre>
-<p>变化：<code>{a}</code> 子树已被移除；<code>{b}</code> 和 <code>max_index</code> 没有重新编号。删除不存在的键或越界的数组索引是成功的空操作。完整规则和前后对比示例参见<a href="delete.html">删除</a>。</p>
+<p>变化：<code>{a}</code> 子树已被移除；<code>{b}</code> 和 <code>next</code> 没有重新编号。删除不存在的键或越界的数组索引是成功的空操作。完整规则和前后对比示例参见<a href="delete.html">删除</a>。</p>
 <h2 id="多次插入"><a class="header" href="#多次插入">多次插入</a></h2>
 <pre><code class="language-text">x_inserts TREE OUT_ARRAY_OR_EMPTY KEY1 VALUE1 KEY2 VALUE2 ...
 </code></pre>
@@ -635,14 +635,14 @@ x_dump a
 <pre><code class="language-text">--- before ---
 a(1) -&gt;
     {cfg}(2) =&gt; {}\u001c
-    max_index =&gt; 3
+    next =&gt; 3
 leaves: &lt;3&gt; &lt;{cfg}|{host}|&gt; &lt;4&gt; &lt;{cfg}|{port}|&gt;
 --- after ---
 a(1) -&gt;
     {cfg}(2)
         {host}(3) =&gt; localhost
         {port}(4) =&gt; 5432
-    max_index =&gt; 5
+    next =&gt; 5
 </code></pre>
 <p>变化：空的 <code>{cfg}</code> 对象新增了 <code>{host}</code> 和 <code>{port}</code>；输出数组保存每个叶子的节点 ID 和物理键。</p>
 <h2 id="嫁接子树"><a class="header" href="#嫁接子树">嫁接子树</a></h2>
@@ -666,7 +666,7 @@ x_dump a
 <pre><code class="language-text">--- before ---
 a(1) -&gt;
     {}\u001c
-    max_index =&gt; 2
+    next =&gt; 2
 mount id=2 key={copy}|
 --- after ---
 a(1) -&gt;
@@ -674,7 +674,7 @@ a(1) -&gt;
         {a}(3) =&gt; 1
         {b}(4)
             {c}(5) =&gt; 2
-    max_index =&gt; 6
+    next =&gt; 6
 </code></pre>
 <p>变化：源子树已挂载到 <code>{copy}</code> 下；输出对报告的是挂载节点。</p>
 

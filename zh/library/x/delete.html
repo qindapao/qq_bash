@@ -317,7 +317,7 @@
 <li><strong>读取/写入：</strong> <code>TREE</code>。</li>
 <li><strong>写入：</strong> 移除目标及其所有后代。如果 <code>OUT_ARRAY</code> 非空，则先清空它，并在确实移除节点时接收两个元素：被移除节点的 ID 及其物理路径。缺失的路径会使其保持为空。空的 <code>PATH</code> 会重置树并返回 <code>("1" "")</code>。</li>
 <li><strong>返回：</strong> <code>X_RET_ENUM_OK</code> 表示删除或幂等的缺失/越界删除；无效标记返回 <code>X_RET_ENUM_KEY_IS_INVALID</code>；空/无效分隔符返回 <code>X_RET_ENUM_KEY_IS_NULL</code>。</li>
-<li><strong>副作用：</strong> 如果最后一个子节点被移除，父节点会保留为空容器。ID 和 <code>max_index</code> 从不减小，已删除的 ID 不会被复用。</li>
+<li><strong>副作用：</strong> 如果最后一个子节点被移除，父节点会保留为空容器。ID 和 <code>next</code> 从不减小，已删除的 ID 不会被复用。</li>
 </ul>
 <pre><code class="language-bash">declare -A t=()
 x_init t "$X_TYPE_OBJ"
@@ -336,12 +336,12 @@ t(1) -&gt;
     {a}(2)
         {deep}(3) =&gt; 1
     {b}(4) =&gt; 2
-    max_index =&gt; 5
+    next =&gt; 5
 removed id=2 key={a}|
 --- after ---
 t(1) -&gt;
     {b}(4) =&gt; 2
-    max_index =&gt; 5
+    next =&gt; 5
 </code></pre>
 <p>变化：<code>{a}</code> 子树已被移除；输出对标识了被移除的节点。</p>
 <h2 id="移除了什么"><a class="header" href="#移除了什么">移除了什么</a></h2>
@@ -369,13 +369,13 @@ x_dump r
 <pre><code class="language-text">--- before ---
 r(1) -&gt;
     0(2) = x
-    max_index =&gt; 3
+    next =&gt; 3
 --- after ---
 r(1) -&gt;
     []\u001c
-    max_index =&gt; 2
+    next =&gt; 2
 </code></pre>
-<p>变化：根数组被保留，其子节点被移除，<code>max_index</code> 针对空树重置；根 ID 保持为 <code>X_ROOT_ID</code>。</p>
+<p>变化：根数组被保留，其子节点被移除，<code>next</code> 针对空树重置；根 ID 保持为 <code>X_ROOT_ID</code>。</p>
 <h2 id="被移除节点列表"><a class="header" href="#被移除节点列表">被移除节点列表</a></h2>
 <p>可选输出数组接收的是被移除节点的物理路径，而不是索引路径。这对于跟踪 ID 很有用，但该路径是内部数据，在 ID 重建后可能会改变。上面的主示例打印 <code>removed id=2 key={a}|</code>。对于数组元素，物理路径包含其 <code>&lt;id&gt;</code> 标记（例如 <code>{items}|&lt;5&gt;|</code>），而不是逻辑索引 <code>[1]</code>。</p>
 <p><a href="write.html#arrays">读取与写入</a>中的 pop/shift 辅助函数会在读取元素后调用 <code>x_delete</code>。</p>

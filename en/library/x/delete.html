@@ -324,7 +324,7 @@ the array empty. An empty <code>PATH</code> resets the tree and returns <code>("
 missing/out-of-range delete; <code>X_RET_ENUM_KEY_IS_INVALID</code> for an invalid token;
 <code>X_RET_ENUM_KEY_IS_NULL</code> for an empty/invalid separator.</li>
 <li><strong>Side effects:</strong> the parent remains as an empty container if its last child
-is removed. IDs and <code>max_index</code> never decrease, and deleted IDs are not reused.</li>
+is removed. IDs and <code>next</code> never decrease, and deleted IDs are not reused.</li>
 </ul>
 <pre><code class="language-bash">declare -A t=()
 x_init t "$X_TYPE_OBJ"
@@ -343,12 +343,12 @@ t(1) -&gt;
     {a}(2)
         {deep}(3) =&gt; 1
     {b}(4) =&gt; 2
-    max_index =&gt; 5
+    next =&gt; 5
 removed id=2 key={a}|
 --- after ---
 t(1) -&gt;
     {b}(4) =&gt; 2
-    max_index =&gt; 5
+    next =&gt; 5
 </code></pre>
 <p>Changed: the <code>{a}</code> subtree was removed; the output pair identifies the removed
 node.</p>
@@ -386,13 +386,13 @@ x_dump r
 <pre><code class="language-text">--- before ---
 r(1) -&gt;
     0(2) = x
-    max_index =&gt; 3
+    next =&gt; 3
 --- after ---
 r(1) -&gt;
     []\u001c
-    max_index =&gt; 2
+    next =&gt; 2
 </code></pre>
-<p>Changed: the root array was kept, its children were removed, and <code>max_index</code> was
+<p>Changed: the root array was kept, its children were removed, and <code>next</code> was
 reset for an empty tree; the root ID stayed <code>X_ROOT_ID</code>.</p>
 <h2 id="removed-node-list"><a class="header" href="#removed-node-list">Removed-node list</a></h2>
 <p>The optional output array receives the removed node’s physical path, not an
