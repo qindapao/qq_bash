@@ -264,7 +264,7 @@ The default prints IDs, values, and array indexes, and preserves object
 insertion order. The header is `NAME(root_id) -> PHYSICAL_PREFIX` (empty for the
 root). Object children print `{key}(id) => value`; array children print
 `index(id) = value`. Non-empty containers have no `=>`/`=` value, and the final
-line is `max_index => N`. Control characters in values, including the separator,
+line is `next => N`. Control characters in values, including the separator,
 are escaped (for example `\u001c`). Multiline keys/values use `|` continuation
 lines; the dump is designed to round-trip. The optional prefix appears after
 `->`.
@@ -284,7 +284,7 @@ t(1) ->
     {meta}(6)
         {owner}(7) => Ada
     {name}(2) => Lattice
-    max_index => 8
+    next => 8
 ```
 
 Mask 15 adds object-key sorting; compare the `{items}`, `{meta}`, `{name}` order
@@ -299,8 +299,8 @@ x_rebuild_from_dump OUT_ASSOC DUMP_STRING
 - **Writes:** `OUT_ASSOC`, cleared first, then filled with the rebuilt tree.
 - **Returns:** `X_RET_ENUM_OK`; `X_RET_ENUM_TREE_IS_INVALID` for an
   empty/invalid dump; other insert constants may propagate.
-- **Side effects:** `max_index` and physical IDs are regenerated; the dump's
-  `max_index` line is ignored. Escaped keys, multiline keys/values, empty
+- **Side effects:** `next` and physical IDs are regenerated; the dump's
+  `next` line is ignored. Escaped keys, multiline keys/values, empty
   containers, and arrays are supported.
 
 ```bash
@@ -325,7 +325,7 @@ t(1) ->
         1(5) = two
     {meta}(6)
         {owner}(7) => Ada
-    max_index => 8
+    next => 8
 --- rebuilt ---
 r(1) ->
     {items}(2)
@@ -333,7 +333,7 @@ r(1) ->
         1(4) = two
     {meta}(5)
         {owner}(6) => Ada
-    max_index => 7
+    next => 7
 ```
 
 Changed: the source still has sparse IDs; the rebuilt tree is compact.
@@ -350,7 +350,7 @@ x_equals TREE_A TREE_B
 `x_equals` walks both trees and compares the root kind, every logical index
 path, each node's kind, and each leaf value. Array order is significant; object
 key order is not. It
-ignores physical IDs and `max_index`, so it does not require an ID rebuild:
+ignores physical IDs and `next`, so it does not require an ID rebuild:
 
 ```bash
 fixture
@@ -377,7 +377,7 @@ x_id_rebuild OLD_TREE NEW_TREE
 
 `x_id_rebuild` writes a compacted copy of `OLD_TREE` into the already-declared
 associative array `NEW_TREE`. IDs are reassigned in `x_walk` visit order after
-`X_ROOT_ID`, and `NEW_TREE[max_index]` is set to the next free ID. The old tree
+`X_ROOT_ID`, and `NEW_TREE[next]` is set to the next free ID. The old tree
 is unchanged. **It is not in-place:** use two different array names.
 Passing the same name clears the input before it can be walked. New IDs are
 internal identifiers; compare data with `x_equals`, not with IDs.
@@ -403,7 +403,7 @@ t(1) ->
         1(5) = two
     {meta}(6)
         {owner}(7) => Ada
-    max_index => 8
+    next => 8
 --- rebuilt ---
 ids(1) ->
     {name}(2) => Lattice
@@ -412,7 +412,7 @@ ids(1) ->
         1(7) = two
     {meta}(4)
         {owner}(5) => Ada
-    max_index => 8
+    next => 8
 ```
 
 Changed: several IDs changed but the logical tree was preserved; the source tree

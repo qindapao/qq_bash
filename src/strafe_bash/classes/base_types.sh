@@ -57,7 +57,7 @@ XO_CLASS_METHODS[BulletTypeDollar]=''
 #                 {PlaneHornet} => null\u001c
 #                 {PlaneIl2} => null\u001c
 #             {Word} => null\u001c
-#     max_index => 29
+#     next => 29
 #
 # Mixin（只列名字，细节看各自文件）：
 #   类级 {MIX}：     M_Blink  M_LongBlink  M_Ram

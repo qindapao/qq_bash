@@ -72,7 +72,7 @@ x_init TREE [ROOT_KIND]
 ```
 
 - **参数：** 已存在的关联数组名称；可选的根种类 `X_TYPE_OBJ`（默认）或 `X_TYPE_ARR`。
-- **读取/写入：** 用新的根节点（ID 为 `X_ROOT_ID`）替换 `TREE`，并为下一个节点初始化 `max_index`。
+- **读取/写入：** 用新的根节点（ID 为 `X_ROOT_ID`）替换 `TREE`，并为下一个节点初始化 `next`。
 - **返回：** `X_RET_ENUM_OK`。
 - **副作用：** 丢弃 `TREE` 之前的所有内容。
 
@@ -89,7 +89,7 @@ x_dump u
 before entries=0
 u(1) ->
     []\u001c
-    max_index => 2
+    next => 2
 ```
 
 ### x_key_is_valid
@@ -154,7 +154,7 @@ x_get_tree OUT_ASSOC TREE PATH [START_ID START_PREFIX]
 
 - **参数：** 输出关联数组名称；树名称；路径；可选的预解析起始对（两者都提供或都不提供）。
 - **读取：** 目标节点及其后代；空的 `PATH` 复制整棵树。
-- **写入：** `OUT_ASSOC`，先清空。副本根是 `X_ROOT_ID`；被复制的子节点 ID 和源 `max_index` 会保留，因此 ID 可能稀疏。
+- **写入：** `OUT_ASSOC`，先清空。副本根是 `X_ROOT_ID`；被复制的子节点 ID 和源 `next` 会保留，因此 ID 可能稀疏。
 - **返回：** `X_RET_ENUM_OK`；`X_RET_ENUM_KEY_IS_LEAF`；`X_RET_ENUM_KEY_IS_NOTFOUND`；`X_RET_ENUM_KEY_IS_INVALID`；`X_RET_ENUM_KEY_OUT_OF_INDEX`；`X_RET_ENUM_KEY_IS_NULL`。
 - **副作用：** 即使失败，`OUT_ASSOC` 也会被清空；源树未变。
 
@@ -176,7 +176,7 @@ copied subtree:
 sub(1) ->
     0(4) = one
     1(5) = two
-    max_index => 8
+    next => 8
 ```
 
 ### x_get_node_type
@@ -335,7 +335,7 @@ x_equals TREE_A TREE_B
 - **读取：** 两棵树。
 - **写入：** 无。
 - **返回：** 逻辑数据相等时返回 `X_RET_ENUM_OK`；否则返回 `X_RET_ENUM_TREE_IS_NOT_SAME`。
-- **副作用：** 无。比较根种类、每个逻辑索引路径、节点种类和值，包括数组顺序（对象键顺序无关紧要）。物理 ID 和 `max_index` 被忽略。不匹配时会打印诊断信息。
+- **副作用：** 无。比较根种类、每个逻辑索引路径、节点种类和值，包括数组顺序（对象键顺序无关紧要）。物理 ID 和 `next` 被忽略。不匹配时会打印诊断信息。
 
 ```bash
 fixture
@@ -383,12 +383,12 @@ x_dump a
 --- before ---
 a(1) ->
     {p}(2) => null\u001c
-    max_index => 3
+    next => 3
 --- after ---
 a(1) ->
     {p}(2)
         {c}(3) => value
-    max_index => 4
+    next => 4
 ```
 
 变化：null 叶子 `{p}` 变成了对象，并新增了子节点 `{c}`。
@@ -421,12 +421,12 @@ x_dump a
 --- before ---
 a(1) ->
     {}\u001c
-    max_index => 2
+    next => 2
 --- after ---
 a(1) ->
     {role}(2) => admin
     {team}(3) => core
-    max_index => 4
+    next => 4
 ```
 
 变化：新增了两个对象子节点。
@@ -465,14 +465,14 @@ x_dump a
 --- before ---
 a(1) ->
     {cfg}(2) => {}\u001c
-    max_index => 3
+    next => 3
 leaves: <3> <{cfg}|{host}|> <4> <{cfg}|{port}|>
 --- after ---
 a(1) ->
     {cfg}(2)
         {host}(3) => localhost
         {port}(4) => 5432
-    max_index => 5
+    next => 5
 ```
 
 变化：空的 `{cfg}` 对象新增了 `{host}` 和 `{port}`；输出数组保存每个叶子的节点 ID 和物理键。
@@ -505,12 +505,12 @@ x_dump a
 --- before ---
 a(1) ->
     {}\u001c
-    max_index => 2
+    next => 2
 --- after ---
 a(1) ->
     {meta}(2)
         {team}(3) => core
-    max_index => 4
+    next => 4
 ```
 
 变化：缺失的对象路径已创建，且 `{meta}{team}` 已写入。
@@ -544,13 +544,13 @@ x_dump a
 --- before ---
 a(1) ->
     {meta}(2) => {}\u001c
-    max_index => 3
+    next => 3
 --- after ---
 a(1) ->
     {meta}(2)
         {role}(3) => admin
         {team}(4) => core
-    max_index => 5
+    next => 5
 ```
 
 变化：`{meta}` 成为带有 `{role}` 和 `{team}` 的非空对象。
@@ -584,14 +584,14 @@ x_dump a
 --- before ---
 a(1) ->
     []\u001c
-    max_index => 2
+    next => 2
 first id=2
 second id=3
 --- after ---
 a(1) ->
     0(2) = one
     1(3) = two
-    max_index => 4
+    next => 4
 ```
 
 变化：追加了两个元素。
@@ -628,14 +628,14 @@ x_dump a
 --- before ---
 a(1) ->
     []\u001c
-    max_index => 2
+    next => 2
 id=2 key=<2>|
 id=3 key=<3>|
 --- after ---
 a(1) ->
     0(2) = one
     1(3) = two
-    max_index => 4
+    next => 4
 ```
 
 变化：追加了两个叶子元素；输出对报告了它们的 ID 和物理键。
@@ -672,13 +672,13 @@ x_dump a
 --- before ---
 a(1) ->
     0(2) = one
-    max_index => 3
+    next => 3
 id=3 key=<3>|
 --- after ---
 a(1) ->
     0(2) = one
     1(3) = two
-    max_index => 4
+    next => 4
 ```
 
 变化：`"two"` 被追加到逻辑索引 1。
@@ -718,14 +718,14 @@ x_dump a
 --- before ---
 a(1) ->
     0(2) = first
-    max_index => 3
+    next => 3
 id=3 key=<3>|
 --- after ---
 a(1) ->
     0(2) = first
     1(3)
         0(4) = x
-    max_index => 5
+    next => 5
 ```
 
 变化：复制的子树被追加到逻辑索引 1。
@@ -759,12 +759,12 @@ x_dump a
 --- before ---
 a(1) ->
     0(2) = one
-    max_index => 3
+    next => 3
 --- after ---
 a(1) ->
     0(3) = zero
     1(2) = one
-    max_index => 4
+    next => 4
 ```
 
 变化：`"zero"` 成为第一个元素，旧元素移动到逻辑索引 1。
@@ -801,13 +801,13 @@ x_dump a
 --- before ---
 a(1) ->
     0(2) = first
-    max_index => 3
+    next => 3
 --- after ---
 a(1) ->
     0(3)
         0(4) = x
     1(2) = first
-    max_index => 5
+    next => 5
 ```
 
 变化：复制的子树成为第一个元素，`"first"` 移动到逻辑索引 1。
@@ -845,7 +845,7 @@ x_dump a
 --- before ---
 a(1) ->
     {}\u001c
-    max_index => 2
+    next => 2
 mount id=2 key={copy}|
 --- after ---
 a(1) ->
@@ -853,7 +853,7 @@ a(1) ->
         {a}(3) => 1
         {b}(4)
             {c}(5) => 2
-    max_index => 6
+    next => 6
 ```
 
 变化：源子树已挂载到 `{copy}` 下；输出对报告的是挂载节点。
@@ -870,7 +870,7 @@ x_delete TREE PATH [OUT_ARRAY]
 - **读取/写入：** 从 `TREE` 移除目标及其子树。
 - **写入：** `TREE`；清空 `OUT_ARRAY`，并在移除节点时追加被移除节点的 ID 和物理路径。缺失/越界的路径会使其保持为空；空路径返回 `("1" "")`。
 - **返回：** `X_RET_ENUM_OK` 表示删除、缺失路径或越界索引；无效标记返回 `X_RET_ENUM_KEY_IS_INVALID`；无效分隔符返回 `X_RET_ENUM_KEY_IS_NULL`。
-- **副作用：** 如果最后一个子节点被移除，父节点会保留为空；ID 和 `max_index` 不会被复用或压缩。
+- **副作用：** 如果最后一个子节点被移除，父节点会保留为空；ID 和 `next` 不会被复用或压缩。
 
 ```bash
 declare -A a=()
@@ -891,14 +891,14 @@ a(1) ->
     {a}(2)
         {deep}(3) => 1
     {b}(4) => 2
-    max_index => 5
+    next => 5
 --- after ---
 a(1) ->
     {b}(4) => 2
-    max_index => 5
+    next => 5
 ```
 
-变化：`{a}` 子树已被移除；`{b}` 和根的 `max_index` 没有重新编号。
+变化：`{a}` 子树已被移除；`{b}` 和根的 `next` 没有重新编号。
 
 <a id="x_pop_leaf"></a>
 
@@ -932,15 +932,15 @@ x_dump a
 a(1) ->
     0(2) = one
     1(3) = two
-    max_index => 4
+    next => 4
 popped=two
 --- after ---
 a(1) ->
     0(2) = one
-    max_index => 4
+    next => 4
 ```
 
-变化：最后一个元素被移除；`max_index` 保持不变。
+变化：最后一个元素被移除；`next` 保持不变。
 
 ### x_pop_tree
 
@@ -974,15 +974,15 @@ x_dump a
 a(1) ->
     0(2)
         {k}(3) => v
-    max_index => 4
+    next => 4
 --- popped tree ---
 v(1) ->
     {k}(3) => v
-    max_index => 4
+    next => 4
 --- after ---
 a(1) ->
     []\u001c
-    max_index => 4
+    next => 4
 ```
 
 变化：最后一个元素成为一棵独立的树；父数组现在为空。
@@ -1017,12 +1017,12 @@ x_dump a
 a(1) ->
     0(2) = one
     1(3) = two
-    max_index => 4
+    next => 4
 shifted=one
 --- after ---
 a(1) ->
     0(3) = two
-    max_index => 4
+    next => 4
 ```
 
 变化：第一个元素被移除；原来的第二个元素移动到逻辑索引 0，ID 不变。
@@ -1060,15 +1060,15 @@ a(1) ->
     0(2)
         {k}(3) => v
     1(4) = tail
-    max_index => 5
+    next => 5
 --- shifted tree ---
 v(1) ->
     {k}(3) => v
-    max_index => 5
+    next => 5
 --- after ---
 a(1) ->
     0(4) = tail
-    max_index => 5
+    next => 5
 ```
 
 变化：第一个元素成为一棵独立的树；`tail` 移动到逻辑索引 0。
@@ -1192,12 +1192,12 @@ a(1) ->
     1(3)
         0(4) = x
         1(5) = y
-    max_index => 6
+    next => 6
 popped=x y
 --- after ---
 a(1) ->
     0(2) = keep
-    max_index => 6
+    next => 6
 ```
 
 变化：最后一个元素被扁平化写入 `v` 并从数组中移除。
@@ -1234,12 +1234,12 @@ x_dump a
 a(1) ->
     0(2)
         {k}(3) => v
-    max_index => 4
+    next => 4
 popped k=v
 --- after ---
 a(1) ->
     []\u001c
-    max_index => 4
+    next => 4
 ```
 
 变化：最后一个元素被扁平化写入 `v` 并移除。
@@ -1280,12 +1280,12 @@ a(1) ->
     0(2)
         0(3) = x
     1(4) = tail
-    max_index => 5
+    next => 5
 shifted=x
 --- after ---
 a(1) ->
     0(4) = tail
-    max_index => 5
+    next => 5
 ```
 
 变化：第一个元素被扁平化写入 `v` 并移除；`tail` 移动了。
@@ -1326,12 +1326,12 @@ a(1) ->
     0(2)
         {k}(3) => v
     1(4) = tail
-    max_index => 5
+    next => 5
 shifted k=v
 --- after ---
 a(1) ->
     0(4) = tail
-    max_index => 5
+    next => 5
 ```
 
 变化：第一个元素被扁平化写入 `v` 并移除；`tail` 移动了。
@@ -1368,13 +1368,13 @@ x_dump a
 a(1) ->
     {list}(2)
         {old}(3) => 1
-    max_index => 4
+    next => 4
 --- after ---
 a(1) ->
     {list}(4)
         0(5) = x
         1(6) = y
-    max_index => 7
+    next => 7
 ```
 
 变化：`{list}` 下的旧对象已被扁平值组成的数组替换。
@@ -1408,13 +1408,13 @@ x_dump a
 --- before ---
 a(1) ->
     []\u001c
-    max_index => 2
+    next => 2
 --- after ---
 a(1) ->
     0(2)
         0(3) = a
         1(4) = b
-    max_index => 5
+    next => 5
 ```
 
 变化：扁平数组变成了一个新的数组元素。
@@ -1449,14 +1449,14 @@ x_dump a
 --- before ---
 a(1) ->
     0(2) = tail
-    max_index => 3
+    next => 3
 --- after ---
 a(1) ->
     0(3)
         0(4) = a
         1(5) = b
     1(2) = tail
-    max_index => 6
+    next => 6
 ```
 
 变化：扁平数组成为新的第一个元素，`tail` 移动了。
@@ -1488,7 +1488,7 @@ x_dump a '' 4 15
 a(1) ->
     {a}(3) => 1
     {b}(2) => 2
-    max_index => 4
+    next => 4
 ```
 
 掩码 15 还对对象键进行了排序；原始插入顺序是先 `{b}` 后 `{a}`。
@@ -1501,7 +1501,7 @@ x_rebuild_from_dump OUT_ASSOC DUMP_STRING
 
 - **参数：** 输出关联数组名称；转储文本。
 - **读取：** 转储。
-- **写入：** `OUT_ASSOC`，先清空。转储中的 `max_index` 会被忽略，ID/`max_index` 会重新生成。支持转义/多行的键和值、空容器以及数组。
+- **写入：** `OUT_ASSOC`，先清空。转储中的 `next` 会被忽略，ID/`next` 会重新生成。支持转义/多行的键和值、空容器以及数组。
 - **返回：** `X_RET_ENUM_OK`；空/无效转储返回 `X_RET_ENUM_TREE_IS_INVALID`；传播的插入常量。
 - **副作用：** 替换输出树。
 
@@ -1525,14 +1525,14 @@ x_dump r
 --- source ---
 a(1) ->
     {b}(3) => 2
-    max_index => 4
+    next => 4
 --- rebuilt ---
 r(1) ->
     {b}(2) => 2
-    max_index => 3
+    next => 3
 ```
 
-变化：重建后的树使用紧凑 ID 和紧凑的 `max_index`。
+变化：重建后的树使用紧凑 ID 和紧凑的 `next`。
 
 ### x_id_rebuild
 
@@ -1542,7 +1542,7 @@ x_id_rebuild OLD_TREE NEW_TREE
 
 - **参数：** 源树名称；不同的输出关联数组名称。
 - **读取：** `OLD_TREE`。
-- **写入：** `NEW_TREE`，先清空；ID 在 `X_ROOT_ID` 之后按 `x_walk` 顺序紧凑地重新分配，并相应设置 `max_index`。
+- **写入：** `NEW_TREE`，先清空；ID 在 `X_ROOT_ID` 之后按 `x_walk` 顺序紧凑地重新分配，并相应设置 `next`。
 - **返回：** `X_RET_ENUM_OK`。
 - **副作用：** 不是原地操作。为两个参数传入同一个变量会清空输入。名称不同时，旧树保持不变。
 
@@ -1565,14 +1565,14 @@ x_dump ids
 --- source ---
 a(1) ->
     {b}(3) => 2
-    max_index => 4
+    next => 4
 --- rebuilt ---
 ids(1) ->
     {b}(2) => 2
-    max_index => 3
+    next => 3
 ```
 
-变化：新树中的 ID 和 `max_index` 是紧凑的；源树仍然稀疏。
+变化：新树中的 ID 和 `next` 是紧凑的；源树仍然稀疏。
 
 ### x_to_json
 
@@ -1643,7 +1643,7 @@ r(1) ->
         0(4) = true\u001c
         1(5) = null\u001c
     {a}(6) => 1\u001c
-    max_index => 7
+    next => 7
 ```
 
 ### x_get_arg_limits
@@ -1700,11 +1700,11 @@ x_dump a
 --- before ---
 a(1) ->
     {a}(2) => 1
-    max_index => 3
+    next => 3
 --- after ---
 a(1) ->
     {a}(2) => 1
-    max_index => 3
+    next => 3
 ```
 
 树保持不变，因为 `x_search` 是空操作。

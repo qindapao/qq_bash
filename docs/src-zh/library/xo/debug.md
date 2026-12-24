@@ -140,7 +140,7 @@ XO_CLASS_INHER_TREE(1) ->
         {Animal} => null\u001c
         {BaseX}
             {Node} => null\u001c
-    max_index => 6
+    next => 6
 ```
 
 `\u001c` 标记是转义后的 `$X` 分隔符，它结束 x 树的 `X_VALUE_NULL` 叶子。该树本身是普通的 `x` 数据。
@@ -228,7 +228,7 @@ OBJ_node(1) ->
   {name} => Oak
   {stats}
     {wins} => 0
-  max_index => 10
+  next => 10
 Animal           0 / 512
 after fire: pool=gone var=present
 Animal           1 / 512
@@ -238,7 +238,7 @@ Animal           1 / 512
 
 其他有用的检查：
 
-- `declare -p "$obj"` 打印对象的关联数组及其内部树元数据。对于扁平对象，这是普通数组；对于树对象，它包含 `max_index` 等 `x` 记录信息。
+- `declare -p "$obj"` 打印对象的关联数组及其内部树元数据。对于扁平对象，这是普通数组；对于树对象，它包含 `next` 等 `x` 记录信息。
 - `XO_OBJ_POOL[$obj]` 给出存活对象的类，并确认对象存活。
 - `xo_fire_stats Class` 显示市场计数和上限。
 - `xo_obj_mixin_list "$obj"` 显示该对象上的运行时能力。

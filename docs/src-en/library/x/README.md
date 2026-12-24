@@ -90,7 +90,7 @@ t(1) ->
         1(5) = two
     {meta}(6)
         {owner}(7) => Ada
-    max_index => 8
+    next => 8
 --- after deleting {items}[1] ---
 t(1) ->
     {name}(2) => Lattice
@@ -98,7 +98,7 @@ t(1) ->
         0(4) = one
     {meta}(6)
         {owner}(7) => Ada
-    max_index => 8
+    next => 8
 ```
 
 The `x_iter` rows are, in order: node kind (mapped from its `X_NODE_KIND_*`
@@ -108,7 +108,7 @@ inside a dumped value is escaped as `\u001c`; the stored marker is still the
 value of `$X_VALUE_TRUE`, `$X_VALUE_NULL`, and so on.
 
 Deleting `{items}[1]` removes that node and its subtree. The remaining array
-element keeps its physical ID, and the array node remains. The root's `max_index`
+element keeps its physical ID, and the array node remains. The root's `next`
 does not decrease; IDs are not reused. See [Deletion](delete.md).
 
 ## What a leaf can contain

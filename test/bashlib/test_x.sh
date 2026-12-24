@@ -15,7 +15,7 @@ test_case1 ()
         x_init t1 "$X_TYPE_OBJ"
         local -A t1_init_spec=(
             [1.t]=1
-            [max_index]=2
+            [next]=2
             )
         if assert_array 'A' t1 t1_init_spec ; then
             log_test 1 1
@@ -30,7 +30,7 @@ test_case1 ()
             ["1.c.{key1}"]=2
             ["{key1}$X"]=value1
             [2.k]="{key1}$X"
-            [max_index]=3
+            [next]=3
             )
 
         # printf '%s=>%s\n' "${t1[@]@k}"
@@ -1366,7 +1366,7 @@ t1(1) ->
                 o = null\u001c
                 o = null\u001c
                 o = null\u001c
-    max_index => 18
+    next => 18
     '
 
     local tree_str2='
@@ -1422,7 +1422,7 @@ t1(1) ->
         o
             {key1ggggggggg}
                 {keeeeeeeey2} => valueX
-        max_index => 37
+        next => 37
     '
     local -A t1=()
     local -A t2=()
@@ -1446,7 +1446,7 @@ t1(1) ->
                 o = null\u001c
                 o = null\u001c
                 o = null\u001c
-    max_index => 18'
+    next => 18'
 
     local spec_str2='t2(1) -> 
     o
@@ -1498,7 +1498,7 @@ t1(1) ->
     o
         {key1ggggggggg}
             {keeeeeeeey2} => valueX
-    max_index => 37'
+    next => 37'
 
 
     local -A spec_t1=() spec_t2=()

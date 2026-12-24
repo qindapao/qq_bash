@@ -222,7 +222,7 @@ x_dump TREE [PREFIX] [INDENT_WIDTH] [MASK]
 | 2 | 4 | 打印数组索引；关闭时，数组子节点标记为 `o` |
 | 3 | 8 | 对对象键排序；数组顺序永远不会被排序 |
 
-默认会打印 ID、值和数组索引，并保留对象插入顺序。头部是 `NAME(root_id) -> PHYSICAL_PREFIX`（根节点为空）。对象子节点打印 `{key}(id) => value`；数组子节点打印 `index(id) = value`。非空容器没有 `=>`/`=` 值，最后一行是 `max_index => N`。值中的控制字符（包括分隔符）会被转义（例如 `\u001c`）。多行键/值使用 `|` 续行；转储设计为可往返。可选前缀出现在 `->` 之后。
+默认会打印 ID、值和数组索引，并保留对象插入顺序。头部是 `NAME(root_id) -> PHYSICAL_PREFIX`（根节点为空）。对象子节点打印 `{key}(id) => value`；数组子节点打印 `index(id) = value`。非空容器没有 `=>`/`=` 值，最后一行是 `next => N`。值中的控制字符（包括分隔符）会被转义（例如 `\u001c`）。多行键/值使用 `|` 续行；转储设计为可往返。可选前缀出现在 `->` 之后。
 
 ```bash
 fixture
@@ -239,7 +239,7 @@ t(1) ->
     {meta}(6)
         {owner}(7) => Ada
     {name}(2) => Lattice
-    max_index => 8
+    next => 8
 ```
 
 掩码 15 增加了对象键排序；请将 `{items}`、`{meta}`、`{name}` 的顺序与 README 中的默认转储进行比较。
@@ -252,7 +252,7 @@ x_rebuild_from_dump OUT_ASSOC DUMP_STRING
 - **读取：** 由 `x_dump` 生成的转储文本或兼容的转储。
 - **写入：** `OUT_ASSOC`，先清空，然后填充重建后的树。
 - **返回：** `X_RET_ENUM_OK`；空/无效转储返回 `X_RET_ENUM_TREE_IS_INVALID`；其他插入常量可能会继续传播。
-- **副作用：** `max_index` 和物理 ID 会重新生成；转储中的 `max_index` 行会被忽略。支持转义的键、多行键/值、空容器以及数组。
+- **副作用：** `next` 和物理 ID 会重新生成；转储中的 `next` 行会被忽略。支持转义的键、多行键/值、空容器以及数组。
 
 ```bash
 fixture
@@ -276,7 +276,7 @@ t(1) ->
         1(5) = two
     {meta}(6)
         {owner}(7) => Ada
-    max_index => 8
+    next => 8
 --- rebuilt ---
 r(1) ->
     {items}(2)
@@ -284,7 +284,7 @@ r(1) ->
         1(4) = two
     {meta}(5)
         {owner}(6) => Ada
-    max_index => 7
+    next => 7
 ```
 
 变化：源树仍然具有稀疏 ID；重建后的树是紧凑的。
@@ -299,7 +299,7 @@ r(1) ->
 x_equals TREE_A TREE_B
 ```
 
-`x_equals` 遍历两棵树，比较根种类、每个逻辑索引路径、每个节点的种类以及每个叶子值。数组顺序有意义；对象键顺序没有意义。它忽略物理 ID 和 `max_index`，因此不需要重建 ID：
+`x_equals` 遍历两棵树，比较根种类、每个逻辑索引路径、每个节点的种类以及每个叶子值。数组顺序有意义；对象键顺序没有意义。它忽略物理 ID 和 `next`，因此不需要重建 ID：
 
 ```bash
 fixture
@@ -322,7 +322,7 @@ trees are equal
 x_id_rebuild OLD_TREE NEW_TREE
 ```
 
-`x_id_rebuild` 将 `OLD_TREE` 的紧凑副本写入已声明的关联数组 `NEW_TREE`。ID 在 `X_ROOT_ID` 之后按 `x_walk` 访问顺序重新分配，并将 `NEW_TREE[max_index]` 设置为下一个可用 ID。旧树保持不变。**它不是原地操作：** 请使用两个不同的数组名称。传入相同名称会在遍历输入之前先清空它。新 ID 是内部标识符；请用 `x_equals` 比较数据，而不是比较 ID。
+`x_id_rebuild` 将 `OLD_TREE` 的紧凑副本写入已声明的关联数组 `NEW_TREE`。ID 在 `X_ROOT_ID` 之后按 `x_walk` 访问顺序重新分配，并将 `NEW_TREE[next]` 设置为下一个可用 ID。旧树保持不变。**它不是原地操作：** 请使用两个不同的数组名称。传入相同名称会在遍历输入之前先清空它。新 ID 是内部标识符；请用 `x_equals` 比较数据，而不是比较 ID。
 
 ```bash
 fixture
@@ -345,7 +345,7 @@ t(1) ->
         1(5) = two
     {meta}(6)
         {owner}(7) => Ada
-    max_index => 8
+    next => 8
 --- rebuilt ---
 ids(1) ->
     {name}(2) => Lattice
@@ -354,7 +354,7 @@ ids(1) ->
         1(7) = two
     {meta}(4)
         {owner}(5) => Ada
-    max_index => 8
+    next => 8
 ```
 
 变化：若干 ID 发生了变化，但逻辑树保持不变；源树未变。有关 ID 如何分配，参见[节点 ID](nodes.md#node-ids)。

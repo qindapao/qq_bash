@@ -80,7 +80,7 @@ t(1) ->
         1(5) = two
     {meta}(6)
         {owner}(7) => Ada
-    max_index => 8
+    next => 8
 --- after deleting {items}[1] ---
 t(1) ->
     {name}(2) => Lattice
@@ -88,12 +88,12 @@ t(1) ->
         0(4) = one
     {meta}(6)
         {owner}(7) => Ada
-    max_index => 8
+    next => 8
 ```
 
 `x_iter` 的每一行依次为：节点种类（从其 `X_NODE_KIND_*` 常量映射为可读名称）、索引标记、值、物理标记和节点 ID。`x_dump` 会在括号中打印节点 ID。转储值中的控制分隔符会转义为 `\u001c`；存储的标记仍然是 `$X_VALUE_TRUE`、`$X_VALUE_NULL` 等的值。
 
-删除 `{items}[1]` 会移除该节点及其子树。剩余的数组元素保留其物理 ID，数组节点仍然保留。根节点的 `max_index` 不会减小；ID 不会被复用。参见[删除](delete.md)。
+删除 `{items}[1]` 会移除该节点及其子树。剩余的数组元素保留其物理 ID，数组节点仍然保留。根节点的 `next` 不会减小；ID 不会被复用。参见[删除](delete.md)。
 
 ## 叶子可以包含什么
 

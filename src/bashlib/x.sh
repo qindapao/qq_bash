@@ -176,14 +176,14 @@ readonly X_TOKEN_EXT_PAT X_TOKEN_EXT_PAT_INSERT
 # 初始化一棵空树，直接写入调用方关联数组。
 # @in  $1=树保存到的关联数组名（调用方先声明 local -A / declare -gA）
 #      $2=根类型（X_TYPE_OBJ=1 或 X_TYPE_ARR=2，默认 OBJ）
-# @out $1=新树（关联数组 KV 格式，含根节点和 max_index=2）
+# @out $1=新树（关联数组 KV 格式，含根节点和 next=2）
 # @ret 0
 x_init ()
 {
     local -n w_x=$1
     w_x=(
         [$X_ROOT_ID.t]=${2:-$X_TYPE_OBJ}
-        [max_index]=2
+        [next]=2
     )
 }
 
@@ -243,7 +243,7 @@ x_get_leaf ()
 #-------------------------------------------------------------------------------
 
 # 获取子树（返回一棵新树）。空 key 返回整棵树。
-# 不压缩 node_id；子树直接沿用原树的 max_index，输出允许稀疏。
+# 不压缩 node_id；子树直接沿用原树的 next，输出允许稀疏。
 # @in  $1=输出关联数组名（调用方先声明 local -A）
 #      $2=树名  $3=物理全 key（空=整棵树）
 #      $4=起始 node_id（可选）  $5=物理全 key（可选）
@@ -291,9 +291,9 @@ x_get_tree ()
 
     # 6. Create a new tree
     x_init "$1" "${tr_t[$tr_node.t]}"
-    # 不重排节点 ID，直接沿用原树 max_index。
+    # 不重排节点 ID，直接沿用原树 next。
     # 输出可能稀疏，但后续插入仍不会和已有节点 ID 冲突。
-    tr_w_tree[max_index]=${tr_t[max_index]}
+    tr_w_tree[next]=${tr_t[next]}
 
     # If the subtree root is empty, it is returned directly.
     ((${#tr_root_children[@]})) || return $X_RET_ENUM_OK
@@ -842,7 +842,7 @@ x_insert ()
             # 尾插不做 count 快路径：MSYS Bash 上 ${s//</} 本身就接近解析成本。
             local tr_new_id
             if [[ "$tr_token_pack" == '()' && "${tr_token:1:-1}" == '0' ]]; then
-                tr_new_id=${tr_t[max_index]} ; ((tr_t[max_index]++))
+                tr_new_id=${tr_t[next]} ; ((tr_t[next]++))
                 tr_t[$tr_new_id.k]="$tr_path_key<$tr_new_id>$X"
                 tr_t["$tr_path_key<$tr_new_id>$X"]="$X_VALUE_NULL"
                 local tr_new_token="<$tr_new_id>"
@@ -860,7 +860,7 @@ x_insert ()
                 tr_token=$REPLY
 
                 for((tr_i=tr_array_len;tr_i<${tr_token:1:-1};tr_i++)) ; do
-                    tr_new_id=${tr_t[max_index]} ; ((tr_t[max_index]++))
+                    tr_new_id=${tr_t[next]} ; ((tr_t[next]++))
                     # tr_tmp_node_ids_map[$tr_new_id]=1
                     tr_t[$tr_new_id.k]="$tr_path_key<$tr_new_id>$X"
                     tr_t["$tr_path_key<$tr_new_id>$X"]="$X_VALUE_NULL"
@@ -881,13 +881,13 @@ x_insert ()
                         "${tr_array[@]:tr_array_len}"
                     )
                     tr_t[$tr_node.s]=${tr_array[*]@Q}
-                    tr_token="<${tr_t[max_index]}>"
+                    tr_token="<${tr_t[next]}>"
                 else
                     tr_token="${tr_array[tr_array_index]}"
 
                     if [[ -z "$tr_token" ||
                           "$tr_token_pack" == '()' ]] ; then
-                        tr_token="<${tr_t[max_index]}>"
+                        tr_token="<${tr_t[next]}>"
                     fi
                 fi
             fi
@@ -926,12 +926,12 @@ x_insert ()
               -z "${tr_t[${tr_token:1:-1}.t]+_}"  &&
               -z "${tr_t[${tr_token:1:-1}.s]+_}" ) ]] ; then
             if [[ "$tr_token" == '<'*'>' ]] ; then
-                # 全新 <id> token（来自 tr_token="<max_index>"）：id 就是
-                # max_index 当前值
+                # 全新 <id> token（来自 tr_token="<next>"）：id 就是
+                # next 当前值
                 tr_child_id=${tr_token:1:-1}
-                ((tr_t[max_index]++))
+                ((tr_t[next]++))
             else
-                tr_child_id="${tr_t[max_index]}" ; ((tr_t[max_index]++))
+                tr_child_id="${tr_t[next]}" ; ((tr_t[next]++))
                 # 对象键才建 .c.
                 tr_t["$tr_child_key"]=$tr_child_id
             fi
@@ -1055,7 +1055,7 @@ x_array_push ()
         return $X_RET_ENUM_KEY_UP_LEV_TYPE_MISMATCH
     }
 
-    local tr_new_id=${tr_t[max_index]} ; ((tr_t[max_index]++))
+    local tr_new_id=${tr_t[next]} ; ((tr_t[next]++))
     local tr_new_token="<$tr_new_id>"
     tr_t[$tr_node.s]+="${tr_t[$tr_node.s]:+ }${tr_new_token@Q}"
 
@@ -1333,7 +1333,7 @@ x_insert_dict ()
             tr_child_key="$tr_node.c.$tr_token"
             tr_child_id="${tr_t[$tr_child_key]}"
             [[ -z "$tr_child_id" ]] && {
-                tr_child_id="${tr_t[max_index]}" ; ((tr_t[max_index]++))
+                tr_child_id="${tr_t[next]}" ; ((tr_t[next]++))
                 tr_t[$tr_node.s]+="${tr_t[$tr_node.s]:+ }${tr_token@Q}"
                 tr_t["$tr_child_key"]=$tr_child_id
             }
@@ -1403,7 +1403,7 @@ x_insert_dict ()
 #             该路径是普通叶子/标量，不能是空容器。
 #   '<id>' —— 物理 id。必须指向已存在的叶子/预分配节点（有 .k 或 .t 或 .s）；
 #             此时 $tr_prefix$tr_token 存在，走“更新值”分支，不建子节点。
-#             若指向容器节点（无 .k 值），守卫失效，会创建影子节点、max_index
+#             若指向容器节点（无 .k 值），守卫失效，会创建影子节点、next
 #             虚增、children 重复追加 —— 结构会坏，调用方须避免。
 #
 # 【不支持的 token】
@@ -1485,7 +1485,7 @@ x_insert_token_dict ()
             continue
         }
 
-        tr_child_id="${tr_t[max_index]}" ; ((tr_t[max_index]++))
+        tr_child_id="${tr_t[next]}" ; ((tr_t[next]++))
         if [[ "$tr_token" != '<'*'>' ]] ; then
             tr_t["$tr_node.c.$tr_token"]=$tr_child_id
         fi
@@ -1730,7 +1730,7 @@ x_dump ()
     [[ -z "${tr_t[$tr_node.s]}" ]] && {
         str_escape_keep_nl "$X_VALUE_NULL_OBJ"
         printf '%s%s\n' "$tr_indent" "$REPLY"
-        printf '%smax_index => %s\n' "$tr_indent" "${tr_t[max_index]}"
+        printf '%snext => %s\n' "$tr_indent" "${tr_t[next]}"
         return
     }
 
@@ -1738,14 +1738,14 @@ x_dump ()
        -z "${tr_t[$tr_node.s]}" ]] && {
         str_escape_keep_nl "$X_VALUE_NULL_ARR"
         printf '%s%s\n' "$tr_indent" "$REPLY"
-        printf '%smax_index => %s\n' "$tr_indent" "${tr_t[max_index]}"
+        printf '%snext => %s\n' "$tr_indent" "${tr_t[next]}"
         return
     }
 
     _x_dump  "$tr_t_name" "$tr_node" "$tr_indent_cnt" "$tr_indent" \
                 "$tr_id_need_print" "$tr_value_need_print" \
                 "$tr_print_array_index" "$tr_sort_keys"
-    printf '%smax_index => %s\n' "$tr_indent" "${tr_t[max_index]}"
+    printf '%snext => %s\n' "$tr_indent" "${tr_t[next]}"
 }
 
 #-------------------------------------------------------------------------------
@@ -1800,7 +1800,7 @@ x_dump ()
 #     6(34)
 #         {key1ggggggggg}(35)
 #             {keeeeeeeey2}(36) => valueX
-#     max_index => 37
+#     next => 37
 #
 #
 #   实现的时候可以定义很多个数组，每个数组下标都是行号，内容放置每行的属性。
@@ -1810,7 +1810,7 @@ x_dump ()
 #           a. 所有空行和全是空字符(空格\r\n)的行
 #           b. 所有的注释行(不含空格缩进的情况下的 # 开头的行)
 #   2. 按照第一行的缩进前置空格数，删除每一行的前面的这么多的空格，保持树缩进干净
-#   3. 删除最后一个 max_index 的行
+#   3. 删除最后一个 next 的行
 #   4. 当前的字符串做这样的替换
 #       `$'\n'   |` 替换成 `'\n'`
 #       这里解释下，可能需要多行替换模式，要考虑下怎么才能实现。大概意思就是
@@ -1904,14 +1904,14 @@ x_dump ()
 #                      0(30) = null\u001c <-------  H(缓存 ""[2]$X = 1)
 #                      1(31) = null\u001c <-------  I(缓存 ""[2]$X = 2)
 #                  3(89) = xxvalue        <-------  J(缓存 "" = 4)
-#               E 处理前：path_stack = ["", "[1]", "{key1}"] , max_index = 2     路径缓存是三层
+#               E 处理前：path_stack = ["", "[1]", "{key1}"] , next = 2     路径缓存是三层
 #               E 走长树枝：我们的缩进也是三层，直接压 E 的 token → ["", "[1]", "{key1}", "[2]"]
-#               然后父节点 "" -> [1] -> {key1}, max_index = 3
+#               然后父节点 "" -> [1] -> {key1}, next = 3
 #               
-#               F 处理时：level = 4，max_index = 空    level4 = 缩进4 长树枝 ✓
-#               F 处理前：path_stack = ["", "[1], "{key1}", "[2]"], max_index = 0(空)
+#               F 处理时：level = 4，next = 空    level4 = 缩进4 长树枝 ✓
+#               F 处理前：path_stack = ["", "[1], "{key1}", "[2]"], next = 0(空)
 #               F 走长树枝：取缓存拿索引，["", "[1]", "{key1}", "[2]"] 一定是拿不到的！这个成立，所以索引为 0
-#                   并且写入 缓存 ["", "[1]", "{key1}", "[2]"] , max_index = 1
+#                   并且写入 缓存 ["", "[1]", "{key1}", "[2]"] , next = 1
 #                   压入 path_stack ["", "[1]", "{key1}", "[2]", "[0]"]
 #               
 #               G 处理时：level = 1, path_stack = ["", "[1]", "{key1}", "[2]", "[0]"], level5 > 缩进 1
@@ -1957,9 +1957,9 @@ x_rebuild_from_dump ()
         fi
     done
 
-    # 如果数组的最后一个元素是 max_index => 那么剔除它
+    # 如果数组的最后一个元素是 next => 那么剔除它
     if ((${#tr_dump_list[@]})) &&
-       [[ "${tr_dump_list[-1]//[[:space:]]/}" == max_index* ]] ; then
+       [[ "${tr_dump_list[-1]//[[:space:]]/}" == next* ]] ; then
         unset -v 'tr_dump_list[-1]'
     fi
 

@@ -8,7 +8,7 @@ x_delete TREE PATH [OUT_ARRAY]
 - **读取/写入：** `TREE`。
 - **写入：** 移除目标及其所有后代。如果 `OUT_ARRAY` 非空，则先清空它，并在确实移除节点时接收两个元素：被移除节点的 ID 及其物理路径。缺失的路径会使其保持为空。空的 `PATH` 会重置树并返回 `("1" "")`。
 - **返回：** `X_RET_ENUM_OK` 表示删除或幂等的缺失/越界删除；无效标记返回 `X_RET_ENUM_KEY_IS_INVALID`；空/无效分隔符返回 `X_RET_ENUM_KEY_IS_NULL`。
-- **副作用：** 如果最后一个子节点被移除，父节点会保留为空容器。ID 和 `max_index` 从不减小，已删除的 ID 不会被复用。
+- **副作用：** 如果最后一个子节点被移除，父节点会保留为空容器。ID 和 `next` 从不减小，已删除的 ID 不会被复用。
 
 ```bash
 declare -A t=()
@@ -31,12 +31,12 @@ t(1) ->
     {a}(2)
         {deep}(3) => 1
     {b}(4) => 2
-    max_index => 5
+    next => 5
 removed id=2 key={a}|
 --- after ---
 t(1) ->
     {b}(4) => 2
-    max_index => 5
+    next => 5
 ```
 
 变化：`{a}` 子树已被移除；输出对标识了被移除的节点。
@@ -80,14 +80,14 @@ x_dump r
 --- before ---
 r(1) ->
     0(2) = x
-    max_index => 3
+    next => 3
 --- after ---
 r(1) ->
     []\u001c
-    max_index => 2
+    next => 2
 ```
 
-变化：根数组被保留，其子节点被移除，`max_index` 针对空树重置；根 ID 保持为 `X_ROOT_ID`。
+变化：根数组被保留，其子节点被移除，`next` 针对空树重置；根 ID 保持为 `X_ROOT_ID`。
 
 ## 被移除节点列表
 

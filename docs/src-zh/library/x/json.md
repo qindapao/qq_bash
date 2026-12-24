@@ -107,7 +107,7 @@ r(1) ->
         0(4) = true\u001c
         1(5) = null\u001c
     {a}(6) => 1\u001c
-    max_index => 7
+    next => 7
 ```
 
 ```bash
@@ -121,7 +121,7 @@ x_dump e
 ```text
 e(1) ->
     {a}(2) => 1\u001c
-    max_index => 3
+    next => 3
 ```
 
 `x_get_arg_limits` 报告 `x_to_json` 使用的命令行预算：
@@ -265,12 +265,12 @@ a(1) ->
     1(3)
         0(4) = x
         1(5) = y
-    max_index => 6
+    next => 6
 popped=x y
 --- after ---
 a(1) ->
     0(2) = keep
-    max_index => 6
+    next => 6
 ```
 
 变化：最后一个元素已被扁平化写入 `out` 并移除。
@@ -307,13 +307,13 @@ x_dump a
 a(1) ->
     {list}(2)
         {old}(3) => 1
-    max_index => 4
+    next => 4
 --- after ---
 a(1) ->
     {list}(4)
         0(5) = x
         1(6) = y
-    max_index => 7
+    next => 7
 ```
 
 变化：`{list}` 下的旧对象已被扁平值组成的数组替换。
@@ -344,13 +344,13 @@ x_dump c
 --- before ---
 c(1) ->
     []\u001c
-    max_index => 2
+    next => 2
 --- after ---
 c(1) ->
     0(2)
         0(3) = a
         1(4) = b
-    max_index => 5
+    next => 5
 ```
 
 变化：扁平数组变成了一个新的数组元素。

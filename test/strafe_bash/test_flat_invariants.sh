@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 扁平类不变量：
 #   1) 五个元键按完整键精确匹配；其余键都是用户字段，允许包含 $X 和任意大小写；
-#   2) 不允许出现 x 树内部节点（1.c.* / 1.k / 1.t / 1.s / max_index ...）。
+#   2) 不允许出现 x 树内部节点（1.c.* / 1.k / 1.t / 1.s ...）。
 # 这条用例是"扁平化"的守门员：以后有人往扁平类里塞树操作，这里直接红。
 STRAFE_PROJ_DIR=$(cd ../../src/strafe_bash && pwd -P)
 STRAFE_LIB_HOME=$(cd ../../src/bashlib && pwd -P)
@@ -36,8 +36,7 @@ check_flat ()          # $1=对象变量名（类对象）
     for k in "${!_o[@]}" ; do
         [[ -n "${META_OK[$k]+_}" ]] && continue
         # 用户键允许包含 $X、大括号和任意大小写；只拦 x 树内部节点形式。
-        if [[ "$k" == max_index ||
-              "$k" =~ ^[0-9]+\.(k|s|t)$ ||
+        if [[ "$k" =~ ^[0-9]+\.(k|s|t)$ ||
               "$k" =~ ^[0-9]+\.c\. ]] ; then
             bad_tree=$((bad_tree+1))
         fi

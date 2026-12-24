@@ -808,7 +808,7 @@ XO_CLASS_INHER_TREE(1) ->
         {Unit} => null\u001c
         {BaseX}
             {Node} => null\u001c
-    max_index => 6
+    next => 6
 ```
 
 ### `xo_debug_classes`

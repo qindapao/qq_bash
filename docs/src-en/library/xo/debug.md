@@ -161,7 +161,7 @@ XO_CLASS_INHER_TREE(1) ->
         {Animal} => null\u001c
         {BaseX}
             {Node} => null\u001c
-    max_index => 6
+    next => 6
 ```
 
 The `\u001c` marker is the escaped `$X` separator that ends the x tree's
@@ -264,7 +264,7 @@ OBJ_node(1) ->
   {name} => Oak
   {stats}
     {wins} => 0
-  max_index => 10
+  next => 10
 Animal           0 / 512
 after fire: pool=gone var=present
 Animal           1 / 512
@@ -280,7 +280,7 @@ Other useful checks:
 
 - `declare -p "$obj"` prints the object's associative array and its internal
   tree metadata. For a flat object this is a plain array; for a tree object it
-  includes `x` bookkeeping such as `max_index`.
+  includes `x` bookkeeping such as `next`.
 - `XO_OBJ_POOL[$obj]` gives the live class and confirms object liveness.
 - `xo_fire_stats Class` shows the market count and limit.
 - `xo_obj_mixin_list "$obj"` shows the runtime abilities on that object.

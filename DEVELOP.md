@@ -1122,7 +1122,7 @@ Key names after stripping:
     tree class user fields:   {hp}$X  unchanged     read with  self["{hp}$X"]
 ```
 
-A flat class object has no `x` tree nodes (`1.c.*`, `max_index`, ...) any more:
+A flat class object has no `x` tree nodes (`1.c.*`, `next`, ...) any more:
 it is a plain associative array, so `x_get` / `x_set`-style access does not apply
 to it. `Base_print` dumps it as a plain array; `BaseX_print` keeps `x_dump`.
 

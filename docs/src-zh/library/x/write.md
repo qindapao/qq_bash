@@ -58,7 +58,7 @@ x_get_tree OUT_ASSOC TREE PATH [START_ID START_PREFIX]
 
 - **参数：** 输出关联数组名称；树名称；路径；可选的预解析起始对（要么两者都提供，要么都不提供；普通调用方会省略它们）。
 - **读取：** 目标节点及其所有后代；当 `PATH` 为空时读取整棵树。
-- **写入：** `OUT_ASSOC`，先清空为空数组，然后填充一棵新树，其根使用 `X_ROOT_ID`。被复制的子节点 ID 和源 `max_index` 会保留，因此它们可能稀疏。
+- **写入：** `OUT_ASSOC`，先清空为空数组，然后填充一棵新树，其根使用 `X_ROOT_ID`。被复制的子节点 ID 和源 `next` 会保留，因此它们可能稀疏。
 - **返回：** `X_RET_ENUM_OK`；`X_RET_ENUM_KEY_IS_LEAF`；`X_RET_ENUM_KEY_IS_NOTFOUND`；`X_RET_ENUM_KEY_IS_INVALID`；`X_RET_ENUM_KEY_OUT_OF_INDEX`；`X_RET_ENUM_KEY_IS_NULL`。
 - **副作用：** 即使调用无法解析路径，`OUT_ASSOC` 也会被清空。源树不会被修改。
 
@@ -80,7 +80,7 @@ copied subtree:
 sub(1) ->
     0(4) = one
     1(5) = two
-    max_index => 8
+    next => 8
 ```
 
 单个叶子值使用 `x_get_leaf`，嵌套对象或数组使用 `x_get_tree`。`x_get_tree` 不会压缩 ID。
@@ -157,12 +157,12 @@ x_dump a
 --- before ---
 a(1) ->
     {p}(2) => null\u001c
-    max_index => 3
+    next => 3
 --- after ---
 a(1) ->
     {p}(2)
         {c}(3) => value
-    max_index => 4
+    next => 4
 ```
 
 变化：null 叶子 `{p}` 变成了对象，并新增了子节点 `{c}`。
@@ -199,7 +199,7 @@ x_dump b
 --- before ---
 b(1) ->
     []\u001c
-    max_index => 2
+    next => 2
 --- after ---
 b(1) ->
     0(6) = first
@@ -208,7 +208,7 @@ b(1) ->
     3(3) = null\u001c
     4(4) = null\u001c
     5(5) = d
-    max_index => 8
+    next => 8
 ```
 
 变化：`[3]` 用 null 扩展了数组，`(0)` 在头部插入了 `first`，`(2)` 插入 `mid` 并发生移位。`(0)` 是真正的头部插入，而不是对索引 0 赋值。插入或删除元素时，后续元素会移动到新的逻辑索引；它们的物理 ID 保持不变。已有的 `[i]` 索引在调用时解析。
@@ -242,14 +242,14 @@ x_dump a
 --- before ---
 a(1) ->
     []\u001c
-    max_index => 2
+    next => 2
 first id=2
 second id=3
 --- after ---
 a(1) ->
     0(2) = one
     1(3) = two
-    max_index => 4
+    next => 4
 ```
 
 这些封装函数提供有序的 push/unshift/pop/shift 操作：
@@ -304,12 +304,12 @@ x_dump d
 --- before ---
 d(1) ->
     {}\u001c
-    max_index => 2
+    next => 2
 --- after ---
 d(1) ->
     {a}(2)
         {b}(3) => 1
-    max_index => 4
+    next => 4
 ```
 
 `x_insert_token_dict` 写入一层直接子节点。标记是**不带**末尾 `$X` 的对象键，例如 `{a}`，或者是已存在的叶子/预分配的 `<id>` 标记。当父 ID 参数为空时，它从物理前缀解析父节点；当显式给出 ID 时，它不会验证 ID/前缀配对。它返回 `X_RET_ENUM_OK`，父路径缺失时返回 `X_RET_ENUM_KEY_IS_NOTFOUND`，前缀分隔符无效时返回 `X_RET_ENUM_KEY_IS_NULL`，自动定位的父节点是叶子时返回 `X_RET_ENUM_KEY_UP_LEV_TYPE_MISMATCH`。标记参数不会被验证。它不会解释 `[i]` 或 `()`：这些会被存储为字面对象键，因此不要传入数组标记。传入带末尾 `$X` 的标记同样属于误用，会产生格式错误的键数据。不要用它覆盖空容器目标；它假定该路径是叶子或者是新路径。
@@ -331,13 +331,13 @@ x_dump k
 --- before ---
 k(1) ->
     {meta}(2) => {}\u001c
-    max_index => 3
+    next => 3
 --- after ---
 k(1) ->
     {meta}(2)
         {role}(3) => admin
         {team}(4) => core
-    max_index => 5
+    next => 5
 ```
 
 只要路径可能需要类型升级、数组语义或处理不受信任的输入，就应使用 `x_insert`。有关性能方面的理由，参见 [`DEVELOP.md`](https://github.com/qindapao/qq_bash/blob/main/DEVELOP.md#choosing-an-insert-api)。
@@ -373,14 +373,14 @@ a(1) ->
     {a}(2)
         {deep}(3) => 1
     {b}(4) => 2
-    max_index => 5
+    next => 5
 --- after ---
 a(1) ->
     {b}(4) => 2
-    max_index => 5
+    next => 5
 ```
 
-变化：`{a}` 子树已被移除；`{b}` 和 `max_index` 没有重新编号。删除不存在的键或越界的数组索引是成功的空操作。完整规则和前后对比示例参见[删除](delete.md)。
+变化：`{a}` 子树已被移除；`{b}` 和 `next` 没有重新编号。删除不存在的键或越界的数组索引是成功的空操作。完整规则和前后对比示例参见[删除](delete.md)。
 
 ## 多次插入
 
@@ -422,14 +422,14 @@ x_dump a
 --- before ---
 a(1) ->
     {cfg}(2) => {}\u001c
-    max_index => 3
+    next => 3
 leaves: <3> <{cfg}|{host}|> <4> <{cfg}|{port}|>
 --- after ---
 a(1) ->
     {cfg}(2)
         {host}(3) => localhost
         {port}(4) => 5432
-    max_index => 5
+    next => 5
 ```
 
 变化：空的 `{cfg}` 对象新增了 `{host}` 和 `{port}`；输出数组保存每个叶子的节点 ID 和物理键。
@@ -463,7 +463,7 @@ x_dump a
 --- before ---
 a(1) ->
     {}\u001c
-    max_index => 2
+    next => 2
 mount id=2 key={copy}|
 --- after ---
 a(1) ->
@@ -471,7 +471,7 @@ a(1) ->
         {a}(3) => 1
         {b}(4)
             {c}(5) => 2
-    max_index => 6
+    next => 6
 ```
 
 变化：源子树已挂载到 `{copy}` 下；输出对报告的是挂载节点。

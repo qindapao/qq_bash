@@ -94,7 +94,7 @@ x_init TREE [ROOT_KIND]
 - **Args:** existing associative-array name; optional root kind, `X_TYPE_OBJ`
   (default) or `X_TYPE_ARR`.
 - **Reads/writes:** replaces `TREE` with a new root node (ID `X_ROOT_ID`) and
-  initializes `max_index` for the next node.
+  initializes `next` for the next node.
 - **Returns:** `X_RET_ENUM_OK`.
 - **Side effects:** any previous contents of `TREE` are discarded.
 
@@ -111,7 +111,7 @@ Output:
 before entries=0
 u(1) ->
     []\u001c
-    max_index => 2
+    next => 2
 ```
 
 ### x_key_is_valid
@@ -185,7 +185,7 @@ x_get_tree OUT_ASSOC TREE PATH [START_ID START_PREFIX]
   start pair (supply both or neither).
 - **Reads:** target node and descendants; empty `PATH` copies the whole tree.
 - **Writes:** `OUT_ASSOC`, cleared first. The copy root is `X_ROOT_ID`; copied
-  child IDs and the source `max_index` are retained, so IDs may be sparse.
+  child IDs and the source `next` are retained, so IDs may be sparse.
 - **Returns:** `X_RET_ENUM_OK`; `X_RET_ENUM_KEY_IS_LEAF`;
   `X_RET_ENUM_KEY_IS_NOTFOUND`; `X_RET_ENUM_KEY_IS_INVALID`;
   `X_RET_ENUM_KEY_OUT_OF_INDEX`; `X_RET_ENUM_KEY_IS_NULL`.
@@ -210,7 +210,7 @@ copied subtree:
 sub(1) ->
     0(4) = one
     1(5) = two
-    max_index => 8
+    next => 8
 ```
 
 ### x_get_node_type
@@ -398,7 +398,7 @@ x_equals TREE_A TREE_B
   `X_RET_ENUM_TREE_IS_NOT_SAME` otherwise.
 - **Side effects:** none. Compares root kind, every logical index path, node
   kind, and value, including array order (object key order is not significant).
-  Physical IDs and `max_index` are ignored. A diagnostic is printed on mismatch.
+  Physical IDs and `next` are ignored. A diagnostic is printed on mismatch.
 
 ```bash
 fixture
@@ -455,12 +455,12 @@ Output:
 --- before ---
 a(1) ->
     {p}(2) => null\u001c
-    max_index => 3
+    next => 3
 --- after ---
 a(1) ->
     {p}(2)
         {c}(3) => value
-    max_index => 4
+    next => 4
 ```
 
 Changed: null leaf `{p}` became an object and gained child `{c}`.
@@ -497,12 +497,12 @@ Output:
 --- before ---
 a(1) ->
     {}\u001c
-    max_index => 2
+    next => 2
 --- after ---
 a(1) ->
     {role}(2) => admin
     {team}(3) => core
-    max_index => 4
+    next => 4
 ```
 
 Changed: two object children were added.
@@ -548,14 +548,14 @@ Output:
 --- before ---
 a(1) ->
     {cfg}(2) => {}\u001c
-    max_index => 3
+    next => 3
 leaves: <3> <{cfg}|{host}|> <4> <{cfg}|{port}|>
 --- after ---
 a(1) ->
     {cfg}(2)
         {host}(3) => localhost
         {port}(4) => 5432
-    max_index => 5
+    next => 5
 ```
 
 Changed: the empty `{cfg}` object gained `{host}` and `{port}`; the output array
@@ -594,12 +594,12 @@ Output:
 --- before ---
 a(1) ->
     {}\u001c
-    max_index => 2
+    next => 2
 --- after ---
 a(1) ->
     {meta}(2)
         {team}(3) => core
-    max_index => 4
+    next => 4
 ```
 
 Changed: the missing object path was created and `{meta}{team}` was written.
@@ -643,13 +643,13 @@ Output:
 --- before ---
 a(1) ->
     {meta}(2) => {}\u001c
-    max_index => 3
+    next => 3
 --- after ---
 a(1) ->
     {meta}(2)
         {role}(3) => admin
         {team}(4) => core
-    max_index => 5
+    next => 5
 ```
 
 Changed: `{meta}` became a non-empty object with `{role}` and `{team}`.
@@ -684,14 +684,14 @@ Output:
 --- before ---
 a(1) ->
     []\u001c
-    max_index => 2
+    next => 2
 first id=2
 second id=3
 --- after ---
 a(1) ->
     0(2) = one
     1(3) = two
-    max_index => 4
+    next => 4
 ```
 
 Changed: two elements were appended.
@@ -732,14 +732,14 @@ Output:
 --- before ---
 a(1) ->
     []\u001c
-    max_index => 2
+    next => 2
 id=2 key=<2>|
 id=3 key=<3>|
 --- after ---
 a(1) ->
     0(2) = one
     1(3) = two
-    max_index => 4
+    next => 4
 ```
 
 Changed: two leaf elements were appended; the output pairs report their IDs and
@@ -782,13 +782,13 @@ Output:
 --- before ---
 a(1) ->
     0(2) = one
-    max_index => 3
+    next => 3
 id=3 key=<3>|
 --- after ---
 a(1) ->
     0(2) = one
     1(3) = two
-    max_index => 4
+    next => 4
 ```
 
 Changed: `"two"` was appended at logical index 1.
@@ -832,14 +832,14 @@ Output:
 --- before ---
 a(1) ->
     0(2) = first
-    max_index => 3
+    next => 3
 id=3 key=<3>|
 --- after ---
 a(1) ->
     0(2) = first
     1(3)
         0(4) = x
-    max_index => 5
+    next => 5
 ```
 
 Changed: a copied subtree was appended at logical index 1.
@@ -874,12 +874,12 @@ Output:
 --- before ---
 a(1) ->
     0(2) = one
-    max_index => 3
+    next => 3
 --- after ---
 a(1) ->
     0(3) = zero
     1(2) = one
-    max_index => 4
+    next => 4
 ```
 
 Changed: `"zero"` became the first element and the old element shifted to
@@ -920,13 +920,13 @@ Output:
 --- before ---
 a(1) ->
     0(2) = first
-    max_index => 3
+    next => 3
 --- after ---
 a(1) ->
     0(3)
         0(4) = x
     1(2) = first
-    max_index => 5
+    next => 5
 ```
 
 Changed: a copied subtree became the first element and `"first"` shifted to
@@ -971,7 +971,7 @@ Output:
 --- before ---
 a(1) ->
     {}\u001c
-    max_index => 2
+    next => 2
 mount id=2 key={copy}|
 --- after ---
 a(1) ->
@@ -979,7 +979,7 @@ a(1) ->
         {a}(3) => 1
         {b}(4)
             {c}(5) => 2
-    max_index => 6
+    next => 6
 ```
 
 Changed: the source subtree was mounted under `{copy}`; the output pair reports
@@ -1002,7 +1002,7 @@ x_delete TREE PATH [OUT_ARRAY]
   index; `X_RET_ENUM_KEY_IS_INVALID` for an invalid token;
   `X_RET_ENUM_KEY_IS_NULL` for an invalid separator.
 - **Side effects:** parent remains empty if its last child is removed; IDs and
-  `max_index` are not reused or compacted.
+  `next` are not reused or compacted.
 
 ```bash
 declare -A a=()
@@ -1023,14 +1023,14 @@ a(1) ->
     {a}(2)
         {deep}(3) => 1
     {b}(4) => 2
-    max_index => 5
+    next => 5
 --- after ---
 a(1) ->
     {b}(4) => 2
-    max_index => 5
+    next => 5
 ```
 
-Changed: the `{a}` subtree was removed; `{b}` and the root `max_index` were not
+Changed: the `{a}` subtree was removed; `{b}` and the root `next` were not
 renumbered.
 
 ### x_pop_leaf
@@ -1066,15 +1066,15 @@ Output:
 a(1) ->
     0(2) = one
     1(3) = two
-    max_index => 4
+    next => 4
 popped=two
 --- after ---
 a(1) ->
     0(2) = one
-    max_index => 4
+    next => 4
 ```
 
-Changed: the last element was removed; `max_index` stayed unchanged.
+Changed: the last element was removed; `next` stayed unchanged.
 
 ### x_pop_tree
 
@@ -1112,15 +1112,15 @@ Output:
 a(1) ->
     0(2)
         {k}(3) => v
-    max_index => 4
+    next => 4
 --- popped tree ---
 v(1) ->
     {k}(3) => v
-    max_index => 4
+    next => 4
 --- after ---
 a(1) ->
     []\u001c
-    max_index => 4
+    next => 4
 ```
 
 Changed: the last element became a separate tree; the parent array is now empty.
@@ -1157,12 +1157,12 @@ Output:
 a(1) ->
     0(2) = one
     1(3) = two
-    max_index => 4
+    next => 4
 shifted=one
 --- after ---
 a(1) ->
     0(3) = two
-    max_index => 4
+    next => 4
 ```
 
 Changed: the first element was removed; the old second element shifted to
@@ -1203,15 +1203,15 @@ a(1) ->
     0(2)
         {k}(3) => v
     1(4) = tail
-    max_index => 5
+    next => 5
 --- shifted tree ---
 v(1) ->
     {k}(3) => v
-    max_index => 5
+    next => 5
 --- after ---
 a(1) ->
     0(4) = tail
-    max_index => 5
+    next => 5
 ```
 
 Changed: the first element became a separate tree; `tail` shifted to logical
@@ -1344,12 +1344,12 @@ a(1) ->
     1(3)
         0(4) = x
         1(5) = y
-    max_index => 6
+    next => 6
 popped=x y
 --- after ---
 a(1) ->
     0(2) = keep
-    max_index => 6
+    next => 6
 ```
 
 Changed: the last element was flattened into `v` and removed from the array.
@@ -1387,12 +1387,12 @@ Output:
 a(1) ->
     0(2)
         {k}(3) => v
-    max_index => 4
+    next => 4
 popped k=v
 --- after ---
 a(1) ->
     []\u001c
-    max_index => 4
+    next => 4
 ```
 
 Changed: the last element was flattened into `v` and removed.
@@ -1435,12 +1435,12 @@ a(1) ->
     0(2)
         0(3) = x
     1(4) = tail
-    max_index => 5
+    next => 5
 shifted=x
 --- after ---
 a(1) ->
     0(4) = tail
-    max_index => 5
+    next => 5
 ```
 
 Changed: the first element was flattened into `v` and removed; `tail` shifted.
@@ -1483,12 +1483,12 @@ a(1) ->
     0(2)
         {k}(3) => v
     1(4) = tail
-    max_index => 5
+    next => 5
 shifted k=v
 --- after ---
 a(1) ->
     0(4) = tail
-    max_index => 5
+    next => 5
 ```
 
 Changed: the first element was flattened into `v` and removed; `tail` shifted.
@@ -1530,13 +1530,13 @@ Output:
 a(1) ->
     {list}(2)
         {old}(3) => 1
-    max_index => 4
+    next => 4
 --- after ---
 a(1) ->
     {list}(4)
         0(5) = x
         1(6) = y
-    max_index => 7
+    next => 7
 ```
 
 Changed: the old object under `{list}` was replaced by an array of the flat
@@ -1572,13 +1572,13 @@ Output:
 --- before ---
 a(1) ->
     []\u001c
-    max_index => 2
+    next => 2
 --- after ---
 a(1) ->
     0(2)
         0(3) = a
         1(4) = b
-    max_index => 5
+    next => 5
 ```
 
 Changed: the flat array became one new array element.
@@ -1614,14 +1614,14 @@ Output:
 --- before ---
 a(1) ->
     0(2) = tail
-    max_index => 3
+    next => 3
 --- after ---
 a(1) ->
     0(3)
         0(4) = a
         1(5) = b
     1(2) = tail
-    max_index => 6
+    next => 6
 ```
 
 Changed: the flat array became the new first element and `tail` shifted.
@@ -1656,7 +1656,7 @@ Output:
 a(1) ->
     {a}(3) => 1
     {b}(2) => 2
-    max_index => 4
+    next => 4
 ```
 
 Mask 15 also sorted the object keys; the original insertion order was `{b}` then
@@ -1670,8 +1670,8 @@ x_rebuild_from_dump OUT_ASSOC DUMP_STRING
 
 - **Args:** output associative-array name; dump text.
 - **Reads:** the dump.
-- **Writes:** `OUT_ASSOC`, cleared first. The dump's `max_index` is ignored and
-  IDs/`max_index` are regenerated. Escaped/multiline keys and values, empty
+- **Writes:** `OUT_ASSOC`, cleared first. The dump's `next` is ignored and
+  IDs/`next` are regenerated. Escaped/multiline keys and values, empty
   containers, and arrays are supported.
 - **Returns:** `X_RET_ENUM_OK`; `X_RET_ENUM_TREE_IS_INVALID` for an empty/invalid
   dump; propagated insertion constants.
@@ -1697,14 +1697,14 @@ Output:
 --- source ---
 a(1) ->
     {b}(3) => 2
-    max_index => 4
+    next => 4
 --- rebuilt ---
 r(1) ->
     {b}(2) => 2
-    max_index => 3
+    next => 3
 ```
 
-Changed: the rebuilt tree uses compact IDs and a compact `max_index`.
+Changed: the rebuilt tree uses compact IDs and a compact `next`.
 
 ### x_id_rebuild
 
@@ -1715,7 +1715,7 @@ x_id_rebuild OLD_TREE NEW_TREE
 - **Args:** source tree name; distinct output associative-array name.
 - **Reads:** `OLD_TREE`.
 - **Writes:** `NEW_TREE`, cleared first; IDs are reassigned compactly in
-  `x_walk` order after `X_ROOT_ID`, and `max_index` is set accordingly.
+  `x_walk` order after `X_ROOT_ID`, and `next` is set accordingly.
 - **Returns:** `X_RET_ENUM_OK`.
 - **Side effects:** not in-place. Passing the same variable for both arguments
   clears the input. The old tree is unchanged when names differ.
@@ -1739,14 +1739,14 @@ Output:
 --- source ---
 a(1) ->
     {b}(3) => 2
-    max_index => 4
+    next => 4
 --- rebuilt ---
 ids(1) ->
     {b}(2) => 2
-    max_index => 3
+    next => 3
 ```
 
-Changed: IDs and `max_index` are compact in the new tree; the source remains
+Changed: IDs and `next` are compact in the new tree; the source remains
 sparse.
 
 ### x_to_json
@@ -1827,7 +1827,7 @@ r(1) ->
         0(4) = true\u001c
         1(5) = null\u001c
     {a}(6) => 1\u001c
-    max_index => 7
+    next => 7
 ```
 
 ### x_get_arg_limits
@@ -1888,11 +1888,11 @@ Output:
 --- before ---
 a(1) ->
     {a}(2) => 1
-    max_index => 3
+    next => 3
 --- after ---
 a(1) ->
     {a}(2) => 1
-    max_index => 3
+    next => 3
 ```
 
 The tree is unchanged because `x_search` is a no-op.

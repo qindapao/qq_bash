@@ -134,7 +134,7 @@ r(1) ->
         0(4) = true\u001c
         1(5) = null\u001c
     {a}(6) => 1\u001c
-    max_index => 7
+    next => 7
 ```
 
 ```bash
@@ -148,7 +148,7 @@ Output:
 ```text
 e(1) ->
     {a}(2) => 1\u001c
-    max_index => 3
+    next => 3
 ```
 
 `x_get_arg_limits` reports the command-line budget used by `x_to_json`:
@@ -310,12 +310,12 @@ a(1) ->
     1(3)
         0(4) = x
         1(5) = y
-    max_index => 6
+    next => 6
 popped=x y
 --- after ---
 a(1) ->
     0(2) = keep
-    max_index => 6
+    next => 6
 ```
 
 Changed: the last element was flattened into `out` and removed.
@@ -360,13 +360,13 @@ Output:
 a(1) ->
     {list}(2)
         {old}(3) => 1
-    max_index => 4
+    next => 4
 --- after ---
 a(1) ->
     {list}(4)
         0(5) = x
         1(6) = y
-    max_index => 7
+    next => 7
 ```
 
 Changed: the old object under `{list}` was replaced by an array of the flat
@@ -403,13 +403,13 @@ Output:
 --- before ---
 c(1) ->
     []\u001c
-    max_index => 2
+    next => 2
 --- after ---
 c(1) ->
     0(2)
         0(3) = a
         1(4) = b
-    max_index => 5
+    next => 5
 ```
 
 Changed: the flat array became one new array element.

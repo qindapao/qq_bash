@@ -921,7 +921,7 @@ _cleanup 失去能力时：立即停止
     tree class user fields:   {hp}$X  unchanged     read with  self["{hp}$X"]
 ```
 
-扁平类对象不再有任何 `x` 树节点（`1.c.*`、`max_index` 等）：它是一个普通的关联数组，所以 `x_get` / `x_set` 那类访问不适用于它。`Base_print` 把它当普通数组 dump；`BaseX_print` 仍用 `x_dump`。
+扁平类对象不再有任何 `x` 树节点（`1.c.*`、`next` 等）：它是一个普通的关联数组，所以 `x_get` / `x_set` 那类访问不适用于它。`Base_print` 把它当普通数组 dump；`BaseX_print` 仍用 `x_dump`。
 
 **不允许临时字段。** 扁平形态使往对象里写任意键成为*可能*，但这是禁止的：方法接触到的每个字段都必须在类模板中声明（并加注释，如宪法所要求），未声明的键就是 bug。字段名遵循 `xo.sh` 顶部的表格：公开字段用小写下划线风格（`hp`、`prev_x`），私有字段用 `_ClassName_field`（`_Boss_phase`），而 `_kind{...}` 这类临时容器是框架内部的，绝不用于游戏数据。Mixin 的私有字段用完整类名（`_M_Blink_cd`），且必须由使用方类模板声明：Mixin 只注入方法，不注入字段。
 

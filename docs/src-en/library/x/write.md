@@ -76,7 +76,7 @@ x_get_tree OUT_ASSOC TREE PATH [START_ID START_PREFIX]
   is empty.
 - **Writes:** `OUT_ASSOC`, cleared to an empty array first, then filled with a
   new tree whose root has `X_ROOT_ID`. Copied child IDs and the source
-  `max_index` are retained, so they can be sparse.
+  `next` are retained, so they can be sparse.
 - **Returns:** `X_RET_ENUM_OK`; `X_RET_ENUM_KEY_IS_LEAF`;
   `X_RET_ENUM_KEY_IS_NOTFOUND`; `X_RET_ENUM_KEY_IS_INVALID`;
   `X_RET_ENUM_KEY_OUT_OF_INDEX`; `X_RET_ENUM_KEY_IS_NULL`.
@@ -101,7 +101,7 @@ copied subtree:
 sub(1) ->
     0(4) = one
     1(5) = two
-    max_index => 8
+    next => 8
 ```
 
 Use `x_get_leaf` for one leaf value and `x_get_tree` for a nested object or
@@ -191,12 +191,12 @@ Output:
 --- before ---
 a(1) ->
     {p}(2) => null\u001c
-    max_index => 3
+    next => 3
 --- after ---
 a(1) ->
     {p}(2)
         {c}(3) => value
-    max_index => 4
+    next => 4
 ```
 
 Changed: null leaf `{p}` became an object and gained child `{c}`.
@@ -232,7 +232,7 @@ Output:
 --- before ---
 b(1) ->
     []\u001c
-    max_index => 2
+    next => 2
 --- after ---
 b(1) ->
     0(6) = first
@@ -241,7 +241,7 @@ b(1) ->
     3(3) = null\u001c
     4(4) = null\u001c
     5(5) = d
-    max_index => 8
+    next => 8
 ```
 
 Changed: `[3]` extended the array with nulls, `(0)` prepended `first`, and `(2)`
@@ -282,14 +282,14 @@ Output:
 --- before ---
 a(1) ->
     []\u001c
-    max_index => 2
+    next => 2
 first id=2
 second id=3
 --- after ---
 a(1) ->
     0(2) = one
     1(3) = two
-    max_index => 4
+    next => 4
 ```
 
 These wrappers add ordered push/unshift/pop/shift operations:
@@ -371,12 +371,12 @@ Output:
 --- before ---
 d(1) ->
     {}\u001c
-    max_index => 2
+    next => 2
 --- after ---
 d(1) ->
     {a}(2)
         {b}(3) => 1
-    max_index => 4
+    next => 4
 ```
 
 `x_insert_token_dict` writes one level of direct children. Tokens are object
@@ -410,13 +410,13 @@ Output:
 --- before ---
 k(1) ->
     {meta}(2) => {}\u001c
-    max_index => 3
+    next => 3
 --- after ---
 k(1) ->
     {meta}(2)
         {role}(3) => admin
         {team}(4) => core
-    max_index => 5
+    next => 5
 ```
 
 Use `x_insert` whenever a path may need type upgrades, array semantics, or
@@ -459,14 +459,14 @@ a(1) ->
     {a}(2)
         {deep}(3) => 1
     {b}(4) => 2
-    max_index => 5
+    next => 5
 --- after ---
 a(1) ->
     {b}(4) => 2
-    max_index => 5
+    next => 5
 ```
 
-Changed: the `{a}` subtree was removed; `{b}` and `max_index` were not
+Changed: the `{a}` subtree was removed; `{b}` and `next` were not
 renumbered. Deleting an absent key or an out-of-range array index is a
 successful no-op. See [Deletion](delete.md) for the full rules and before/after
 examples.
@@ -522,14 +522,14 @@ Output:
 --- before ---
 a(1) ->
     {cfg}(2) => {}\u001c
-    max_index => 3
+    next => 3
 leaves: <3> <{cfg}|{host}|> <4> <{cfg}|{port}|>
 --- after ---
 a(1) ->
     {cfg}(2)
         {host}(3) => localhost
         {port}(4) => 5432
-    max_index => 5
+    next => 5
 ```
 
 Changed: the empty `{cfg}` object gained `{host}` and `{port}`; the output array
@@ -571,7 +571,7 @@ Output:
 --- before ---
 a(1) ->
     {}\u001c
-    max_index => 2
+    next => 2
 mount id=2 key={copy}|
 --- after ---
 a(1) ->
@@ -579,7 +579,7 @@ a(1) ->
         {a}(3) => 1
         {b}(4)
             {c}(5) => 2
-    max_index => 6
+    next => 6
 ```
 
 Changed: the source subtree was mounted under `{copy}`; the output pair reports

@@ -758,7 +758,7 @@ render          ≈ 8–9 ms
 - token：`{key}$X`（字典）、`[i]$X`（数组）、`<id>$X`（物理 token）；
 - 节点类型：`OBJ/ARR/OBJ_EMPTY/ARR_EMPTY/LEAF/LEAF_NULL/UNKNOWN`；
 - dump 格式：缩进 + `{key} => value`、数组行 `o = value`、多行用 `|` 续行、
-  注释行、`max_index` 行（重建时剔除）；`=>` 后**必须有空格**；
+  注释行、`next` 行（重建时剔除）；`=>` 后**必须有空格**；
 - `x_rebuild_from_dump`：先清洗/去公共缩进/合并多行 → 第一遍算类型/层级/键值 →
   第二遍用 `tr_path_stack` + `tr_array_indexs` 批量 `x_qinserts`；
 - 输入契约（见 DEVELOP `Input/output contract`）：合法 UTF-8、BMP、dense 数组、

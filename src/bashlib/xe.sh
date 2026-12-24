@@ -105,10 +105,10 @@ x_push_leaf_fast ()
 
     # Traverse the list of leaves that need to be pushed
     for tr_leaf in "${@:5}" ; do
-        tr_child_id=${tr_t[max_index]}
+        tr_child_id=${tr_t[next]}
         tr_token="<$tr_child_id>"
         tr_children+=("$tr_token")
-        ((tr_t[max_index]++))
+        ((tr_t[next]++))
         case "$tr_leaf" in
         "$X_VALUE_NULL_OBJ") tr_t[$tr_child_id.t]=$X_TYPE_OBJ ;;
         "$X_VALUE_NULL_ARR") tr_t[$tr_child_id.t]=$X_TYPE_ARR ;;
@@ -537,7 +537,7 @@ x_id_rebuild ()
     }
     x_walk $1 '' _x_id_rebuild_cb
 
-    tr_w_new[max_index]=$tr_new_id
+    tr_w_new[next]=$tr_new_id
 
     return ${X_RET_ENUM_OK}
 }

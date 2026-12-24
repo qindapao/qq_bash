@@ -76,7 +76,7 @@ XO_MIXIN_METHODS[M_TreeOnly]='ping'
 xo_init
 
 printf '\n== 树类：类对象形态 ==\n'
-check 'BaseXObj 有树节点 max_index' 1 "$( [[ -n "${BaseXObj[max_index]+_}" ]] && echo 1 || echo 0 )"
+check 'BaseXObj 有树节点 next' 1 "$( [[ -n "${BaseXObj[next]+_}" ]] && echo 1 || echo 0 )"
 check 'BaseXObj 保留 1.c.{CLS} 节点' 1 "$( [[ -n "${BaseXObj[1.c.{CLS}]+_}" ]] && echo 1 || echo 0 )"
 check 'BaseXObj 的 {FLT}$X=0' '0' "${BaseXObj["{FLT}$X"]:-}"
 check 'BaseXObj 没有扁平键 cls' 0 "$( [[ -n "${BaseXObj[cls]+_}" ]] && echo 1 || echo 0 )"
@@ -84,7 +84,7 @@ check 'BaseXObj 没有扁平键 cls' 0 "$( [[ -n "${BaseXObj[cls]+_}" ]] && echo
 # 这条分支（树类 + 扁平父类）当前只有 Base -> BaseX；BaseX 本身必须能实例化
 xo_obj_born_named OBJ_bx BaseX >/dev/null 2>&1
 check 'BaseX 能 born' 0 "$?"
-check 'BaseX 实例是树键（有 max_index）' 1 "$( [[ -n "${OBJ_bx[max_index]+_}" ]] && echo 1 || echo 0 )"
+check 'BaseX 实例是树键（有 next）' 1 "$( [[ -n "${OBJ_bx[next]+_}" ]] && echo 1 || echo 0 )"
 check 'BaseX 实例 {CLS}$X=BaseX' 'BaseX' "${OBJ_bx["{CLS}$X"]:-}"
 check 'BaseX 实例 {FLT}$X=0' '0' "${OBJ_bx["{FLT}$X"]:-}"
 check 'BaseX 实例没有扁平键 cls' 0 "$( [[ -n "${OBJ_bx[cls]+_}" ]] && echo 1 || echo 0 )"

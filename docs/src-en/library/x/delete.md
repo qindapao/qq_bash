@@ -15,7 +15,7 @@ x_delete TREE PATH [OUT_ARRAY]
   missing/out-of-range delete; `X_RET_ENUM_KEY_IS_INVALID` for an invalid token;
   `X_RET_ENUM_KEY_IS_NULL` for an empty/invalid separator.
 - **Side effects:** the parent remains as an empty container if its last child
-  is removed. IDs and `max_index` never decrease, and deleted IDs are not reused.
+  is removed. IDs and `next` never decrease, and deleted IDs are not reused.
 
 ```bash
 declare -A t=()
@@ -38,12 +38,12 @@ t(1) ->
     {a}(2)
         {deep}(3) => 1
     {b}(4) => 2
-    max_index => 5
+    next => 5
 removed id=2 key={a}|
 --- after ---
 t(1) ->
     {b}(4) => 2
-    max_index => 5
+    next => 5
 ```
 
 Changed: the `{a}` subtree was removed; the output pair identifies the removed
@@ -97,14 +97,14 @@ Output:
 --- before ---
 r(1) ->
     0(2) = x
-    max_index => 3
+    next => 3
 --- after ---
 r(1) ->
     []\u001c
-    max_index => 2
+    next => 2
 ```
 
-Changed: the root array was kept, its children were removed, and `max_index` was
+Changed: the root array was kept, its children were removed, and `next` was
 reset for an empty tree; the root ID stayed `X_ROOT_ID`.
 
 ## Removed-node list

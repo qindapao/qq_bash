@@ -3,7 +3,7 @@
 #
 # 覆盖两类输入：
 #   1. 简单键值（无转义）：字典叶子、字典树、数组叶子、空字典/空数组叶子、
-#      max_index 行剔除；
+#      next 行剔除；
 #   2. 一颗真实 dump 出来的复杂树：多行 key（值从下一行开始）、多行值、
 #      转义 \}、控制字符/中文、嵌套数组、注释与空行；
 #   3. 直接调用 _x_rebuild_from_dump_get_dict_kv：key 内含 \} / \\ / { / }
@@ -40,7 +40,7 @@ t1(1) ->
         1(3) = y
     {ed} => {}\u001c
     {ea} => []\u001c
-    max_index => 6
+    next => 6
 '
 declare -A t_simple=()
 x_rebuild_from_dump t_simple "$simple_dump" >/dev/null 2>&1
@@ -54,8 +54,8 @@ simple_out=$(x_dump t_simple '' 4 2)
 check '简单树：空字典叶子' '1' "$(grep -c '{ed} => {}\\u001c' <<<"$simple_out")"
 check '简单树：空数组叶子' '1' "$(grep -c '{ea} => \[\]\\u001c' <<<"$simple_out")"
 
-x_get_leaf t_simple "max_index$X" >/dev/null 2>&1
-check '简单树：max_index 已剔除' '1' "$(( $? != 0 ))"
+x_get_leaf t_simple "next$X" >/dev/null 2>&1
+check '简单树：next 已剔除' '1' "$(( $? != 0 ))"
 
 # ---------------------------------------------------------------------------
 # 2. 复杂树（真实 dump）：注意 "=> " 行尾必须有一个空格
@@ -112,7 +112,7 @@ t1(1) ->
     o
         {key1ggggggggg}
             {keeeeeeeey2} => valueX
-    max_index => 37
+    next => 37
 '
 declare -A t_complex=()
 x_rebuild_from_dump t_complex "$complex_dump" >/dev/null 2>/tmp/test_x_rebuild.err

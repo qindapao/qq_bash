@@ -1,7 +1,7 @@
 # Node model and paths
 
 An `x` tree is an associative array containing a root node, its descendants,
-and one `max_index` bookkeeping entry. The root node has the constant ID
+and one `next` bookkeeping entry. The root node has the constant ID
 `X_ROOT_ID`. Values are stored at the end of a path; objects and arrays are nodes
 with children. All API functions take the **name** of the tree array, not the
 array value.
@@ -37,12 +37,12 @@ Output:
 --- before ---
 t(1) ->
     {}\u001c
-    max_index => 2
+    next => 2
 --- after ---
 t(1) ->
     {a}(2)
         {b}(3) => value
-    max_index => 4
+    next => 4
 ```
 
 Changed: the object path was created and `{a}{b}` was set to `value`.
@@ -150,16 +150,16 @@ field is enabled; compare them against the constants, not their raw values.
 
 ## Node IDs
 
-- The root ID is `X_ROOT_ID`. `x_init` initializes `max_index` for the next new
+- The root ID is `X_ROOT_ID`. `x_init` initializes `next` for the next new
   node.
-- Each newly created non-root node takes the current `max_index` and advances
+- Each newly created non-root node takes the current `next` and advances
   it. Object keys, array elements, and empty containers all consume IDs.
 - Deleting a node removes it and its descendants but does not renumber
   siblings or reuse IDs.
 - IDs are local to one tree. An ID from tree `t` is meaningless in tree `u`.
 - `x_get_tree` copies a subtree into a new tree; the copy root has
   `X_ROOT_ID`, while copied child IDs are left unchanged and the source
-  `max_index` is retained (so the IDs may be sparse). It does not compact IDs.
+  `next` is retained (so the IDs may be sparse). It does not compact IDs.
 - `x_graft`, `x_insert`, `x_flat_to_tree`, and the push helpers allocate new
   IDs in the destination tree.
 - `x_rebuild_from_dump` and `x_id_rebuild` generate fresh, compact IDs.
@@ -172,14 +172,14 @@ shifts, its ID stays the same but its logical index changes.
 
 `x_id_rebuild TREE OUT` writes a compacted copy of `TREE` into the already
 declared associative array `OUT`. IDs are reassigned in `x_walk` visit order
-after `X_ROOT_ID`, and `OUT[max_index]` is set to the next free ID. The input
+after `X_ROOT_ID`, and `OUT[next]` is set to the next free ID. The input
 tree is unchanged. **This is not an in-place operation:** `OUT` must be a different
 array. Passing the same name for both arguments would clear the input before it
 can be walked.
 
 `x_equals A B` compares logical data: root kind, every logical index path, node
 kind, and leaf value, including array order. It ignores physical IDs and
-`max_index`. A rebuild is therefore not required for equality; use
+`next`. A rebuild is therefore not required for equality; use
 `x_id_rebuild` only when you need compact/canonical IDs. See [Walking, dumping,
 and rebuilding](walk.md#equality-and-ids).
 
@@ -187,7 +187,7 @@ and rebuilding](walk.md#equality-and-ids).
 
 `x_dump` emits a readable representation of logical tree data plus node IDs.
 `x_rebuild_from_dump OUT DUMP` parses that representation into a fresh tree.
-The dump's `max_index` line is ignored; IDs and `max_index` are regenerated.
+The dump's `next` line is ignored; IDs and `next` are regenerated.
 Rebuild handles escaped keys, multiline keys and values, empty containers, and
 arrays. A dump used as interchange data should be passed as a single string, for
 example captured with `dump=$(x_dump t)`.
