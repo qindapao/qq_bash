@@ -1,0 +1,164 @@
+declare -gA _BASHLIB_IMPORTED
+((_BASHLIB_IMPORTED[adt/order_assoc]++)) && return 0
+
+. "${BASH_SOURCE[0]%/*}/../grammar.sh"
+. "${BASH_SOURCE[0]%/*}/../xo.sh"
+. "${BASH_SOURCE[0]%/*}/../data.sh"
+
+# ------------------------------------------------------------------------------
+
+declare -gA XO_CLASS_METHODS XO_CLASS_FLAT_OBJ_VARS
+XO_CLASS_METHODS[OrderAssoc]='born retire set unset sort compact'
+XO_CLASS_FLAT_OBJ_VARS[OrderAssocObj]=1
+
+# ------------------------------------------------------------------------------
+
+
+# [$X|order]=ARR_003
+# [$X|i_key1]=0
+# [$X|i_key2]=1
+# [$X|next]=2
+# [key1]=1
+# [key2]=2
+#
+# 外挂的 ARR_003(可能是稀疏数组) 里面的内容
+#   [0]=key1
+#   [1]=key2
+# 由于bash的数组默认实现是链表，靠lastref游标加速，有很多空洞的稀疏数组
+# 的删除和随机访问不是O(1)吗？
+declare -gA OrderAssocObj=(
+    [{CLS}$X]=OrderAssoc
+    [{SUP}$X]=Base
+    [{FLT}$X]=1
+    # 键顺序数组
+    [$X|order]=
+    # 业务键在顺序数组中的索引号，用于快速定位顺序下标
+    # [$X|i_key1]=
+    # 插入新业务键的id
+    [$X|next]=0
+    # 业务键
+    # [key1]=1
+)
+
+# ------------------------------------------------------------------------------
+
+OrderAssoc_born ()
+{
+    local -n self=$1
+    xo_data_born 'ARR' ; self[$X|order]=$REPLY
+}
+
+# ------------------------------------------------------------------------------
+
+OrderAssoc_retire ()
+{
+    local -n self=$1
+    xo_data_bury "${self[$X|order]}"
+}
+
+# ------------------------------------------------------------------------------
+
+OrderAssoc_set ()
+{
+    local -n self=$1
+    local k=$2 v=$3
+    [[ -z "$k" ]] && { die ERR "OrderAssoc: k can not be null!" ; return 1 ; }
+    [[ $k == "$X|"* ]] && {
+        die ERR "OrderAssoc: reserved key: ${k@Q}"
+        return 1
+    }
+    [[ -n "${self[$k]+_}" ]] && { self[$k]=$v ; return 0 ; }
+
+    local -n order=${self[$X|order]}
+    local -i idx=${self[$X|next]}
+    self[$k]=$v
+    order[$idx]=$k
+    self[$X|i_$k]=$idx
+    self[$X|next]=$((idx+1))
+    return 0
+}
+
+# ------------------------------------------------------------------------------
+
+# 不实现也不打桩，业务脚本直接拿 $X|order 句柄来迭代就是最简单的方法
+# 封装一个方法反而用起来别扭
+# OrderAssoc_iter () { : ; }
+
+# ------------------------------------------------------------------------------
+
+# 普通删除不回缩 next；空洞由 OrderAssoc_compact 显式紧缩。
+OrderAssoc_unset ()
+{
+    local -n self=$1
+    local k=$2
+    [[ -z "$k" ]] && { die ERR "OrderAssoc: k can not be null!" ; return 1 ; }
+    [[ $k == "$X|"* ]] && {
+        die ERR "OrderAssoc: reserved key: ${k@Q}"
+        return 1
+    }
+    [[ -z "${self[$k]+_}" ]] && return 0
+
+    # 删除索引和order数组中的对应元素
+    local -n order=${self[$X|order]}
+    unset -v 'self[$k]' 'order[${self[$X|i_$k]}]' 'self[$X|i_$k]'
+}
+
+# ------------------------------------------------------------------------------
+
+# OrderAssoc_print () { : ; }
+
+# ------------------------------------------------------------------------------
+
+# 收紧顺序数组：去掉删除留下的空洞，重建顺序下标映射，并把 next 重置为
+# 当前业务键数量。顺序保持调用前的相对顺序不变。
+OrderAssoc_compact ()
+{
+    local -n self=$1
+    local -n order=${self[$X|order]}
+    local -a keys=("${order[@]}")
+    local -i i n=${#keys[@]}
+
+    order=("${keys[@]}")
+    for ((i=0; i<n; i++)); do
+        self[$X|i_${keys[i]}]=$i
+    done
+    self[$X|next]=$n
+    return 0
+}
+
+# ------------------------------------------------------------------------------
+
+# 对当前键列表排序后再紧缩。
+#
+# @in  $1=对象
+#      $2=排序回调（可空；空=不改变顺序，仅紧缩）
+#      $3..=透传给回调的额外参数
+#      回调签名：callback <keys_array_name> <object_name> [extra_args...]
+#      回调必须原地重排 keys 数组并返回 0；类信任回调不会增删键。
+#      回调返回非 0 时不会提交结果。
+#      传 array_sort 即可按 C locale 对键做默认字典序排序。
+OrderAssoc_sort ()
+{
+    local -n self=$1
+    local callback=${2:-}
+    local -n order=${self[$X|order]}
+
+    [[ -n "$callback" ]] || {
+        OrderAssoc_compact "$1"
+        return $?
+    }
+    declare -F "$callback" &>/dev/null || {
+        die ERR "OrderAssoc: sort callback not found: ${callback@Q}"
+        return 1
+    }
+
+    local -a w_OrderAssoc_sort__keys=("${order[@]}")
+    "$callback" w_OrderAssoc_sort__keys "$1" "${@:3}" || return $?
+    order=("${w_OrderAssoc_sort__keys[@]}")
+    OrderAssoc_compact "$1"
+}
+
+# ------------------------------------------------------------------------------
+
+return 0
+

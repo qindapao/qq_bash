@@ -480,8 +480,7 @@ declare -gA XO_CLASS_FLAT_OBJ_VARS
 #   例（错误）：{CLS} =>[SP][SP]Base -> 第二个空格进值，值为 " Base"
 
 # 注册类方法
-declare -gA XO_CLASS_METHODS
-declare -gA XO_CLASS_FLAT_OBJ_VARS
+declare -gA XO_CLASS_METHODS XO_CLASS_FLAT_OBJ_VARS
 XO_CLASS_METHODS[Base]='print born retire save_state load_state'
 XO_CLASS_FLAT_OBJ_VARS[BaseObj]=1
 
