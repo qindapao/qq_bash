@@ -60,6 +60,14 @@ check 'update changes value' 22 "${OBJ_oa[b]}"
 check 'update keeps next' 3 "${OBJ_oa[$X|next]}"
 check 'update keeps i_b' 1 "${OBJ_oa[$X|i_b]}"
 
+# print uses order, not the unordered self keys or internal bookkeeping.
+print_out=$(xo_call OBJ_oa print)
+print_expected=$'OBJ_oa ->\n    \'a\' => \'1\'\n    \'b\' => \'22\'\n    \'c\' => \'3\''
+check 'print preserves order and skips internals' "$print_expected" "$print_out"
+print_keys=$(xo_call OBJ_oa print 0 0)
+print_keys_expected=$'OBJ_oa ->\n\'a\'\n\'b\'\n\'c\''
+check 'print can omit values' "$print_keys_expected" "$print_keys"
+
 # Empty keys and reserved internal keys.
 OrderAssoc_set OBJ_oa '' x 2>/dev/null ; rc=$?
 check 'set empty key fails' 1 "$rc"
@@ -148,6 +156,17 @@ run_check 'sort object set b' OrderAssoc_set OBJ_sort b 20
 run_check 'sort object unset b' OrderAssoc_unset OBJ_sort b
 check 'sort pre-state order indices' '0 1' "${!sort_order[*]}"
 check 'sort pre-state next' 3 "${OBJ_sort[$X|next]}"
+sort_print_default=$(xo_call OBJ_sort print)
+sort_print_expected=$'OBJ_sort ->\n    \'c\' => \'30\'\n    \'a\' => \'10\''
+check 'print keeps current order' "$sort_print_expected" "$sort_print_default"
+sort_print_sorted=$(xo_call OBJ_sort print 4 10)
+sort_print_sorted_expected=$'OBJ_sort ->\n    \'a\' => \'10\'\n    \'c\' => \'30\''
+check 'print bit3 sorts displayed keys' "$sort_print_sorted_expected" "$sort_print_sorted"
+check 'print does not change order' 'c a' "${sort_order[*]}"
+check 'print does not change indices' '0 1' "${!sort_order[*]}"
+check 'print does not change next' 3 "${OBJ_sort[$X|next]}"
+check 'print does not change i_c' 0 "${OBJ_sort[$X|i_c]}"
+check 'print does not change i_a' 1 "${OBJ_sort[$X|i_a]}"
 
 run_check 'sort with array_sort' OrderAssoc_sort OBJ_sort array_sort
 check 'sort array_sort order' 'a c' "${sort_order[*]}"
@@ -226,6 +245,8 @@ run_check 'unset last sort key' OrderAssoc_unset OBJ_sort c
 run_check 'compact empty sort object' OrderAssoc_compact OBJ_sort
 check 'empty sort order count' 0 "${#sort_order[@]}"
 check 'empty sort next' 0 "${OBJ_sort[$X|next]}"
+empty_print=$(xo_call OBJ_sort print)
+check 'empty object print header only' 'OBJ_sort ->' "$empty_print"
 
 run_check 'compact empty sort object again' OrderAssoc_compact OBJ_sort
 check 'empty compact idempotent count' 0 "${#sort_order[@]}"

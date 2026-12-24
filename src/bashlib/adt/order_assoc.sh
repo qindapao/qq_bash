@@ -8,7 +8,7 @@ declare -gA _BASHLIB_IMPORTED
 # ------------------------------------------------------------------------------
 
 declare -gA XO_CLASS_METHODS XO_CLASS_FLAT_OBJ_VARS
-XO_CLASS_METHODS[OrderAssoc]='born retire set unset sort compact'
+XO_CLASS_METHODS[OrderAssoc]='born retire set unset sort compact print'
 XO_CLASS_FLAT_OBJ_VARS[OrderAssocObj]=1
 
 # ------------------------------------------------------------------------------
@@ -124,6 +124,32 @@ OrderAssoc_compact ()
     done
     self[$X|next]=$n
     return 0
+}
+
+# ------------------------------------------------------------------------------
+
+# 按顺序数组输出业务键；默认保持插入顺序，不输出内部簿记字段。
+# 参数与 Base_print 一致：print <obj> [indent] [mask]
+# bit1=输出值，bit3=显示时按 key 排序；默认 0b0010（只输出值，保持顺序）。
+OrderAssoc_print ()
+{
+    local -n self=$1
+    local indent=${2:-4}
+    local -i mask=${3:-$((2#0010))}
+    local -n order=${self[$X|order]}
+    local -a keys=("${order[@]}")
+    local pad key
+
+    printf -v pad '%*s' "$indent" ''
+    (( mask & 8 )) && array_sort keys
+    printf '%s ->\n' "$1"
+    for key in "${keys[@]}" ; do
+        if (( mask & 2 )) ; then
+            printf '%s%s => %s\n' "$pad" "${key@Q}" "${self[$key]@Q}"
+        else
+            printf '%s%s\n' "$pad" "${key@Q}"
+        fi
+    done
 }
 
 # ------------------------------------------------------------------------------
