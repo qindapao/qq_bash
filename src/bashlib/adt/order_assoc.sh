@@ -58,23 +58,35 @@ OrderAssoc_retire ()
 
 # ------------------------------------------------------------------------------
 
+# 批量设置：set <obj> [key value]...
+# 参数必须完整配对，否则 die；已有键只更新值，不改变顺序。
 OrderAssoc_set ()
 {
     local -n self=$1
-    local k=$2 v=$3
-    [[ -z "$k" ]] && { die ERR "OrderAssoc: k can not be null!" ; return 1 ; }
-    [[ $k == "$X|"* ]] && {
-        die ERR "OrderAssoc: reserved key: ${k@Q}"
+    shift
+    (($# % 2)) && {
+        die ERR "OrderAssoc: key/value arguments must be paired"
         return 1
     }
-    [[ -n "${self[$k]+_}" ]] && { self[$k]=$v ; return 0 ; }
-
+    local k v
     local -n order=${self[$X|order]}
-    local -i idx=${self[$X|next]}
-    self[$k]=$v
-    order[$idx]=$k
-    self[$X|i_$k]=$idx
-    self[$X|next]=$((idx+1))
+    local -i idx
+    while (($#)) ; do
+        k=$1 v=$2 ; shift 2
+        [[ -n "$k" ]] || {
+            die ERR "OrderAssoc: k can not be null!" ; return 1
+        }
+        [[ $k == "$X|"* ]] && {
+            die ERR "OrderAssoc: reserved key: ${k@Q}"
+            return 1
+        }
+        if [[ -n "${self[$k]+_}" ]] ; then
+            self[$k]=$v ; continue
+        fi
+
+        idx=${self[$X|next]} self[$k]=$v order[$idx]=$k self[$X|i_$k]=$idx
+        self[$X|next]=$((idx+1))
+    done
     return 0
 }
 
@@ -86,21 +98,30 @@ OrderAssoc_set ()
 
 # ------------------------------------------------------------------------------
 
+# 批量删除：unset <obj> [key]...；不存在的键跳过。
 # 普通删除不回缩 next；空洞由 OrderAssoc_compact 显式紧缩。
 OrderAssoc_unset ()
 {
     local -n self=$1
-    local k=$2
-    [[ -z "$k" ]] && { die ERR "OrderAssoc: k can not be null!" ; return 1 ; }
-    [[ $k == "$X|"* ]] && {
-        die ERR "OrderAssoc: reserved key: ${k@Q}"
-        return 1
-    }
-    [[ -z "${self[$k]+_}" ]] && return 0
-
-    # 删除索引和order数组中的对应元素
+    shift
     local -n order=${self[$X|order]}
-    unset -v 'self[$k]' 'order[${self[$X|i_$k]}]' 'self[$X|i_$k]'
+    local k
+    while (($#)) ; do
+        k=$1
+        shift
+        [[ -n "$k" ]] || {
+            die ERR "OrderAssoc: k can not be null!" ; return 1
+        }
+        [[ $k == "$X|"* ]] && {
+            die ERR "OrderAssoc: reserved key: ${k@Q}"
+            return 1
+        }
+        [[ -n "${self[$k]+_}" ]] || continue
+
+        # 删除索引和order数组中的对应元素
+        unset -v 'self[$k]' 'order[${self[$X|i_$k]}]' 'self[$X|i_$k]'
+    done
+    return 0
 }
 
 # ------------------------------------------------------------------------------

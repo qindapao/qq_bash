@@ -275,6 +275,67 @@ run_check 'compact after final z removed' OrderAssoc_compact OBJ_sort
 check 'final empty count' 0 "${#sort_order[@]}"
 check 'final empty next' 0 "${OBJ_sort[$X|next]}"
 
+# ---------------------------------------------------------------------------
+# Batch set/unset argument forms.
+# ---------------------------------------------------------------------------
+run_check 'born batch object' xo_obj_born_named OBJ_batch OrderAssoc
+batch_handle=${OBJ_batch[$X|order]}
+declare -n batch_order=${OBJ_batch[$X|order]}
+
+run_check 'batch set via xo_call' xo_call OBJ_batch set a 1 b 2 c 3
+check 'batch set order' 'a b c' "${batch_order[*]}"
+check 'batch set indices' '0 1 2' "${!batch_order[*]}"
+check 'batch set next' 3 "${OBJ_batch[$X|next]}"
+check 'batch set i_b' 1 "${OBJ_batch[$X|i_b]}"
+check 'batch set value b' 2 "${OBJ_batch[b]}"
+
+run_check 'batch update and append' OrderAssoc_set OBJ_batch d 4 b 20
+check 'batch mixed order' 'a b c d' "${batch_order[*]}"
+check 'batch mixed values' 20 "${OBJ_batch[b]}"
+check 'batch mixed d' 4 "${OBJ_batch[d]}"
+check 'batch mixed next' 4 "${OBJ_batch[$X|next]}"
+check 'batch mixed i_d' 3 "${OBJ_batch[$X|i_d]}"
+
+OrderAssoc_set OBJ_batch x 1 y 2>/dev/null ; rc=$?
+check 'odd batch set fails' 1 "$rc"
+check 'odd batch leaves order' 'a b c d' "${batch_order[*]}"
+check 'odd batch leaves next' 4 "${OBJ_batch[$X|next]}"
+[[ -z ${OBJ_batch[x]+_} ]] ; rc=$?
+check 'odd batch does not insert x' 0 "$rc"
+
+run_check 'batch unset b d' OrderAssoc_unset OBJ_batch b d
+check 'batch unset order' 'a c' "${batch_order[*]}"
+check 'batch unset indices' '0 2' "${!batch_order[*]}"
+check 'batch unset keeps next' 4 "${OBJ_batch[$X|next]}"
+[[ -z ${OBJ_batch[$X|i_b]+_} ]] ; rc=$?
+check 'batch unset removes i_b' 0 "$rc"
+[[ -z ${OBJ_batch[$X|i_d]+_} ]] ; rc=$?
+check 'batch unset removes i_d' 0 "$rc"
+
+run_check 'batch unset existing and missing' OrderAssoc_unset OBJ_batch a missing c
+check 'batch unset empties order' 0 "${#batch_order[@]}"
+check 'batch unset keeps next' 4 "${OBJ_batch[$X|next]}"
+
+run_check 'empty batch set is a no-op' OrderAssoc_set OBJ_batch
+run_check 'empty batch unset is a no-op' OrderAssoc_unset OBJ_batch
+check 'empty batch still empty' 0 "${#batch_order[@]}"
+check 'empty batch keeps next' 4 "${OBJ_batch[$X|next]}"
+
+run_check 'compact emptied batch object' OrderAssoc_compact OBJ_batch
+check 'compact emptied batch next' 0 "${OBJ_batch[$X|next]}"
+run_check 'batch set after empty' OrderAssoc_set OBJ_batch z 9
+check 'batch set after empty order' 'z' "${batch_order[*]}"
+check 'batch set after empty next' 1 "${OBJ_batch[$X|next]}"
+
+run_check 'retire batch object' xo_obj_bury OBJ_batch
+xo_data_is_live "$batch_handle" ; rc=$?
+check 'batch order handle buried' 1 "$rc"
+declare -p OBJ_batch >/dev/null 2>&1 ; rc=$?
+check 'buried batch object variable removed' 1 "$rc"
+
+# ---------------------------------------------------------------------------
+# Object retirement and handle cleanup.
+# ---------------------------------------------------------------------------
 run_check 'retire weird object' xo_obj_bury OBJ_weird
 xo_data_is_live "$weird_handle" ; rc=$?
 check 'weird order handle buried' 1 "$rc"
