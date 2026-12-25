@@ -6267,8 +6267,8 @@ xo_obj_call tick=shield:2
 <ul>
 <li><strong>参数：</strong> 对象句柄和可选参数；不接收方法名参数。方法名和定义类由调用者函数名推断。<code>xo_super</code> 是专门的同名 super call，不是通用父类方法调用器，没有跨方法名调用的入口。</li>
 <li><strong>REPLY：</strong> 分派器不设置；它会转发父类方法的值。</li>
-<li><strong>返回状态：</strong> 父类方法的状态；调用者不是类定义方法、定义类没有父类或父类没有同名方法时失败。</li>
-<li><strong>备注：</strong> <code>xo_super</code> 从当前函数名 <code>&lt;Class&gt;_&lt;method&gt;</code> 推断方法定义类和方法名，并调用定义类的父类中该方法的有效实现。它适用于会被子类继承的方法，也能跟随继承链中插入的中间类。<code>xo_super</code> 只走类继承链，不参与 Mixin 解析：不查 <code>{MIX}</code>，不沿 Mixin MRO 寻找下一个实现，并且不能在 Mixin 提供的方法体内使用（Mixin 方法没有类定义上下文，会失败）。父类自身的有效同名方法若由父类 Mixin 提供，由父类包装器解析，不属于 <code>xo_super</code> 的 Mixin 支持。显式父类名调用仍然合法，适合明确跳过某一层或性能敏感的代码。</li>
+<li><strong>返回状态：</strong> 父类方法的状态；调用者不是类定义方法或父类没有同名方法时失败。</li>
+<li><strong>备注：</strong> <code>xo_super</code> 从当前函数名 <code>&lt;Class&gt;_&lt;method&gt;</code> 推断方法定义类和方法名，并调用定义类的父类中该方法的有效实现。它适用于会被子类继承的方法，也能跟随继承链中插入的中间类。必须在类定义方法体内直接调用；通过辅助函数间接调用会按辅助函数名推断而失败。<code>xo_super</code> 只走类继承链，不参与 Mixin 解析：不查 <code>{MIX}</code>，不沿 Mixin MRO 寻找下一个实现，并且不能在 Mixin 提供的方法体内使用（Mixin 方法没有类定义上下文，会失败）。父类自身的有效同名方法若由父类 Mixin 提供，由父类包装器解析，不属于 <code>xo_super</code> 的 Mixin 支持。显式父类名调用仍然合法，适合明确跳过某一层或性能敏感的代码。</li>
 </ul>
 <h3 id="xo_obj_call"><a class="header" href="#xo_obj_call"><code>xo_obj_call</code></a></h3>
 <pre><code class="language-bash">xo_obj_call HANDLE METHOD [arguments...]

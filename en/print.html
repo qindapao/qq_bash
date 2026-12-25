@@ -7879,12 +7879,13 @@ function name. <code>xo_super</code> is a same-name super call, not a general
 parent-method dispatcher, and has no entry point for cross-name calls.</li>
 <li><strong>REPLY:</strong> not set by the dispatcher; it forwards the parent method’s value.</li>
 <li><strong>Return status:</strong> the parent method’s status; failure if the caller is not a
-class-defined method, the defining class has no parent, or the parent has no
-such method.</li>
+class-defined method or the parent has no such method.</li>
 <li><strong>Notes:</strong> <code>xo_super</code> infers both the method’s defining class and its name
 from the current function name <code>&lt;Class&gt;_&lt;method&gt;</code> and calls the effective
 same-name method on that class’s parent. It works for inherited methods and survives inserting an
-intermediate class. <code>xo_super</code> follows the class inheritance chain only and
+intermediate class. It must be called directly from the class-defined method
+body; wrapping it through a helper makes <code>FUNCNAME</code> infer the helper name and
+fail. <code>xo_super</code> follows the class inheritance chain only and
 does not participate in Mixin resolution: it does not read <code>{MIX}</code>, does not
 search Mixin MRO for the next implementation, and cannot be used inside a
 Mixin-supplied method (Mixin methods have no class-definition context, so
