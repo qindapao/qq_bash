@@ -8,6 +8,35 @@
 
 对于已知类，最快的调用是普通函数 `Card_act "$obj" 7`。该调用本身不打印任何内容；下面的可运行示例会打印留在 `REPLY` 中的值。直接调用绕过所有分派。它也会绕过对象级 Mixin：直接调用 `Card_act` 永远不会考虑通过 `xo_obj_mixin_add` 添加的能力。
 
+### 父类调用与自身调用
+
+显式调用父类实现时，可以直接写父类函数名，例如：
+
+```bash
+Entity_retire "$1"
+BossBase_born "$1"
+```
+
+不要用 `self[{SUP}$X]` 动态拼出父类方法名。`{SUP}` 记录的是**对象实际所属类的父类**，不是当前方法定义类的父类。如果方法定义在父类、正被子类对象继承执行，`self[{SUP}$X]` 可能指回方法定义类本身，从而递归或跳过某一层，例如继承 `Plane_retire` 的 `PlaneHornet` 对象。
+
+调用对象自己的公开方法时应使用 `xo_call`，这样才会尊重子类覆盖；不要写死 `当前类_method`。`{SUP}` 只用于元数据、调试和继承检查。
+
+显式父类调用写死的是具体父类名，所以在继承链中插入中间类不会自动重定向已有的 super call。例如从 `Base → Child` 变成 `Base → Middle → Child` 后，`Child` 的方法若仍写 `Base_foo "$1"`，就会继续跳过 `Middle_foo`。层次结构变化时需要人工审查并决定是否更新这些调用。
+
+类方法也可以使用 `xo_super`：
+
+```bash
+xo_super "$1" [args...]
+```
+
+`xo_super` 不接收方法名参数。它从当前函数名 `<Class>_<method>` 同时推断方法定义类和方法名，再调用该定义类的父类中同名方法的有效实现。因此它适合方法可能被子类继承、或继承链未来可能插入中间类的场景。父类不必自己实现该方法；调用的是父类的同名包装器，它会按父类自己的继承链和类级 Mixin 解析有效实现。
+
+`xo_super` 是**同名 super call**，不是通用的父类方法调用器。当前方法名由调用者函数名决定，不存在通过参数指定其他方法名的入口。需要调用另一个公开方法时，应使用 `xo_call "$1" other`，走当前对象的类级分派并让子类覆盖生效；不要把 `xo_super` 当作调用父类不同名方法的入口。
+
+`xo_super` 只走类继承链，**不参与 Mixin 解析**：它不查 `{MIX}`，不沿 Mixin MRO 寻找下一个实现，也不能在 Mixin 提供的方法体内使用；Mixin 方法没有类定义上下文，在那里调用会失败。父类自身的有效同名方法如果由父类的 Mixin 提供，会由父类包装器正常解析，这不属于 `xo_super` 的 Mixin 支持。
+
+必须在类定义方法体内直接调用 `xo_super`；经由私有辅助函数间接调用会按辅助函数名推断而失败。显式父类调用仍然合法，适合性能敏感、明确要跳过中间类、或需要固定调用某一层实现的场景。两者按业务场景选择。
+
 ## 类级解析顺序
 
 `xo_init` 构建类时，会按以下顺序解析每个方法：
@@ -27,6 +56,7 @@
 ```text
 xo_call        class-level dispatch; no object-level mixins
 xo_dcall       final class/mixin implementation; no object-level mixins
+xo_super       parent implementation of a class-defined method's own name
 xo_obj_call    first object-level mixin that provides the method, else class
 xo_obj_call_all every object-level mixin that provides the method; no class
 ```
@@ -249,6 +279,6 @@ missing=''
 
 ## 继承的方法与钩子
 
-每个类最终都继承 `Base`。`Base` 提供无操作的 `born` 和 `retire`、`print`，以及快照钩子 `save_state` / `load_state`。`BaseX` 是树类的根，并用 `x_dump` 覆盖 `print`。类自身的覆盖必须列在 `XO_CLASS_METHODS` 中；继承的方法不得复制到子类的注册表中。
+每个类最终都继承 `Base`。`Base` 提供无操作的 `born` 和 `retire`、`print`、`print_meta`，以及快照钩子 `save_state` / `load_state`。`BaseX` 是树类的根，并用 `x_dump` 覆盖 `print`。类自身的覆盖必须列在 `XO_CLASS_METHODS` 中；继承的方法不得复制到子类的注册表中。
 
 要查看生效方法表的更高层视图，请使用 `xo_class_methods_print` 和 `xo_debug_classes`；参见[调试与验证](debug.md)。

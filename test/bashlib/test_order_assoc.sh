@@ -62,10 +62,24 @@ check 'update keeps i_b' 1 "${OBJ_oa[$X|i_b]}"
 
 # print uses order, not the unordered self keys or internal bookkeeping.
 print_out=$(xo_call OBJ_oa print)
-print_expected=$'OBJ_oa ->\n    \'a\' => \'1\'\n    \'b\' => \'22\'\n    \'c\' => \'3\''
+print_expected="OBJ_oa ->
+    \$'{CLS}\\034' => 'OrderAssoc'
+    \$'{SUP}\\034' => 'Base'
+    \$'{FLT}\\034' => '1'
+    \$'{MIX}\\034' => ''
+    'a' => '1'
+    'b' => '22'
+    'c' => '3'"
 check 'print preserves order and skips internals' "$print_expected" "$print_out"
 print_keys=$(xo_call OBJ_oa print 0 0)
-print_keys_expected=$'OBJ_oa ->\n\'a\'\n\'b\'\n\'c\''
+print_keys_expected="OBJ_oa ->
+\$'{CLS}\\034' => 'OrderAssoc'
+\$'{SUP}\\034' => 'Base'
+\$'{FLT}\\034' => '1'
+\$'{MIX}\\034' => ''
+'a'
+'b'
+'c'"
 check 'print can omit values' "$print_keys_expected" "$print_keys"
 
 # Empty keys and reserved internal keys.
@@ -157,10 +171,22 @@ run_check 'sort object unset b' OrderAssoc_unset OBJ_sort b
 check 'sort pre-state order indices' '0 1' "${!sort_order[*]}"
 check 'sort pre-state next' 3 "${OBJ_sort[$X|next]}"
 sort_print_default=$(xo_call OBJ_sort print)
-sort_print_expected=$'OBJ_sort ->\n    \'c\' => \'30\'\n    \'a\' => \'10\''
+sort_print_expected="OBJ_sort ->
+    \$'{CLS}\\034' => 'OrderAssoc'
+    \$'{SUP}\\034' => 'Base'
+    \$'{FLT}\\034' => '1'
+    \$'{MIX}\\034' => ''
+    'c' => '30'
+    'a' => '10'"
 check 'print keeps current order' "$sort_print_expected" "$sort_print_default"
 sort_print_sorted=$(xo_call OBJ_sort print 4 10)
-sort_print_sorted_expected=$'OBJ_sort ->\n    \'a\' => \'10\'\n    \'c\' => \'30\''
+sort_print_sorted_expected="OBJ_sort ->
+    \$'{CLS}\\034' => 'OrderAssoc'
+    \$'{SUP}\\034' => 'Base'
+    \$'{FLT}\\034' => '1'
+    \$'{MIX}\\034' => ''
+    'a' => '10'
+    'c' => '30'"
 check 'print bit3 sorts displayed keys' "$sort_print_sorted_expected" "$sort_print_sorted"
 check 'print does not change order' 'c a' "${sort_order[*]}"
 check 'print does not change indices' '0 1' "${!sort_order[*]}"
@@ -246,7 +272,12 @@ run_check 'compact empty sort object' OrderAssoc_compact OBJ_sort
 check 'empty sort order count' 0 "${#sort_order[@]}"
 check 'empty sort next' 0 "${OBJ_sort[$X|next]}"
 empty_print=$(xo_call OBJ_sort print)
-check 'empty object print header only' 'OBJ_sort ->' "$empty_print"
+empty_print_expected="OBJ_sort ->
+    \$'{CLS}\\034' => 'OrderAssoc'
+    \$'{SUP}\\034' => 'Base'
+    \$'{FLT}\\034' => '1'
+    \$'{MIX}\\034' => ''"
+check 'empty object print header only' "$empty_print_expected" "$empty_print"
 
 run_check 'compact empty sort object again' OrderAssoc_compact OBJ_sort
 check 'empty compact idempotent count' 0 "${#sort_order[@]}"

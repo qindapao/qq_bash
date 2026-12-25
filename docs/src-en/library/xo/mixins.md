@@ -371,3 +371,25 @@ belong to one object and are removed by bury/fire cleanup.
 
 Mixins are behaviors, not types. `xo_is_a` checks only class ancestry, never the
 presence of a mixin.
+
+## Call boundaries
+
+Classes and mixins are not two isolated worlds that cannot call each other; they
+cooperate through public methods, but the boundaries must stay clear:
+
+- A class method may call a public method supplied by a mixin. Class-level mixin
+  methods participate in class method resolution and are reached through
+  `xo_call`; object-level mixins are visible only through `xo_obj_call` /
+  `xo_obj_call_all`.
+- A mixin method may call a public method on the host class with
+  `xo_call "$obj" method`; it must not call `Class_method` or a private helper
+  directly.
+- A mixin method calling another public method must likewise use public
+  dispatch; it must not call another mixin's `M_...` implementation or private
+  helper directly.
+- `xo_super` follows only the `{SUP}` class inheritance chain. It does not read
+  `{MIX}`, does not participate in Mixin MRO, and cannot be called from a mixin
+  method.
+- In short: **classes and mixins may cooperate through public methods, but only
+  through public dispatch; inheritance/super and Mixin resolution stay
+  separate.**

@@ -315,3 +315,13 @@ add failed as expected
 单继承由 `{SUP}` 声明。子类会接收父类的字段和生效方法，子类自身的字段和方法优先。同名字段会覆盖；树容器会按照[类定义](classes.md)中的形态规则合并。来自 `{MIX}` 的类级 Mixin 会重新应用到子类，这就是为什么除非子类声明自己的方法，否则 Mixin 可以覆盖父类自身的方法。对象级 Mixin 不会被继承：它们属于单个对象，并会在 bury/fire 清理时被移除。
 
 Mixin 是行为，而不是类型。`xo_is_a` 只检查类继承关系，从不检查 Mixin 是否存在。
+
+## 调用边界
+
+类与 Mixin 不是彼此隔离、不能调用的两套世界；它们通过公开方法协作，但边界必须清楚：
+
+- 类方法可以调用 Mixin 提供的公开方法。类级 Mixin 的方法进入类方法解析，使用 `xo_call`；对象级 Mixin 只能通过 `xo_obj_call` / `xo_obj_call_all` 看到。
+- Mixin 方法可以调用宿主类的公开方法，使用 `xo_call "$obj" method`；不要直接调用 `Class_method` 或类的私有 helper。
+- Mixin 方法调用其他公开方法时同样走公开分派；不要直接调用其他 Mixin 的 `M_...` 实现或私有 helper。
+- `xo_super` 只沿 `{SUP}` 类继承链查找父类同名方法，不查 `{MIX}`、不参与 Mixin MRO，也不能在 Mixin 方法中调用。
+- 结论：**类与 Mixin 可以通过公开方法相互协作，但只能走公共分派；继承/super 与 Mixin 解析相互隔离。**

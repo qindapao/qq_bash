@@ -161,9 +161,11 @@ OrderAssoc_print ()
     local -a keys=("${order[@]}")
     local pad key
 
+    # 还是应该把基本的元键打印出来
+    xo_call "$1" print_meta "$indent"
+
     printf -v pad '%*s' "$indent" ''
     (( mask & 8 )) && array_sort keys
-    printf '%s ->\n' "$1"
     for key in "${keys[@]}" ; do
         if (( mask & 2 )) ; then
             printf '%s%s => %s\n' "$pad" "${key@Q}" "${self[$key]@Q}"
@@ -191,7 +193,7 @@ OrderAssoc_sort ()
     local -n order=${self[$X|order]}
 
     [[ -n "$callback" ]] || {
-        OrderAssoc_compact "$1"
+        xo_call "$1" compact
         return $?
     }
     declare -F "$callback" &>/dev/null || {
@@ -202,7 +204,7 @@ OrderAssoc_sort ()
     local -a w_OrderAssoc_sort__keys=("${order[@]}")
     "$callback" w_OrderAssoc_sort__keys "$1" "${@:3}" || return $?
     order=("${w_OrderAssoc_sort__keys[@]}")
-    OrderAssoc_compact "$1"
+    xo_call "$1" compact
 }
 
 # ------------------------------------------------------------------------------

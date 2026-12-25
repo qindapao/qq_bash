@@ -152,7 +152,7 @@ XO_MIXIN_METHODS[M_OnlyHook]=''
 
 方法是名为 `<Class>_<method>` 或 `<Mixin>_<method>` 的公共函数。名称后带两个下划线的函数是私有的：`Unit__helper` 或 `M_Ring__setup`。私有函数不会列在注册表中，不会被继承，也不会注入类或对象。Mixin 生命周期钩子使用这种双下划线形式。
 
-`Base` 和 `BaseX` 是内置的，并且已经注册。不要重新声明它们。`Base` 是扁平类的根，提供 `print`、`born`、`retire`、`save_state` 和 `load_state`。`BaseX` 是树类的根，其 `print` 使用 `x_dump`。
+`Base` 和 `BaseX` 是内置的，并且已经注册。不要重新声明它们。`Base` 是扁平类的根，提供 `print`、`print_meta`、`born`、`retire`、`save_state` 和 `load_state`。`BaseX` 是树类的根，其 `print` 使用 `x_dump`。
 
 ## 类元数据
 
@@ -212,7 +212,7 @@ self[slots]='001 002'
 - `born` 在类字段被复制且对象进入对象池之后运行。它接收传给 `xo_obj_born` 的额外参数。`born` 失败会使 `xo_obj_born` 移除对象并令创建失败。
 - `retire` 在对象离开世界时运行，销毁（bury）和回收（fire）都会运行。它应退役或释放对象拥有的任何东西。`retire` 失败会使 `xo_obj_bury` / `xo_obj_fire` 停止，并将对象留在对象池中。
 - `save_state` 和 `load_state` 是普通钩子，供可选的 `xoe.sh` 快照使用。`Base` 提供无操作实现。born、bury、hire 或 fire 不会运行它们。
-- `print` 继承自 `Base` 或 `BaseX`。通过方法调用调用它：`xo_call "$obj" print [indent] [mask]`。`Base` 打印扁平数组；`BaseX` 将树对象委托给 `x_dump`。
+- `print` 继承自 `Base` 或 `BaseX`。通过方法调用调用它：`xo_call "$obj" print [indent] [mask]`。`Base` 打印扁平数组；`BaseX` 将树对象委托给 `x_dump`。两者都把类元键放在最上面，再打印用户字段。`print_meta` 同样可继承，只打印类元键，接收同样的 `[indent]` 参数。
 
 `Base` 中的默认实现意味着，除非类需要不同行为，否则不必定义 `born`、`retire`、`save_state` 或 `load_state`。如果类确实定义了其中之一，请在 `XO_CLASS_METHODS` 中列出它。
 

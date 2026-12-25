@@ -238,11 +238,14 @@ descendants, or call `x_iter` recursively with a physical prefix or node ID.
 ## Dump and rebuild
 
 ```text
-x_dump TREE [PREFIX] [INDENT_WIDTH] [MASK]
+x_dump TREE [PREFIX] [INDENT_WIDTH] [MASK] [FIRST_KEYS_ARRAY_NAME]
 ```
 
 - **Args:** tree name; optional path; indentation width (default `4`); optional
-  print mask (default `0b111`, decimal 7).
+  print mask (default `0b111`, decimal 7); optional name of an indexed array of
+  object tokens to print first at the selected start node. The first-key list
+  applies only to an object start node, is ignored for array nodes, skips
+  absent tokens, and is not propagated to descendants.
 - **Reads:** the selected node and all descendants.
 - **Writes:** a readable dump to stdout. It does not set `REPLY`.
 - **Returns:** `X_RET_ENUM_OK`; path errors

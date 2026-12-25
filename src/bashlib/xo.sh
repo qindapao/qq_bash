@@ -481,7 +481,7 @@ declare -gA XO_CLASS_FLAT_OBJ_VARS
 
 # 注册类方法
 declare -gA XO_CLASS_METHODS XO_CLASS_FLAT_OBJ_VARS
-XO_CLASS_METHODS[Base]='print born retire save_state load_state'
+XO_CLASS_METHODS[Base]='print print_meta born retire save_state load_state'
 XO_CLASS_FLAT_OBJ_VARS[BaseObj]=1
 
 
@@ -500,6 +500,23 @@ declare -gA BaseObj=(
 
 #-------------------------------------------------------------------------------
 
+Base_print_meta () {
+    local -n self=$1
+    local indent=${2:-4}
+
+    local pad key
+    printf "%s ->\n" "$1"
+    printf -v pad '%*s' "$indent" ''
+    for key in "{CLS}$X" "{SUP}$X" "{FLT}$X" "{MIX}$X" ; do
+        printf '%s%s => %s\n' "$pad" "${key@Q}" "${self[$key]@Q}"
+    done
+    key="{OBJMIX}$X"
+    [[ -n "${self[$key]+_}" ]] &&
+        printf '%s%s => %s\n' "$pad" "${key@Q}" "${self[$key]@Q}"
+}
+
+#-------------------------------------------------------------------------------
+
 # 扁平对象的调试打印。
 # 参数与 BaseX_print 一致：print <obj> [indent] [mask]
 # 只使用 bit1（值）和 bit3（key 排序）；bit0/bit2 对扁平对象无意义，忽略。
@@ -511,10 +528,12 @@ Base_print () {
     local pad key
     local -a keys=("${!self[@]}")
 
+    xo_call "$1" print_meta "$indent"
+
     printf -v pad '%*s' "$indent" ''
-    printf "%s ->\n" "$1"
     (( mask & 8 )) && array_sort keys
     for key in "${keys[@]}" ; do
+        [[ -n "${XO_FLAT_META[$key]+_}" ]] && continue
         if (( mask & 2 )) ; then
             printf "%s%s => %s\n" "$pad" "${key@Q}" "${self[$key]@Q}"
         else
@@ -578,7 +597,10 @@ readonly BaseXStaticTemplate='
 BaseX_print () {
     local indent=${2:-4}
     local -i mask=${3:-$((2#1010))}
-    x_dump "$1" '' "$indent" "$mask"
+    local -a r_BaseX_print__meta=(
+        '{CLS}' '{SUP}' '{FLT}' '{MIX}' '{OBJMIX}'
+    )
+    x_dump "$1" '' "$indent" "$mask" r_BaseX_print__meta
 }
 
 #-------------------------------------------------------------------------------
@@ -1868,6 +1890,38 @@ xo_dcall ()
 {
     "${XO_METHOD_INHERITED[${XO_OBJ_POOL[$1]}_${2}]:-${XO_OBJ_POOL[$1]}}_$2"\
         "$1" "${@:3}"
+}
+
+#-------------------------------------------------------------------------------
+
+# 调用当前类方法定义类的父类同名实现。
+# @in  $1=对象句柄  $2..=转发给父类方法的参数
+# 仅做同名 super call，不是通用父类方法调用器；方法名不从外部传入。
+# 以调用者函数名 <Class>_<method> 反推方法定义类和方法名，查询该类的 {SUP}$X，
+# 再调用父类同名方法的有效包装器。方法被继承到子类对象上时仍以定义类为准。
+# 仅支持类自身的 <Class>_<method> 方法；Mixin 方法没有类定义上下文，不支持。
+# 不参与 Mixin 解析，不查 {MIX}，也不沿 Mixin MRO 寻找下一个实现。
+# @ret 父类方法的返回状态；父类没有对应方法时返回 1。
+xo_super ()
+{
+    # FUNCNAME[1] 是调用 xo_super 的方法体函数名，例如 Plane_retire。
+    # 方法被继承到子类对象上执行时，它仍是方法定义类的函数名（Plane_retire），
+    # 而不是子类包装器（PlaneHornet_retire）；这正好给出方法定义类。
+    local caller=${FUNCNAME[1]-} owner method parent_method
+
+    # xo_super 只应在类方法体内直接调用。函数名、类对象、方法注册和合法父类
+    # 都由框架命名约定与 xo_init 保证；Base / BaseX 是框架控制类，不属于
+    # 用户扩展面，也不会从其中调用 xo_super。
+    # 类名采用大驼峰且不含下划线，第一个下划线一定是类名和方法名的分隔符。
+    # 方法名本身可以含下划线；例如 SuperB_damage_tick 拆成 SuperB + damage_tick。
+    owner=${caller%%_*} method=${caller#*_}
+    local -n _xs_owner="${owner}Obj"
+    parent_method="${_xs_owner[{SUP}$X]}_${method}"
+    declare -F "$parent_method" >/dev/null || {
+        die ERR "xo_super: parent of class ${owner@Q} has no method ${method@Q}"
+        return 1
+    }
+    "$parent_method" "$@"
 }
 
 #-------------------------------------------------------------------------------

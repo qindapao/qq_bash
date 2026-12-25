@@ -19,6 +19,68 @@ left in `REPLY`. A direct call bypasses all dispatch. It also bypasses
 object-level mixins: a direct `Card_act` call never considers an ability added
 with `xo_obj_mixin_add`.
 
+### Parent calls and self calls
+
+To call a parent implementation explicitly, you can write the parent function
+name directly, for example:
+
+```bash
+Entity_retire "$1"
+BossBase_born "$1"
+```
+
+Do not build a parent method name from `self[{SUP}$X]`. `{SUP}` records the
+parent of the **object's actual class**, not the parent of the class where the
+currently running method was defined. If a parent-defined method is inherited
+and runs on a subclass object, `self[{SUP}$X]` can point back to the defining
+class itself, causing recursion or skipping a layer. For example, inheritance
+can make a `PlaneHornet` object execute `Plane_retire`.
+
+When calling a public method on the same object, use `xo_call` so subclass
+overrides are respected; do not hard-code `CurrentClass_method`. `{SUP}` is for
+metadata, debugging, and inheritance checks only.
+
+Explicit parent calls name a concrete parent class, so inserting a class into
+the hierarchy does not redirect existing super calls. For example, after
+`Base → Child` becomes `Base → Middle → Child`, a `Child` method that still
+calls `Base_foo "$1"` continues to skip `Middle_foo`. Review these calls when
+the hierarchy changes and decide explicitly whether to update them.
+
+Class-defined methods may also use `xo_super`:
+
+```bash
+xo_super "$1" [args...]
+```
+
+`xo_super` takes no method-name argument. It derives both the defining class and
+the method name from the caller function name `<Class>_<method>`, then calls the
+effective same-name method on that definition class's parent. This is useful
+when the method may be inherited by subclasses or when the hierarchy may later
+gain an intermediate class. The parent need not implement the method itself;
+the parent's same-name wrapper resolves its effective implementation through
+the parent's own inheritance chain and class-level mixins.
+
+`xo_super` is a **same-name super call**, not a general parent-method
+dispatcher. The current method name comes from the caller function name, so
+there is no argument for selecting a different method. To invoke another public
+method, use `xo_call "$1" other` so the current object's class-level dispatch
+and subclass overrides apply; do not use `xo_super` as an entry point to a
+differently named parent method.
+
+`xo_super` follows the class inheritance chain only and **does not participate
+in Mixin resolution**. It does not read `{MIX}`, does not search Mixin MRO for
+the next implementation, and cannot be used inside a Mixin-supplied method:
+Mixin methods have no class-definition context, so such a call fails. If the
+parent class's own effective same-name method happens to be supplied by a
+parent Mixin, the parent wrapper resolves it normally; this is not `xo_super`
+Mixin support.
+
+It must be called directly from the class-defined method body; calling it
+through a private helper would infer the helper's name and fail. Explicit
+parent calls remain valid and are useful for performance-sensitive code,
+intentionally skipping an intermediate class, or pinning a specific layer.
+Choose according to the business case.
+
 ## Class-level resolution order
 
 When `xo_init` builds the class, it resolves each method in this order:
@@ -43,6 +105,7 @@ that generated layer and calls the final implementation directly.
 ```text
 xo_call        class-level dispatch; no object-level mixins
 xo_dcall       final class/mixin implementation; no object-level mixins
+xo_super       parent implementation of a class-defined method's own name
 xo_obj_call    first object-level mixin that provides the method, else class
 xo_obj_call_all every object-level mixin that provides the method; no class
 ```
@@ -297,7 +360,7 @@ object field. `xo_qset` is a low-level fast path, not a routine replacement for
 ## Inherited methods and hooks
 
 Every class ultimately inherits `Base`. `Base` supplies no-op `born` and
-`retire`, `print`, and snapshot hooks `save_state` / `load_state`. `BaseX` is
+`retire`, `print`, `print_meta`, and snapshot hooks `save_state` / `load_state`. `BaseX` is
 the tree root and overrides `print` with `x_dump`. A class's own overrides must
 be listed in `XO_CLASS_METHODS`; inherited methods must not be copied into the
 child's registry.

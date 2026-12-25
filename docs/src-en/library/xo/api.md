@@ -514,6 +514,33 @@ xo_dcall tick=ring
 xo_obj_call tick=shield:2
 ```
 
+### `xo_super`
+
+```bash
+xo_super HANDLE [arguments...]
+```
+
+- **Arguments:** object handle and optional arguments; there is no method-name
+  argument. The method name and defining class are inferred from the caller
+  function name. `xo_super` is a same-name super call, not a general
+  parent-method dispatcher, and has no entry point for cross-name calls.
+- **REPLY:** not set by the dispatcher; it forwards the parent method's value.
+- **Return status:** the parent method's status; failure if the caller is not a
+  class-defined method or the parent has no such method.
+- **Notes:** `xo_super` infers both the method's defining class and its name
+  from the current function name `<Class>_<method>` and calls the effective
+  same-name method on that class's parent. It works for inherited methods and survives inserting an
+  intermediate class. It must be called directly from the class-defined method
+  body; wrapping it through a helper makes `FUNCNAME` infer the helper name and
+  fail. `xo_super` follows the class inheritance chain only and
+  does not participate in Mixin resolution: it does not read `{MIX}`, does not
+  search Mixin MRO for the next implementation, and cannot be used inside a
+  Mixin-supplied method (Mixin methods have no class-definition context, so
+  such a call fails). If the parent class's own effective same-name method is
+  supplied by a parent Mixin, the parent wrapper resolves it normally; that is
+  not `xo_super` Mixin support. Explicit parent-name calls remain valid for
+  intentional bypass or performance-sensitive code.
+
 ### `xo_obj_call`
 
 ```bash

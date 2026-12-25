@@ -205,8 +205,8 @@ registry, not inherited, and not injected into classes or objects. Mixin
 lifecycle hooks use this double-underscore form.
 
 `Base` and `BaseX` are built in and already registered. Do not redeclare them.
-`Base` is the flat root and provides `print`, `born`, `retire`, `save_state`,
-and `load_state`. `BaseX` is the tree root and uses `x_dump` for `print`.
+`Base` is the flat root and provides `print`, `print_meta`, `born`, `retire`,
+`save_state`, and `load_state`. `BaseX` is the tree root and uses `x_dump` for `print`.
 
 ## Class metadata
 
@@ -317,7 +317,9 @@ the method's exit status.
   by born, bury, hire, or fire.
 - `print` is inherited from `Base` or `BaseX`. Call it through a method call:
   `xo_call "$obj" print [indent] [mask]`. `Base` prints flat arrays; `BaseX`
-  delegates to `x_dump` for tree objects.
+  delegates to `x_dump` for tree objects. Both put class metadata first, then
+  print user fields. `print_meta` is also inherited and prints only the class
+  metadata with the same `[indent]` argument.
 
 The defaults in `Base` mean a class does not have to define `born`, `retire`,
 `save_state`, or `load_state` unless it needs different behavior. If it does

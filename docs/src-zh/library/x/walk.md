@@ -204,10 +204,10 @@ leaf | {owner} | Ada | {owner} | 7
 ## 转储与重建
 
 ```text
-x_dump TREE [PREFIX] [INDENT_WIDTH] [MASK]
+x_dump TREE [PREFIX] [INDENT_WIDTH] [MASK] [FIRST_KEYS_ARRAY_NAME]
 ```
 
-- **参数：** 树名称；可选路径；缩进宽度（默认 `4`）；可选的打印掩码（默认 `0b111`，十进制 7）。
+- **参数：** 树名称；可选路径；缩进宽度（默认 `4`）；可选的打印掩码（默认 `0b111`，十进制 7）；可选的对象子节点 token 数组名。优先 key 只作用于起始对象节点，数组节点忽略，不存在的 key 跳过，不向下层传递。
 - **读取：** 所选节点及其所有后代。
 - **写入：** 向 stdout 输出可读转储。它不设置 `REPLY`。
 - **返回：** `X_RET_ENUM_OK`；前缀无效时返回路径错误（`X_RET_ENUM_KEY_IS_NOTFOUND`、`X_RET_ENUM_KEY_IS_INVALID`、`X_RET_ENUM_KEY_OUT_OF_INDEX`、`X_RET_ENUM_KEY_IS_NULL`）。

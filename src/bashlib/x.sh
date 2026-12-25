@@ -1699,12 +1699,15 @@ x_delete ()
 # @in  $1=树名  $2=起始物理全 key（空=根）  $3=缩进宽度（默认 4）
 #      $4=打印掩码（bit0=ID，bit1=值，bit2=数组索引，bit3=对象键排序，
 #         默认 0b0111；bit3 默认关闭）
+#      $5=起始节点优先输出的对象子节点 token 数组名（可空；仅起始节点，
+#         仅对象节点生效，不向子节点传递）
 # @ret 0
 x_dump ()
 {
     # local - ; set +x
     local tr_t_name=$1 tr_full_key=$2 \
-          tr_indent_cnt=${3:-4} tr_print_mask=${4:-$((2#111))}
+          tr_indent_cnt=${3:-4} tr_print_mask=${4:-$((2#111))} \
+          tr_first_keys_name=${5:-}
     local -n tr_t=$1
     # bit0: id is need to print
     # bit1: value is need to print
@@ -1744,7 +1747,8 @@ x_dump ()
 
     _x_dump  "$tr_t_name" "$tr_node" "$tr_indent_cnt" "$tr_indent" \
                 "$tr_id_need_print" "$tr_value_need_print" \
-                "$tr_print_array_index" "$tr_sort_keys"
+                "$tr_print_array_index" "$tr_sort_keys" \
+                "$tr_first_keys_name"
     printf '%snext => %s\n' "$tr_indent" "${tr_t[next]}"
 }
 
@@ -2537,6 +2541,7 @@ _x_dump ()
     local tr_node=$2 tr_indent_cnt=$3 tr_indent=$4 \
           tr_id_need_print=$5 tr_value_need_print=$6
     local tr_print_array_index=$7 tr_sort_keys=${8:-0}
+    local tr_first_keys_name=${9:-}
 
     str_repeat ' ' "$tr_indent_cnt" ; local tr_indent_new=$REPLY
     tr_indent_new+="$tr_indent"
@@ -2547,6 +2552,30 @@ _x_dump ()
 
     if ((tr_sort_keys)) && [[ "${tr_children[0]}" == '{'* ]]; then
         array_sort tr_children
+    fi
+
+    # 只在本次 _x_dump 的起始对象节点应用优先 key，不向子节点传递。
+    if [[ -n "$tr_first_keys_name" &&
+          "${tr_t[$tr_node.t]}" == "$X_TYPE_OBJ" ]] ; then
+        local -n tr_first_keys=$tr_first_keys_name
+        local -a tr_first_ordered=() tr_first_rest=()
+        local -A tr_first_seen=()
+        local tr_first_key tr_first_child
+        for tr_first_key in "${tr_first_keys[@]}" ; do
+            [[ -n ${tr_first_seen[$tr_first_key]+_} ]] && continue
+            for tr_first_child in "${tr_children[@]}" ; do
+                if [[ "$tr_first_child" == "$tr_first_key" ]] ; then
+                    tr_first_ordered+=("$tr_first_child")
+                    tr_first_seen[$tr_first_child]=1
+                    break
+                fi
+            done
+        done
+        for tr_first_child in "${tr_children[@]}" ; do
+            [[ -n ${tr_first_seen[$tr_first_child]+_} ]] ||
+                tr_first_rest+=("$tr_first_child")
+        done
+        tr_children=("${tr_first_ordered[@]}" "${tr_first_rest[@]}")
     fi
 
     local tr_token tr_mark='=>'
