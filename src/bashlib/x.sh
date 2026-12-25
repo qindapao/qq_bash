@@ -2540,8 +2540,8 @@ _x_dump ()
     local -n tr_t=$1
     local tr_node=$2 tr_indent_cnt=$3 tr_indent=$4 \
           tr_id_need_print=$5 tr_value_need_print=$6
-    local tr_print_array_index=$7 tr_sort_keys=${8:-0}
-    local tr_first_keys_name=${9:-}
+          tr_print_array_index=$7 tr_sort_keys=${8:-0} \
+          tr_first_keys_name=${9:-}
 
     str_repeat ' ' "$tr_indent_cnt" ; local tr_indent_new=$REPLY
     tr_indent_new+="$tr_indent"
@@ -2560,41 +2560,37 @@ _x_dump ()
         local -n tr_first_keys=$tr_first_keys_name
         local -a tr_first_ordered=() tr_first_rest=()
         local -A tr_first_seen=()
-        local tr_first_key tr_first_child
+        local tr_first_key
         for tr_first_key in "${tr_first_keys[@]}" ; do
             [[ -n ${tr_first_seen[$tr_first_key]+_} ]] && continue
-            for tr_first_child in "${tr_children[@]}" ; do
-                if [[ "$tr_first_child" == "$tr_first_key" ]] ; then
-                    tr_first_ordered+=("$tr_first_child")
-                    tr_first_seen[$tr_first_child]=1
-                    break
-                fi
-            done
+            if [[ -n "${tr_t[$tr_node.c.$tr_first_key]}" ]] ; then
+                tr_first_ordered+=("$tr_first_key")
+                tr_first_seen[$tr_first_key]=1
+            fi
         done
-        for tr_first_child in "${tr_children[@]}" ; do
-            [[ -n ${tr_first_seen[$tr_first_child]+_} ]] ||
-                tr_first_rest+=("$tr_first_child")
+        for tr_first_key in "${tr_children[@]}" ; do
+            [[ -z ${tr_first_seen[$tr_first_key]+_} ]] &&
+                tr_first_rest+=("$tr_first_key")
         done
         tr_children=("${tr_first_ordered[@]}" "${tr_first_rest[@]}")
     fi
 
-    local tr_token tr_mark='=>'
+    local tr_token tr_mark tr_child_id tr_key tr_value tr_value_indent \
+          tr_child_id_p='' tr_value_p='' tr_token_safe tr_token_disp
     for tr_token in "${tr_children[@]}"; do
         if [[ "$tr_token" == '<'*'>' ]] ; then
-            local tr_child_id=${tr_token:1:-1}
+            tr_child_id=${tr_token:1:-1}
         else
-            local tr_child_id="${tr_t[$tr_node.c.$tr_token]}"
+            tr_child_id="${tr_t[$tr_node.c.$tr_token]}"
         fi
-        local tr_child_id_p='' tr_value_p=''
-        local tr_token_safe tr_token_disp
 
-        tr_mark='=>'
         if [[ "${tr_t[$tr_node.t]}" == "${X_TYPE_ARR}" ]]; then
             tr_mark='='
             ((tr_print_array_index)) && tr_token=$tr_index || tr_token='o'
             # 数组 token 是索引或 'o'，无危险字符，直接透传
             tr_token_safe=$tr_token tr_token_disp=$tr_token
         else
+            tr_mark='=>'
             # 字典键：统一走自定义转义（保留 \n，内部的 }转义），不再用 %q/@Q
             str_escape_key "${tr_token:1:-1}"
             tr_token_safe="{$REPLY}"
@@ -2606,10 +2602,9 @@ _x_dump ()
         ((tr_id_need_print)) && tr_child_id_p="($tr_child_id)"
 
         if [[ -n "${tr_t[$tr_child_id.k]}" ]]; then
-            local tr_key=${tr_t[$tr_child_id.k]}
-            local tr_value=${tr_t["$tr_key"]}
+            tr_key=${tr_t[$tr_child_id.k]} tr_value=${tr_t["$tr_key"]}
             ((tr_value_need_print)) && {
-                local tr_value_indent="${tr_token_safe}"
+                tr_value_indent="${tr_token_safe}"
                 ((tr_id_need_print)) && tr_value_indent+="(${tr_child_id})"
                 tr_value_indent=${tr_value_indent##*$'\n'}
                 str_display_width "$tr_value_indent"
