@@ -3463,11 +3463,14 @@ done
 <code>&lt;id&gt;</code> token. <code>x_iter</code> only addresses the selected layer. Use <code>x_walk</code> to walk
 descendants, or call <code>x_iter</code> recursively with a physical prefix or node ID.</p>
 <h2 id="dump-and-rebuild"><a class="header" href="#dump-and-rebuild">Dump and rebuild</a></h2>
-<pre><code class="language-text">x_dump TREE [PREFIX] [INDENT_WIDTH] [MASK]
+<pre><code class="language-text">x_dump TREE [PREFIX] [INDENT_WIDTH] [MASK] [FIRST_KEYS_ARRAY_NAME]
 </code></pre>
 <ul>
 <li><strong>Args:</strong> tree name; optional path; indentation width (default <code>4</code>); optional
-print mask (default <code>0b111</code>, decimal 7).</li>
+print mask (default <code>0b111</code>, decimal 7); optional name of an indexed array of
+object tokens to print first at the selected start node. The first-key list
+applies only to an object start node, is ignored for array nodes, skips
+absent tokens, and is not propagated to descendants.</li>
 <li><strong>Reads:</strong> the selected node and all descendants.</li>
 <li><strong>Writes:</strong> a readable dump to stdout. It does not set <code>REPLY</code>.</li>
 <li><strong>Returns:</strong> <code>X_RET_ENUM_OK</code>; path errors
@@ -5298,12 +5301,15 @@ a(1) -&gt;
 <p>Changed: the flat array became the new first element and <code>tail</code> shifted.</p>
 <h2 id="dump-rebuild-json"><a class="header" href="#dump-rebuild-json">Dump, rebuild, JSON</a></h2>
 <h3 id="x_dump"><a class="header" href="#x_dump">x_dump</a></h3>
-<pre><code class="language-text">x_dump TREE [PREFIX] [INDENT_WIDTH] [MASK]
+<pre><code class="language-text">x_dump TREE [PREFIX] [INDENT_WIDTH] [MASK] [FIRST_KEYS_ARRAY_NAME]
 </code></pre>
 <ul>
 <li><strong>Args:</strong> tree name; optional path; indentation width (default 4); print mask
-(default <code>2#111</code>). Mask bits: 1 IDs, 2 values, 4 array indexes, 8 sort object
-keys.</li>
+(default <code>2#111</code>); optional name of an indexed array of object tokens to
+print first at the selected start node. Mask bits: 1 IDs, 2 values, 4 array
+indexes, 8 sort object keys. <code>FIRST_KEYS_ARRAY_NAME</code> applies only to an
+object start node, is ignored for array nodes, skips absent tokens, and is
+not propagated to descendants.</li>
 <li><strong>Reads:</strong> selected node and descendants.</li>
 <li><strong>Writes:</strong> dump text to stdout; no <code>REPLY</code>.</li>
 <li><strong>Returns:</strong> <code>X_RET_ENUM_OK</code>; path errors.</li>
@@ -6001,8 +6007,8 @@ public methods but still needs its empty registry entry.</p>
 registry, not inherited, and not injected into classes or objects. Mixin
 lifecycle hooks use this double-underscore form.</p>
 <p><code>Base</code> and <code>BaseX</code> are built in and already registered. Do not redeclare them.
-<code>Base</code> is the flat root and provides <code>print</code>, <code>born</code>, <code>retire</code>, <code>save_state</code>,
-and <code>load_state</code>. <code>BaseX</code> is the tree root and uses <code>x_dump</code> for <code>print</code>.</p>
+<code>Base</code> is the flat root and provides <code>print</code>, <code>print_meta</code>, <code>born</code>, <code>retire</code>,
+<code>save_state</code>, and <code>load_state</code>. <code>BaseX</code> is the tree root and uses <code>x_dump</code> for <code>print</code>.</p>
 <h2 id="class-metadata"><a class="header" href="#class-metadata">Class metadata</a></h2>
 <p>Metadata keys keep their wrapped form in both flat and tree classes. <code>$X</code> is the
 internal separator variable; do not replace it with a plain underscore or a
@@ -6103,7 +6109,9 @@ should retire or release anything the object owns. A failing <code>retire</code>
 by born, bury, hire, or fire.</li>
 <li><code>print</code> is inherited from <code>Base</code> or <code>BaseX</code>. Call it through a method call:
 <code>xo_call "$obj" print [indent] [mask]</code>. <code>Base</code> prints flat arrays; <code>BaseX</code>
-delegates to <code>x_dump</code> for tree objects.</li>
+delegates to <code>x_dump</code> for tree objects. Both put class metadata first, then
+print user fields. <code>print_meta</code> is also inherited and prints only the class
+metadata with the same <code>[indent]</code> argument.</li>
 </ul>
 <p>The defaults in <code>Base</code> mean a class does not have to define <code>born</code>, <code>retire</code>,
 <code>save_state</code>, or <code>load_state</code> unless it needs different behavior. If it does
@@ -6495,6 +6503,54 @@ That call prints nothing by itself; the runnable example below prints the value
 left in <code>REPLY</code>. A direct call bypasses all dispatch. It also bypasses
 object-level mixins: a direct <code>Card_act</code> call never considers an ability added
 with <code>xo_obj_mixin_add</code>.</p>
+<h3 id="parent-calls-and-self-calls"><a class="header" href="#parent-calls-and-self-calls">Parent calls and self calls</a></h3>
+<p>To call a parent implementation explicitly, you can write the parent function
+name directly, for example:</p>
+<pre><code class="language-bash">Entity_retire "$1"
+BossBase_born "$1"
+</code></pre>
+<p>Do not build a parent method name from <code>self[{SUP}$X]</code>. <code>{SUP}</code> records the
+parent of the <strong>object’s actual class</strong>, not the parent of the class where the
+currently running method was defined. If a parent-defined method is inherited
+and runs on a subclass object, <code>self[{SUP}$X]</code> can point back to the defining
+class itself, causing recursion or skipping a layer. For example, inheritance
+can make a <code>PlaneHornet</code> object execute <code>Plane_retire</code>.</p>
+<p>When calling a public method on the same object, use <code>xo_call</code> so subclass
+overrides are respected; do not hard-code <code>CurrentClass_method</code>. <code>{SUP}</code> is for
+metadata, debugging, and inheritance checks only.</p>
+<p>Explicit parent calls name a concrete parent class, so inserting a class into
+the hierarchy does not redirect existing super calls. For example, after
+<code>Base → Child</code> becomes <code>Base → Middle → Child</code>, a <code>Child</code> method that still
+calls <code>Base_foo "$1"</code> continues to skip <code>Middle_foo</code>. Review these calls when
+the hierarchy changes and decide explicitly whether to update them.</p>
+<p>Class-defined methods may also use <code>xo_super</code>:</p>
+<pre><code class="language-bash">xo_super "$1" [args...]
+</code></pre>
+<p><code>xo_super</code> takes no method-name argument. It derives both the defining class and
+the method name from the caller function name <code>&lt;Class&gt;_&lt;method&gt;</code>, then calls the
+effective same-name method on that definition class’s parent. This is useful
+when the method may be inherited by subclasses or when the hierarchy may later
+gain an intermediate class. The parent need not implement the method itself;
+the parent’s same-name wrapper resolves its effective implementation through
+the parent’s own inheritance chain and class-level mixins.</p>
+<p><code>xo_super</code> is a <strong>same-name super call</strong>, not a general parent-method
+dispatcher. The current method name comes from the caller function name, so
+there is no argument for selecting a different method. To invoke another public
+method, use <code>xo_call "$1" other</code> so the current object’s class-level dispatch
+and subclass overrides apply; do not use <code>xo_super</code> as an entry point to a
+differently named parent method.</p>
+<p><code>xo_super</code> follows the class inheritance chain only and <strong>does not participate
+in Mixin resolution</strong>. It does not read <code>{MIX}</code>, does not search Mixin MRO for
+the next implementation, and cannot be used inside a Mixin-supplied method:
+Mixin methods have no class-definition context, so such a call fails. If the
+parent class’s own effective same-name method happens to be supplied by a
+parent Mixin, the parent wrapper resolves it normally; this is not <code>xo_super</code>
+Mixin support.</p>
+<p>It must be called directly from the class-defined method body; calling it
+through a private helper would infer the helper’s name and fail. Explicit
+parent calls remain valid and are useful for performance-sensitive code,
+intentionally skipping an intermediate class, or pinning a specific layer.
+Choose according to the business case.</p>
 <h2 id="class-level-resolution-order"><a class="header" href="#class-level-resolution-order">Class-level resolution order</a></h2>
 <p>When <code>xo_init</code> builds the class, it resolves each method in this order:</p>
 <pre><code class="language-text">1. the class's own function          Class_method
@@ -6511,6 +6567,7 @@ that generated layer and calls the final implementation directly.</p>
 <h2 id="dispatch-helpers"><a class="header" href="#dispatch-helpers">Dispatch helpers</a></h2>
 <pre><code class="language-text">xo_call        class-level dispatch; no object-level mixins
 xo_dcall       final class/mixin implementation; no object-level mixins
+xo_super       parent implementation of a class-defined method's own name
 xo_obj_call    first object-level mixin that provides the method, else class
 xo_obj_call_all every object-level mixin that provides the method; no class
 </code></pre>
@@ -6747,7 +6804,7 @@ object field. <code>xo_qset</code> is a low-level fast path, not a routine repla
 <code>xo_set</code>. In a hot loop, write the existing key directly.</p>
 <h2 id="inherited-methods-and-hooks"><a class="header" href="#inherited-methods-and-hooks">Inherited methods and hooks</a></h2>
 <p>Every class ultimately inherits <code>Base</code>. <code>Base</code> supplies no-op <code>born</code> and
-<code>retire</code>, <code>print</code>, and snapshot hooks <code>save_state</code> / <code>load_state</code>. <code>BaseX</code> is
+<code>retire</code>, <code>print</code>, <code>print_meta</code>, and snapshot hooks <code>save_state</code> / <code>load_state</code>. <code>BaseX</code> is
 the tree root and overrides <code>print</code> with <code>x_dump</code>. A class’s own overrides must
 be listed in <code>XO_CLASS_METHODS</code>; inherited methods must not be copied into the
 child’s registry.</p>
@@ -7094,6 +7151,27 @@ unless the child declares its own. Object-level mixins are not inherited: they
 belong to one object and are removed by bury/fire cleanup.</p>
 <p>Mixins are behaviors, not types. <code>xo_is_a</code> checks only class ancestry, never the
 presence of a mixin.</p>
+<h2 id="call-boundaries"><a class="header" href="#call-boundaries">Call boundaries</a></h2>
+<p>Classes and mixins are not two isolated worlds that cannot call each other; they
+cooperate through public methods, but the boundaries must stay clear:</p>
+<ul>
+<li>A class method may call a public method supplied by a mixin. Class-level mixin
+methods participate in class method resolution and are reached through
+<code>xo_call</code>; object-level mixins are visible only through <code>xo_obj_call</code> /
+<code>xo_obj_call_all</code>.</li>
+<li>A mixin method may call a public method on the host class with
+<code>xo_call "$obj" method</code>; it must not call <code>Class_method</code> or a private helper
+directly.</li>
+<li>A mixin method calling another public method must likewise use public
+dispatch; it must not call another mixin’s <code>M_...</code> implementation or private
+helper directly.</li>
+<li><code>xo_super</code> follows only the <code>{SUP}</code> class inheritance chain. It does not read
+<code>{MIX}</code>, does not participate in Mixin MRO, and cannot be called from a mixin
+method.</li>
+<li>In short: <strong>classes and mixins may cooperate through public methods, but only
+through public dispatch; inheritance/super and Mixin resolution stay
+separate.</strong></li>
+</ul>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="debugging-and-validation"><a class="header" href="#debugging-and-validation">Debugging and validation</a></h1>
 <p><code>xo</code> keeps classes and objects in ordinary Bash variables. The diagnostic
@@ -7791,6 +7869,30 @@ object-level mixins.</li>
 xo_dcall tick=ring
 xo_obj_call tick=shield:2
 </code></pre>
+<h3 id="xo_super"><a class="header" href="#xo_super"><code>xo_super</code></a></h3>
+<pre><code class="language-bash">xo_super HANDLE [arguments...]
+</code></pre>
+<ul>
+<li><strong>Arguments:</strong> object handle and optional arguments; there is no method-name
+argument. The method name and defining class are inferred from the caller
+function name. <code>xo_super</code> is a same-name super call, not a general
+parent-method dispatcher, and has no entry point for cross-name calls.</li>
+<li><strong>REPLY:</strong> not set by the dispatcher; it forwards the parent method’s value.</li>
+<li><strong>Return status:</strong> the parent method’s status; failure if the caller is not a
+class-defined method, the defining class has no parent, or the parent has no
+such method.</li>
+<li><strong>Notes:</strong> <code>xo_super</code> infers both the method’s defining class and its name
+from the current function name <code>&lt;Class&gt;_&lt;method&gt;</code> and calls the effective
+same-name method on that class’s parent. It works for inherited methods and survives inserting an
+intermediate class. <code>xo_super</code> follows the class inheritance chain only and
+does not participate in Mixin resolution: it does not read <code>{MIX}</code>, does not
+search Mixin MRO for the next implementation, and cannot be used inside a
+Mixin-supplied method (Mixin methods have no class-definition context, so
+such a call fails). If the parent class’s own effective same-name method is
+supplied by a parent Mixin, the parent wrapper resolves it normally; that is
+not <code>xo_super</code> Mixin support. Explicit parent-name calls remain valid for
+intentional bypass or performance-sensitive code.</li>
+</ul>
 <h3 id="xo_obj_call"><a class="header" href="#xo_obj_call"><code>xo_obj_call</code></a></h3>
 <pre><code class="language-bash">xo_obj_call HANDLE METHOD [arguments...]
 </code></pre>

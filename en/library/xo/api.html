@@ -741,6 +741,30 @@ object-level mixins.</li>
 xo_dcall tick=ring
 xo_obj_call tick=shield:2
 </code></pre>
+<h3 id="xo_super"><a class="header" href="#xo_super"><code>xo_super</code></a></h3>
+<pre><code class="language-bash">xo_super HANDLE [arguments...]
+</code></pre>
+<ul>
+<li><strong>Arguments:</strong> object handle and optional arguments; there is no method-name
+argument. The method name and defining class are inferred from the caller
+function name. <code>xo_super</code> is a same-name super call, not a general
+parent-method dispatcher, and has no entry point for cross-name calls.</li>
+<li><strong>REPLY:</strong> not set by the dispatcher; it forwards the parent method’s value.</li>
+<li><strong>Return status:</strong> the parent method’s status; failure if the caller is not a
+class-defined method, the defining class has no parent, or the parent has no
+such method.</li>
+<li><strong>Notes:</strong> <code>xo_super</code> infers both the method’s defining class and its name
+from the current function name <code>&lt;Class&gt;_&lt;method&gt;</code> and calls the effective
+same-name method on that class’s parent. It works for inherited methods and survives inserting an
+intermediate class. <code>xo_super</code> follows the class inheritance chain only and
+does not participate in Mixin resolution: it does not read <code>{MIX}</code>, does not
+search Mixin MRO for the next implementation, and cannot be used inside a
+Mixin-supplied method (Mixin methods have no class-definition context, so
+such a call fails). If the parent class’s own effective same-name method is
+supplied by a parent Mixin, the parent wrapper resolves it normally; that is
+not <code>xo_super</code> Mixin support. Explicit parent-name calls remain valid for
+intentional bypass or performance-sensitive code.</li>
+</ul>
 <h3 id="xo_obj_call"><a class="header" href="#xo_obj_call"><code>xo_obj_call</code></a></h3>
 <pre><code class="language-bash">xo_obj_call HANDLE METHOD [arguments...]
 </code></pre>

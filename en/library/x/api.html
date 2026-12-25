@@ -1648,12 +1648,15 @@ a(1) -&gt;
 <p>Changed: the flat array became the new first element and <code>tail</code> shifted.</p>
 <h2 id="dump-rebuild-json"><a class="header" href="#dump-rebuild-json">Dump, rebuild, JSON</a></h2>
 <h3 id="x_dump"><a class="header" href="#x_dump">x_dump</a></h3>
-<pre><code class="language-text">x_dump TREE [PREFIX] [INDENT_WIDTH] [MASK]
+<pre><code class="language-text">x_dump TREE [PREFIX] [INDENT_WIDTH] [MASK] [FIRST_KEYS_ARRAY_NAME]
 </code></pre>
 <ul>
 <li><strong>Args:</strong> tree name; optional path; indentation width (default 4); print mask
-(default <code>2#111</code>). Mask bits: 1 IDs, 2 values, 4 array indexes, 8 sort object
-keys.</li>
+(default <code>2#111</code>); optional name of an indexed array of object tokens to
+print first at the selected start node. Mask bits: 1 IDs, 2 values, 4 array
+indexes, 8 sort object keys. <code>FIRST_KEYS_ARRAY_NAME</code> applies only to an
+object start node, is ignored for array nodes, skips absent tokens, and is
+not propagated to descendants.</li>
 <li><strong>Reads:</strong> selected node and descendants.</li>
 <li><strong>Writes:</strong> dump text to stdout; no <code>REPLY</code>.</li>
 <li><strong>Returns:</strong> <code>X_RET_ENUM_OK</code>; path errors.</li>

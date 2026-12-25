@@ -1482,10 +1482,10 @@ a(1) -&gt;
 <p>变化：扁平数组成为新的第一个元素，<code>tail</code> 移动了。</p>
 <h2 id="转储重建json"><a class="header" href="#转储重建json">转储、重建、JSON</a></h2>
 <h3 id="x_dump"><a class="header" href="#x_dump">x_dump</a></h3>
-<pre><code class="language-text">x_dump TREE [PREFIX] [INDENT_WIDTH] [MASK]
+<pre><code class="language-text">x_dump TREE [PREFIX] [INDENT_WIDTH] [MASK] [FIRST_KEYS_ARRAY_NAME]
 </code></pre>
 <ul>
-<li><strong>参数：</strong> 树名称；可选的路径；缩进宽度（默认 4）；打印掩码（默认 <code>2#111</code>）。掩码位：1 表示 ID，2 表示值，4 表示数组索引，8 表示对对象键排序。</li>
+<li><strong>参数：</strong> 树名称；可选的路径；缩进宽度（默认 4）；打印掩码（默认 <code>2#111</code>）；可选的对象子节点 token 数组名。<code>FIRST_KEYS_ARRAY_NAME</code> 指定起始节点优先输出的对象 key，只对起始对象节点生效，数组节点忽略，不存在的 key 跳过，不向下层传递。掩码位：1 表示 ID，2 表示值，4 表示数组索引，8 表示对对象键排序。</li>
 <li><strong>读取：</strong> 所选节点及其后代。</li>
 <li><strong>写入：</strong> 向 stdout 输出转储文本；不设置 <code>REPLY</code>。</li>
 <li><strong>返回：</strong> <code>X_RET_ENUM_OK</code>；路径错误。</li>

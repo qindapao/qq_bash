@@ -314,6 +314,21 @@
 <p>公共注册表只列出类或 Mixin 自身定义的方法。类的继承方法和类级 Mixin 方法由 <code>xo_init</code> 添加。注册规则见<a href="classes.html">类定义</a>和<a href="mixins.html">继承与 Mixin</a>。</p>
 <h2 id="直接调用"><a class="header" href="#直接调用">直接调用</a></h2>
 <p>对于已知类，最快的调用是普通函数 <code>Card_act "$obj" 7</code>。该调用本身不打印任何内容；下面的可运行示例会打印留在 <code>REPLY</code> 中的值。直接调用绕过所有分派。它也会绕过对象级 Mixin：直接调用 <code>Card_act</code> 永远不会考虑通过 <code>xo_obj_mixin_add</code> 添加的能力。</p>
+<h3 id="父类调用与自身调用"><a class="header" href="#父类调用与自身调用">父类调用与自身调用</a></h3>
+<p>显式调用父类实现时，可以直接写父类函数名，例如：</p>
+<pre><code class="language-bash">Entity_retire "$1"
+BossBase_born "$1"
+</code></pre>
+<p>不要用 <code>self[{SUP}$X]</code> 动态拼出父类方法名。<code>{SUP}</code> 记录的是<strong>对象实际所属类的父类</strong>，不是当前方法定义类的父类。如果方法定义在父类、正被子类对象继承执行，<code>self[{SUP}$X]</code> 可能指回方法定义类本身，从而递归或跳过某一层，例如继承 <code>Plane_retire</code> 的 <code>PlaneHornet</code> 对象。</p>
+<p>调用对象自己的公开方法时应使用 <code>xo_call</code>，这样才会尊重子类覆盖；不要写死 <code>当前类_method</code>。<code>{SUP}</code> 只用于元数据、调试和继承检查。</p>
+<p>显式父类调用写死的是具体父类名，所以在继承链中插入中间类不会自动重定向已有的 super call。例如从 <code>Base → Child</code> 变成 <code>Base → Middle → Child</code> 后，<code>Child</code> 的方法若仍写 <code>Base_foo "$1"</code>，就会继续跳过 <code>Middle_foo</code>。层次结构变化时需要人工审查并决定是否更新这些调用。</p>
+<p>类方法也可以使用 <code>xo_super</code>：</p>
+<pre><code class="language-bash">xo_super "$1" [args...]
+</code></pre>
+<p><code>xo_super</code> 不接收方法名参数。它从当前函数名 <code>&lt;Class&gt;_&lt;method&gt;</code> 同时推断方法定义类和方法名，再调用该定义类的父类中同名方法的有效实现。因此它适合方法可能被子类继承、或继承链未来可能插入中间类的场景。父类不必自己实现该方法；调用的是父类的同名包装器，它会按父类自己的继承链和类级 Mixin 解析有效实现。</p>
+<p><code>xo_super</code> 是<strong>同名 super call</strong>，不是通用的父类方法调用器。当前方法名由调用者函数名决定，不存在通过参数指定其他方法名的入口。需要调用另一个公开方法时，应使用 <code>xo_call "$1" other</code>，走当前对象的类级分派并让子类覆盖生效；不要把 <code>xo_super</code> 当作调用父类不同名方法的入口。</p>
+<p><code>xo_super</code> 只走类继承链，<strong>不参与 Mixin 解析</strong>：它不查 <code>{MIX}</code>，不沿 Mixin MRO 寻找下一个实现，也不能在 Mixin 提供的方法体内使用；Mixin 方法没有类定义上下文，在那里调用会失败。父类自身的有效同名方法如果由父类的 Mixin 提供，会由父类包装器正常解析，这不属于 <code>xo_super</code> 的 Mixin 支持。</p>
+<p>必须在类定义方法体内直接调用 <code>xo_super</code>；经由私有辅助函数间接调用会按辅助函数名推断而失败。显式父类调用仍然合法，适合性能敏感、明确要跳过中间类、或需要固定调用某一层实现的场景。两者按业务场景选择。</p>
 <h2 id="类级解析顺序"><a class="header" href="#类级解析顺序">类级解析顺序</a></h2>
 <p><code>xo_init</code> 构建类时，会按以下顺序解析每个方法：</p>
 <pre><code class="language-text">1. the class's own function          Class_method
@@ -325,6 +340,7 @@
 <h2 id="分派辅助函数"><a class="header" href="#分派辅助函数">分派辅助函数</a></h2>
 <pre><code class="language-text">xo_call        class-level dispatch; no object-level mixins
 xo_dcall       final class/mixin implementation; no object-level mixins
+xo_super       parent implementation of a class-defined method's own name
 xo_obj_call    first object-level mixin that provides the method, else class
 xo_obj_call_all every object-level mixin that provides the method; no class
 </code></pre>
@@ -528,7 +544,7 @@ missing=''
 </code></pre>
 <p><code>xo_set</code> 和 <code>xo_qset</code> 不使用 <code>REPLY</code>；它们的可见效果是对象字段被更改。<code>xo_qset</code> 是底层快速路径，不是 <code>xo_set</code> 的常规替代品。在热循环中，直接写入已存在的键。</p>
 <h2 id="继承的方法与钩子"><a class="header" href="#继承的方法与钩子">继承的方法与钩子</a></h2>
-<p>每个类最终都继承 <code>Base</code>。<code>Base</code> 提供无操作的 <code>born</code> 和 <code>retire</code>、<code>print</code>，以及快照钩子 <code>save_state</code> / <code>load_state</code>。<code>BaseX</code> 是树类的根，并用 <code>x_dump</code> 覆盖 <code>print</code>。类自身的覆盖必须列在 <code>XO_CLASS_METHODS</code> 中；继承的方法不得复制到子类的注册表中。</p>
+<p>每个类最终都继承 <code>Base</code>。<code>Base</code> 提供无操作的 <code>born</code> 和 <code>retire</code>、<code>print</code>、<code>print_meta</code>，以及快照钩子 <code>save_state</code> / <code>load_state</code>。<code>BaseX</code> 是树类的根，并用 <code>x_dump</code> 覆盖 <code>print</code>。类自身的覆盖必须列在 <code>XO_CLASS_METHODS</code> 中；继承的方法不得复制到子类的注册表中。</p>
 <p>要查看生效方法表的更高层视图，请使用 <code>xo_class_methods_print</code> 和 <code>xo_debug_classes</code>；参见<a href="debug.html">调试与验证</a>。</p>
 
                     </main>

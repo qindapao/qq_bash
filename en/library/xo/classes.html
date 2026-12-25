@@ -479,8 +479,8 @@ public methods but still needs its empty registry entry.</p>
 registry, not inherited, and not injected into classes or objects. Mixin
 lifecycle hooks use this double-underscore form.</p>
 <p><code>Base</code> and <code>BaseX</code> are built in and already registered. Do not redeclare them.
-<code>Base</code> is the flat root and provides <code>print</code>, <code>born</code>, <code>retire</code>, <code>save_state</code>,
-and <code>load_state</code>. <code>BaseX</code> is the tree root and uses <code>x_dump</code> for <code>print</code>.</p>
+<code>Base</code> is the flat root and provides <code>print</code>, <code>print_meta</code>, <code>born</code>, <code>retire</code>,
+<code>save_state</code>, and <code>load_state</code>. <code>BaseX</code> is the tree root and uses <code>x_dump</code> for <code>print</code>.</p>
 <h2 id="class-metadata"><a class="header" href="#class-metadata">Class metadata</a></h2>
 <p>Metadata keys keep their wrapped form in both flat and tree classes. <code>$X</code> is the
 internal separator variable; do not replace it with a plain underscore or a
@@ -581,7 +581,9 @@ should retire or release anything the object owns. A failing <code>retire</code>
 by born, bury, hire, or fire.</li>
 <li><code>print</code> is inherited from <code>Base</code> or <code>BaseX</code>. Call it through a method call:
 <code>xo_call "$obj" print [indent] [mask]</code>. <code>Base</code> prints flat arrays; <code>BaseX</code>
-delegates to <code>x_dump</code> for tree objects.</li>
+delegates to <code>x_dump</code> for tree objects. Both put class metadata first, then
+print user fields. <code>print_meta</code> is also inherited and prints only the class
+metadata with the same <code>[indent]</code> argument.</li>
 </ul>
 <p>The defaults in <code>Base</code> mean a class does not have to define <code>born</code>, <code>retire</code>,
 <code>save_state</code>, or <code>load_state</code> unless it needs different behavior. If it does

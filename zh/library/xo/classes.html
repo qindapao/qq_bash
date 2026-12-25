@@ -426,7 +426,7 @@ XO_MIXIN_METHODS[M_OnlyHook]=''
 </code></pre>
 <p>该注册不打印任何内容。<code>M_OnlyHook</code> 是仅含钩子的 Mixin；它没有公共方法，但仍需要空的注册表项。</p>
 <p>方法是名为 <code>&lt;Class&gt;_&lt;method&gt;</code> 或 <code>&lt;Mixin&gt;_&lt;method&gt;</code> 的公共函数。名称后带两个下划线的函数是私有的：<code>Unit__helper</code> 或 <code>M_Ring__setup</code>。私有函数不会列在注册表中，不会被继承，也不会注入类或对象。Mixin 生命周期钩子使用这种双下划线形式。</p>
-<p><code>Base</code> 和 <code>BaseX</code> 是内置的，并且已经注册。不要重新声明它们。<code>Base</code> 是扁平类的根，提供 <code>print</code>、<code>born</code>、<code>retire</code>、<code>save_state</code> 和 <code>load_state</code>。<code>BaseX</code> 是树类的根，其 <code>print</code> 使用 <code>x_dump</code>。</p>
+<p><code>Base</code> 和 <code>BaseX</code> 是内置的，并且已经注册。不要重新声明它们。<code>Base</code> 是扁平类的根，提供 <code>print</code>、<code>print_meta</code>、<code>born</code>、<code>retire</code>、<code>save_state</code> 和 <code>load_state</code>。<code>BaseX</code> 是树类的根，其 <code>print</code> 使用 <code>x_dump</code>。</p>
 <h2 id="类元数据"><a class="header" href="#类元数据">类元数据</a></h2>
 <p>元数据键在扁平类和树类中都保持包装形式。<code>$X</code> 是内部的分隔符变量；不要用普通下划线或空格替换它。</p>
 <div class="table-wrapper">
@@ -476,7 +476,7 @@ self[slots]='001 002'
 <li><code>born</code> 在类字段被复制且对象进入对象池之后运行。它接收传给 <code>xo_obj_born</code> 的额外参数。<code>born</code> 失败会使 <code>xo_obj_born</code> 移除对象并令创建失败。</li>
 <li><code>retire</code> 在对象离开世界时运行，销毁（bury）和回收（fire）都会运行。它应退役或释放对象拥有的任何东西。<code>retire</code> 失败会使 <code>xo_obj_bury</code> / <code>xo_obj_fire</code> 停止，并将对象留在对象池中。</li>
 <li><code>save_state</code> 和 <code>load_state</code> 是普通钩子，供可选的 <code>xoe.sh</code> 快照使用。<code>Base</code> 提供无操作实现。born、bury、hire 或 fire 不会运行它们。</li>
-<li><code>print</code> 继承自 <code>Base</code> 或 <code>BaseX</code>。通过方法调用调用它：<code>xo_call "$obj" print [indent] [mask]</code>。<code>Base</code> 打印扁平数组；<code>BaseX</code> 将树对象委托给 <code>x_dump</code>。</li>
+<li><code>print</code> 继承自 <code>Base</code> 或 <code>BaseX</code>。通过方法调用调用它：<code>xo_call "$obj" print [indent] [mask]</code>。<code>Base</code> 打印扁平数组；<code>BaseX</code> 将树对象委托给 <code>x_dump</code>。两者都把类元键放在最上面，再打印用户字段。<code>print_meta</code> 同样可继承，只打印类元键，接收同样的 <code>[indent]</code> 参数。</li>
 </ul>
 <p><code>Base</code> 中的默认实现意味着，除非类需要不同行为，否则不必定义 <code>born</code>、<code>retire</code>、<code>save_state</code> 或 <code>load_state</code>。如果类确实定义了其中之一，请在 <code>XO_CLASS_METHODS</code> 中列出它。</p>
 <h2 id="使用-xo_init-验证"><a class="header" href="#使用-xo_init-验证">使用 <code>xo_init</code> 验证</a></h2>

@@ -648,6 +648,27 @@ unless the child declares its own. Object-level mixins are not inherited: they
 belong to one object and are removed by bury/fire cleanup.</p>
 <p>Mixins are behaviors, not types. <code>xo_is_a</code> checks only class ancestry, never the
 presence of a mixin.</p>
+<h2 id="call-boundaries"><a class="header" href="#call-boundaries">Call boundaries</a></h2>
+<p>Classes and mixins are not two isolated worlds that cannot call each other; they
+cooperate through public methods, but the boundaries must stay clear:</p>
+<ul>
+<li>A class method may call a public method supplied by a mixin. Class-level mixin
+methods participate in class method resolution and are reached through
+<code>xo_call</code>; object-level mixins are visible only through <code>xo_obj_call</code> /
+<code>xo_obj_call_all</code>.</li>
+<li>A mixin method may call a public method on the host class with
+<code>xo_call "$obj" method</code>; it must not call <code>Class_method</code> or a private helper
+directly.</li>
+<li>A mixin method calling another public method must likewise use public
+dispatch; it must not call another mixin’s <code>M_...</code> implementation or private
+helper directly.</li>
+<li><code>xo_super</code> follows only the <code>{SUP}</code> class inheritance chain. It does not read
+<code>{MIX}</code>, does not participate in Mixin MRO, and cannot be called from a mixin
+method.</li>
+<li>In short: <strong>classes and mixins may cooperate through public methods, but only
+through public dispatch; inheritance/super and Mixin resolution stay
+separate.</strong></li>
+</ul>
 
                     </main>
 
