@@ -160,6 +160,11 @@ x_from_json ()
         "$tr_json_str" "${tr_bjson_keys[@]}"
     tr_json_ret=$?
     tr_assoc=$REPLY
+    # gobolt trie 对空根对象/数组会在空路径输出一个 {} 或 [] 叶子；
+    # 根节点已由 x_init 按返回码建立，不能再把这个空路径当键插入。
+    if [[ "$tr_assoc" == *"[\$'']="* ]] ; then
+        tr_assoc=
+    fi
     case "$tr_json_ret" in
     "$X_GOBOLT_JSONTYPEARRAY"|"$X_GOBOLT_JSONTYPEOBJECT")
         local -A "tr_assoc=($tr_assoc)" ;;&
