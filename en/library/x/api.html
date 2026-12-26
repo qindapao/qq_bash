@@ -1321,9 +1321,11 @@ index 0.</p>
 <li><strong>Args:</strong> expected shape (<code>arr</code> or <code>obj</code>); tree name; path; output variable
 name (indexed or associative, matching the shape); optional known node ID.</li>
 <li><strong>Reads:</strong> one layer whose direct children are leaves or empty containers.</li>
-<li><strong>Writes:</strong> <code>OUT_VAR</code>, cleared first. <code>arr</code> gets values in order; <code>obj</code> gets
-keys mapped to values. Empty containers become their markers. A null-leaf
-target returns <code>X_FLAT_IS_MATCH</code> with an empty output.</li>
+<li><strong>Writes:</strong> <code>OUT_VAR</code>, cleared first. <code>arr</code> writes values at the tree array’s
+logical indexes; NULL leaves are holes, so their indexes stay unset and no
+<code>null$X</code> value is written. <code>obj</code> maps keys to values and preserves value
+markers. Empty containers become their markers. A null-leaf target returns
+<code>X_FLAT_IS_MATCH</code> with an empty output.</li>
 <li><strong>Returns:</strong> <code>X_FLAT_IS_MATCH</code>; <code>X_FLAT_IS_NOT_MATCH</code>; the reserved
 <code>X_FLAT_ARRAY_NULL</code>/<code>X_FLAT_ASSOC_NULL</code> constants (not produced by the current
 code); path errors; <code>X_RET_ENUM_KEY_IS_INVALID</code> for a missing output name.</li>
@@ -1346,7 +1348,8 @@ printf 'host=%s port=%s\n' "${flat[host]}" "${flat[port]}"
 <li><strong>Args:</strong> tree name; path to an array node; output indexed-array name;
 optional known node ID.</li>
 <li><strong>Reads:</strong> the target array node’s flat layer.</li>
-<li><strong>Writes:</strong> <code>OUT_ARRAY</code>, cleared first, then the values in array order.</li>
+<li><strong>Writes:</strong> <code>OUT_ARRAY</code>, cleared first, then values at the array’s logical
+indexes; NULL leaves become unset holes rather than values.</li>
 <li><strong>Returns:</strong> same constants as <code>x_layer_get_flat</code>.</li>
 <li><strong>Side effects:</strong> replaces the output array; does not recurse.</li>
 </ul>
@@ -1550,7 +1553,8 @@ receives the target prefix’s <code>node_id physical_key</code> pair. Empty fla
 creates an empty object or array.</li>
 <li><strong>Returns:</strong> <code>X_RET_ENUM_OK</code> or propagated delete/insert constants.</li>
 <li><strong>Side effects:</strong> target replacement; associative input becomes object keys,
-indexed input becomes array indexes.</li>
+indexed input becomes array indexes, and unset indexed entries become NULL
+leaves in the tree.</li>
 </ul>
 <pre><code class="language-bash">declare -A a=()
 x_init a "$X_TYPE_OBJ"

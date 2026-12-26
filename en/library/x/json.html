@@ -466,6 +466,14 @@ tree or flatten subtrees separately.</p>
 that is a null leaf. For a normal leaf it returns <code>X_FLAT_IS_NOT_MATCH</code>; empty
 and non-empty containers are handled according to the requested shape. The
 output variable must already be declared as the matching array kind.</p>
+<p>JSON arrays have no holes. <code>gobolt</code> reports a JSON <code>null</code> as a NULL leaf in the
+tree, and <code>x_to_json</code> writes a tree NULL leaf back as JSON <code>null</code>. <code>x_from_json</code>
+preserves those NULL leaves; <code>x_to_flat_array</code> turns array NULL leaves into unset
+holes, and <code>x_flat_to_tree</code> fills unset holes back with NULL leaves. JSON <code>null</code>
+array entries therefore follow the tree-NULL/flat-hole mapping through a
+round-trip. Note that Bash indexed arrays cannot represent trailing holes:
+NULL leaves at the end of a tree array leave no index when flattened and are
+not restored when converted back to a tree.</p>
 <pre><code class="language-text">x_layer_get_flat arr|obj TREE PATH OUT_VAR [NODE_ID]
 </code></pre>
 <ul>
@@ -473,9 +481,10 @@ output variable must already be declared as the matching array kind.</p>
 name (indexed array for <code>arr</code>, associative array for <code>obj</code>); optional known
 node ID.</li>
 <li><strong>Reads:</strong> the target layer.</li>
-<li><strong>Writes:</strong> <code>OUT_VAR</code>, cleared first. For <code>arr</code>, values in array order; for
-<code>obj</code>, keys are the object key strings and values are the leaf values. Value
-markers are preserved. Empty containers appear as markers.</li>
+<li><strong>Writes:</strong> <code>OUT_VAR</code>, cleared first. For <code>arr</code>, values at the logical
+indexes; NULL leaves are holes, so those indexes stay unset. For <code>obj</code>, keys
+are the object key strings and values are the leaf values. Value markers are
+preserved. Empty containers appear as markers.</li>
 <li><strong>Returns:</strong> <code>X_FLAT_IS_MATCH</code>; <code>X_FLAT_IS_NOT_MATCH</code>; the reserved
 <code>X_FLAT_ARRAY_NULL</code>/<code>X_FLAT_ASSOC_NULL</code>; path errors
 (<code>X_RET_ENUM_KEY_IS_NOTFOUND</code>, <code>X_RET_ENUM_KEY_IS_INVALID</code>,
@@ -564,7 +573,8 @@ a(1) -&gt;
 <p><code>x_flat_to_tree</code> writes a flat layer as a subtree. It deletes the target first,
 then inserts the flat children, so an existing target is replaced. Empty flat
 data creates an empty container. An associative flat array becomes object keys;
-an indexed flat array becomes array indexes.</p>
+an indexed flat array becomes array indexes, with unset indexes filled by NULL
+leaves in the tree.</p>
 <pre><code class="language-text">x_flat_to_tree TREE TARGET_PATH FLAT_ARRAY [OUT_ARRAY]
 </code></pre>
 <ul>

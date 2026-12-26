@@ -2925,12 +2925,13 @@ printf 'MAX_ARG_STRLEN=%s AVAILABLE=%s\n' "${lim[MAX_ARG_STRLEN]}" "${lim[AVAILA
 </table>
 </div>
 <p>对于 null 叶子目标，<code>x_layer_get_flat</code> 返回 <code>X_FLAT_IS_MATCH</code>，输出为空。对于普通叶子，它返回 <code>X_FLAT_IS_NOT_MATCH</code>；空容器和非空容器会根据所请求的形状处理。输出变量必须已声明为匹配的数组类型。</p>
+<p>JSON 数组没有空洞；<code>gobolt</code> 把 JSON <code>null</code> 输出为树中的 NULL 叶子，<code>x_to_json</code> 又把树中的 NULL 叶子写回 JSON <code>null</code>。<code>x_from_json</code> 会保留这些 NULL 叶子；<code>x_to_flat_array</code> 把数组中的 NULL 叶子转成 unset 空洞，<code>x_flat_to_tree</code> 再把 unset 空洞补回 NULL 叶子。因此数组中的 JSON <code>null</code> 可以按“树 NULL ↔ 扁平空洞”往返。注意 Bash 索引数组不能表示尾部空洞：树数组末尾的 NULL 叶子扁平化后不会留下下标，重新转回树时也不会恢复。</p>
 <pre><code class="language-text">x_layer_get_flat arr|obj TREE PATH OUT_VAR [NODE_ID]
 </code></pre>
 <ul>
 <li><strong>参数：</strong> 预期形状（<code>arr</code> 或 <code>obj</code>）；树名称；路径；输出变量名（<code>arr</code> 使用索引数组，<code>obj</code> 使用关联数组）；可选的已知节点 ID。</li>
 <li><strong>读取：</strong> 目标层。</li>
-<li><strong>写入：</strong> <code>OUT_VAR</code>，先清空。对于 <code>arr</code>，按数组顺序写入值；对于 <code>obj</code>，键是对象键字符串，值是叶子值。值标记会保留。空容器以标记形式出现。</li>
+<li><strong>写入：</strong> <code>OUT_VAR</code>，先清空。对于 <code>arr</code>，按逻辑下标写入值；NULL 叶子表示数组空洞，对应下标保持 unset。对于 <code>obj</code>，键是对象键字符串，值是叶子值；值标记会保留。空容器以标记形式出现。</li>
 <li><strong>返回：</strong> <code>X_FLAT_IS_MATCH</code>；<code>X_FLAT_IS_NOT_MATCH</code>；保留的 <code>X_FLAT_ARRAY_NULL</code>/<code>X_FLAT_ASSOC_NULL</code>；路径错误（<code>X_RET_ENUM_KEY_IS_NOTFOUND</code>、<code>X_RET_ENUM_KEY_IS_INVALID</code>、<code>X_RET_ENUM_KEY_OUT_OF_INDEX</code>、<code>X_RET_ENUM_KEY_IS_NULL</code>）；或缺少输出名称时返回 <code>X_RET_ENUM_KEY_IS_INVALID</code>。</li>
 <li><strong>副作用：</strong> 清空 <code>OUT_VAR</code>。</li>
 </ul>
@@ -3010,7 +3011,7 @@ a(1) -&gt;
     next =&gt; 6
 </code></pre>
 <p>变化：最后一个元素已被扁平化写入 <code>out</code> 并移除。</p>
-<p><code>x_flat_to_tree</code> 将扁平层写为子树。它会先删除目标，然后插入扁平的子节点，因此已有目标会被替换。空的扁平数据会创建空容器。关联扁平数组会变成对象键；索引扁平数组会变成数组索引。</p>
+<p><code>x_flat_to_tree</code> 将扁平层写为子树。它会先删除目标，然后插入扁平的子节点，因此已有目标会被替换。空的扁平数据会创建空容器。关联扁平数组会变成对象键；索引扁平数组会变成数组索引，未赋值的索引在树中补成 NULL 叶子。</p>
 <pre><code class="language-text">x_flat_to_tree TREE TARGET_PATH FLAT_ARRAY [OUT_ARRAY]
 </code></pre>
 <ul>
@@ -3950,7 +3951,7 @@ a(1) -&gt;
 <ul>
 <li><strong>参数：</strong> 预期形状（<code>arr</code> 或 <code>obj</code>）；树名称；路径；输出变量名称（索引数组或关联数组，与形状匹配）；可选的已知节点 ID。</li>
 <li><strong>读取：</strong> 直接子节点为叶子或空容器的单层。</li>
-<li><strong>写入：</strong> <code>OUT_VAR</code>，先清空。<code>arr</code> 按顺序写入值；<code>obj</code> 写入键到值的映射。空容器以标记形式出现。null 叶子目标会返回 <code>X_FLAT_IS_MATCH</code>，输出为空。</li>
+<li><strong>写入：</strong> <code>OUT_VAR</code>，先清空。<code>arr</code> 按树数组的逻辑下标写入值；数组中的 NULL 叶子表示空洞，对应下标保持 unset（不写入 <code>null$X</code>）。<code>obj</code> 写入键到值的映射，值标记会保留。空容器以标记形式出现。null 叶子目标会返回 <code>X_FLAT_IS_MATCH</code>，输出为空。</li>
 <li><strong>返回：</strong> <code>X_FLAT_IS_MATCH</code>；<code>X_FLAT_IS_NOT_MATCH</code>；保留的 <code>X_FLAT_ARRAY_NULL</code>/<code>X_FLAT_ASSOC_NULL</code> 常量（当前代码不会产生）；路径错误；缺少输出名称时返回 <code>X_RET_ENUM_KEY_IS_INVALID</code>。</li>
 <li><strong>副作用：</strong> 替换 <code>OUT_VAR</code>。它不会递归进入容器。</li>
 </ul>
@@ -3970,7 +3971,7 @@ printf 'host=%s port=%s\n' "${flat[host]}" "${flat[port]}"
 <ul>
 <li><strong>参数：</strong> 树名称；指向数组节点的路径；输出索引数组名称；可选的已知节点 ID。</li>
 <li><strong>读取：</strong> 目标数组节点的扁平层。</li>
-<li><strong>写入：</strong> <code>OUT_ARRAY</code>，先清空，然后按数组顺序写入值。</li>
+<li><strong>写入：</strong> <code>OUT_ARRAY</code>，先清空，然后按数组逻辑下标写入值；树数组中的 NULL 叶子会留成 unset 空洞，不写入值。</li>
 <li><strong>返回：</strong> 与 <code>x_layer_get_flat</code> 相同的常量。</li>
 <li><strong>副作用：</strong> 替换输出数组；不递归。</li>
 </ul>
@@ -4162,7 +4163,7 @@ a(1) -&gt;
 <li><strong>读取：</strong> 扁平数组。</li>
 <li><strong>写入：</strong> 删除目标（除非目标路径包含以 <code>)$X</code> 结尾的插入标记），然后写入扁平子节点。清空后的 <code>OUT_ARRAY</code> 会接收目标前缀的 <code>node_id physical_key</code> 对。空的扁平数据会创建空对象或空数组。</li>
 <li><strong>返回：</strong> <code>X_RET_ENUM_OK</code> 或传播的删除/插入常量。</li>
-<li><strong>副作用：</strong> 替换目标；关联输入变成对象键，索引输入变成数组索引。</li>
+<li><strong>副作用：</strong> 替换目标；关联输入变成对象键，索引输入变成数组索引；索引输入中的 unset 空洞在树中补成 NULL 叶子。</li>
 </ul>
 <pre><code class="language-bash">declare -A a=()
 x_init a "$X_TYPE_OBJ"

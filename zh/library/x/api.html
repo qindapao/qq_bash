@@ -1175,7 +1175,7 @@ a(1) -&gt;
 <ul>
 <li><strong>参数：</strong> 预期形状（<code>arr</code> 或 <code>obj</code>）；树名称；路径；输出变量名称（索引数组或关联数组，与形状匹配）；可选的已知节点 ID。</li>
 <li><strong>读取：</strong> 直接子节点为叶子或空容器的单层。</li>
-<li><strong>写入：</strong> <code>OUT_VAR</code>，先清空。<code>arr</code> 按顺序写入值；<code>obj</code> 写入键到值的映射。空容器以标记形式出现。null 叶子目标会返回 <code>X_FLAT_IS_MATCH</code>，输出为空。</li>
+<li><strong>写入：</strong> <code>OUT_VAR</code>，先清空。<code>arr</code> 按树数组的逻辑下标写入值；数组中的 NULL 叶子表示空洞，对应下标保持 unset（不写入 <code>null$X</code>）。<code>obj</code> 写入键到值的映射，值标记会保留。空容器以标记形式出现。null 叶子目标会返回 <code>X_FLAT_IS_MATCH</code>，输出为空。</li>
 <li><strong>返回：</strong> <code>X_FLAT_IS_MATCH</code>；<code>X_FLAT_IS_NOT_MATCH</code>；保留的 <code>X_FLAT_ARRAY_NULL</code>/<code>X_FLAT_ASSOC_NULL</code> 常量（当前代码不会产生）；路径错误；缺少输出名称时返回 <code>X_RET_ENUM_KEY_IS_INVALID</code>。</li>
 <li><strong>副作用：</strong> 替换 <code>OUT_VAR</code>。它不会递归进入容器。</li>
 </ul>
@@ -1195,7 +1195,7 @@ printf 'host=%s port=%s\n' "${flat[host]}" "${flat[port]}"
 <ul>
 <li><strong>参数：</strong> 树名称；指向数组节点的路径；输出索引数组名称；可选的已知节点 ID。</li>
 <li><strong>读取：</strong> 目标数组节点的扁平层。</li>
-<li><strong>写入：</strong> <code>OUT_ARRAY</code>，先清空，然后按数组顺序写入值。</li>
+<li><strong>写入：</strong> <code>OUT_ARRAY</code>，先清空，然后按数组逻辑下标写入值；树数组中的 NULL 叶子会留成 unset 空洞，不写入值。</li>
 <li><strong>返回：</strong> 与 <code>x_layer_get_flat</code> 相同的常量。</li>
 <li><strong>副作用：</strong> 替换输出数组；不递归。</li>
 </ul>
@@ -1387,7 +1387,7 @@ a(1) -&gt;
 <li><strong>读取：</strong> 扁平数组。</li>
 <li><strong>写入：</strong> 删除目标（除非目标路径包含以 <code>)$X</code> 结尾的插入标记），然后写入扁平子节点。清空后的 <code>OUT_ARRAY</code> 会接收目标前缀的 <code>node_id physical_key</code> 对。空的扁平数据会创建空对象或空数组。</li>
 <li><strong>返回：</strong> <code>X_RET_ENUM_OK</code> 或传播的删除/插入常量。</li>
-<li><strong>副作用：</strong> 替换目标；关联输入变成对象键，索引输入变成数组索引。</li>
+<li><strong>副作用：</strong> 替换目标；关联输入变成对象键，索引输入变成数组索引；索引输入中的 unset 空洞在树中补成 NULL 叶子。</li>
 </ul>
 <pre><code class="language-bash">declare -A a=()
 x_init a "$X_TYPE_OBJ"
