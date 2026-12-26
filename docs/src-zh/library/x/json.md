@@ -159,13 +159,15 @@ MAX_ARG_STRLEN=31744 AVAILABLE=31724
 
 对于 null 叶子目标，`x_layer_get_flat` 返回 `X_FLAT_IS_MATCH`，输出为空。对于普通叶子，它返回 `X_FLAT_IS_NOT_MATCH`；空容器和非空容器会根据所请求的形状处理。输出变量必须已声明为匹配的数组类型。
 
+JSON 数组没有空洞；`gobolt` 把 JSON `null` 输出为树中的 NULL 叶子，`x_to_json` 又把树中的 NULL 叶子写回 JSON `null`。`x_from_json` 会保留这些 NULL 叶子；`x_to_flat_array` 把数组中的 NULL 叶子转成 unset 空洞，`x_flat_to_tree` 再把 unset 空洞补回 NULL 叶子。因此数组中的 JSON `null` 可以按“树 NULL ↔ 扁平空洞”往返。注意 Bash 索引数组不能表示尾部空洞：树数组末尾的 NULL 叶子扁平化后不会留下下标，重新转回树时也不会恢复。
+
 ```text
 x_layer_get_flat arr|obj TREE PATH OUT_VAR [NODE_ID]
 ```
 
 - **参数：** 预期形状（`arr` 或 `obj`）；树名称；路径；输出变量名（`arr` 使用索引数组，`obj` 使用关联数组）；可选的已知节点 ID。
 - **读取：** 目标层。
-- **写入：** `OUT_VAR`，先清空。对于 `arr`，按数组顺序写入值；对于 `obj`，键是对象键字符串，值是叶子值。值标记会保留。空容器以标记形式出现。
+- **写入：** `OUT_VAR`，先清空。对于 `arr`，按逻辑下标写入值；NULL 叶子表示数组空洞，对应下标保持 unset。对于 `obj`，键是对象键字符串，值是叶子值；值标记会保留。空容器以标记形式出现。
 - **返回：** `X_FLAT_IS_MATCH`；`X_FLAT_IS_NOT_MATCH`；保留的 `X_FLAT_ARRAY_NULL`/`X_FLAT_ASSOC_NULL`；路径错误（`X_RET_ENUM_KEY_IS_NOTFOUND`、`X_RET_ENUM_KEY_IS_INVALID`、`X_RET_ENUM_KEY_OUT_OF_INDEX`、`X_RET_ENUM_KEY_IS_NULL`）；或缺少输出名称时返回 `X_RET_ENUM_KEY_IS_INVALID`。
 - **副作用：** 清空 `OUT_VAR`。
 
@@ -275,7 +277,7 @@ a(1) ->
 
 变化：最后一个元素已被扁平化写入 `out` 并移除。
 
-`x_flat_to_tree` 将扁平层写为子树。它会先删除目标，然后插入扁平的子节点，因此已有目标会被替换。空的扁平数据会创建空容器。关联扁平数组会变成对象键；索引扁平数组会变成数组索引。
+`x_flat_to_tree` 将扁平层写为子树。它会先删除目标，然后插入扁平的子节点，因此已有目标会被替换。空的扁平数据会创建空容器。关联扁平数组会变成对象键；索引扁平数组会变成数组索引，未赋值的索引在树中补成 NULL 叶子。
 
 ```text
 x_flat_to_tree TREE TARGET_PATH FLAT_ARRAY [OUT_ARRAY]

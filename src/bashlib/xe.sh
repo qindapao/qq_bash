@@ -7,6 +7,7 @@ declare -gA _BASHLIB_IMPORTED
 # Flat layer judgment
 readonly X_FLAT_IS_MATCH=0
 readonly X_FLAT_IS_NOT_MATCH=1
+# 预留扩展常量：NULL 目标当前按空层返回 X_FLAT_IS_MATCH，以下结果码暂不产生
 readonly X_FLAT_ARRAY_NULL=2
 readonly X_FLAT_ASSOC_NULL=3
 
@@ -232,7 +233,7 @@ x_shift_tree ()
 #      $5=节点 ID（可选）
 # @out $4=扁平结果（arr=数组，obj=关联数组）
 # @ret 0=X_FLAT_IS_MATCH  1=X_FLAT_IS_NOT_MATCH
-#      2=X_FLAT_ARRAY_NULL  3=X_FLAT_ASSOC_NULL
+#      2=X_FLAT_ARRAY_NULL  3=X_FLAT_ASSOC_NULL（均为预留，当前不返回）
 x_layer_get_flat ()
 {
     # local - ; set +x
@@ -284,16 +285,20 @@ x_layer_get_flat ()
             return $X_FLAT_IS_NOT_MATCH
         }
         local -a w_x_layer_get_flat__ts=()
+        local -n tr_ts=w_x_layer_get_flat__ts
         x_iter "w_x_layer_get_flat__ts" \
-               "$2" '' $((2#00101)) "$tr_node_id" || return $?
+               "$2" '' $((2#00111)) "$tr_node_id" || return $?
 
-        for((tr_i=0;tr_i<${#w_x_layer_get_flat__ts[@]};tr_i+=2)) ; do
-            # type value
-            _x_layer_child_is_flat "${w_x_layer_get_flat__ts[tr_i]}" || {
+        for((tr_i=0;tr_i<${#tr_ts[@]};tr_i+=3)) ; do
+            # type index value
+            _x_layer_child_is_flat "${tr_ts[tr_i]}" || {
                 die ERR "node id:${tr_node_id} flat type not match."
                 return $X_FLAT_IS_NOT_MATCH
             }
-            tr_w_flat+=("${w_x_layer_get_flat__ts[tr_i+1]}")
+            # NULL 叶子在树里表示数组空洞；扁平化后直接留成未赋值下标。
+            [[ "${tr_ts[tr_i]}" == "$X_NODE_KIND_LEAF_NULL" ]] &&
+                continue
+            tr_w_flat[${tr_ts[tr_i+1]}]=${tr_ts[tr_i+2]}
         done
         ;;
     "$X_TYPE_OBJ")
@@ -303,17 +308,18 @@ x_layer_get_flat ()
         }
 
         local -a w_x_layer_get_flat__ts=()
+        local -n tr_ts=w_x_layer_get_flat__ts
         x_iter "w_x_layer_get_flat__ts" \
                "$2" '' $((2#01101)) "$tr_node_id" || return $?
 
-        for((tr_i=0;tr_i<${#w_x_layer_get_flat__ts[@]};tr_i+=3)) ; do
+        for((tr_i=0;tr_i<${#tr_ts[@]};tr_i+=3)) ; do
             # type value phy_token
-            _x_layer_child_is_flat "${w_x_layer_get_flat__ts[tr_i]}" || {
+            _x_layer_child_is_flat "${tr_ts[tr_i]}" || {
                 die ERR "node id:${tr_node_id} flat type not match."
                 return $X_FLAT_IS_NOT_MATCH
             }
-            tr_flat_key=${w_x_layer_get_flat__ts[tr_i+2]:1:-1}
-            tr_w_flat["$tr_flat_key"]=${w_x_layer_get_flat__ts[tr_i+1]}
+            tr_flat_key=${tr_ts[tr_i+2]:1:-1}
+            tr_w_flat["$tr_flat_key"]=${tr_ts[tr_i+1]}
         done
         ;;
     esac

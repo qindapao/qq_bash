@@ -152,6 +152,38 @@ test_case_xj_complex_roundtrip ()
     log_test 1 3
 }
 
+test_case_xj_array_null_flat_holes ()
+{
+    local -A tree=()
+    local -A rebuilt=()
+    local -a flat=()
+    local json_before json_after
+
+    x_from_json tree '{"arr":[1,null,3]}' || { _test_fail; return 1; }
+    x_to_flat_array tree "{arr}$X" flat || { _test_fail; return 1; }
+    if (( ${#flat[@]} != 2 )) ||
+       [[ -v 'flat[1]' ]] ||
+       [[ "${flat[0]}" != "1$X" || "${flat[2]}" != "3$X" ]] ; then
+        _test_fail
+        return 1
+    fi
+
+    x_to_json tree || { _test_fail; return 1; }
+    json_before=$REPLY
+
+    x_init rebuilt "$X_TYPE_OBJ"
+    x_flat_to_tree rebuilt "{arr}$X" flat || { _test_fail; return 1; }
+    x_to_json rebuilt || { _test_fail; return 1; }
+    json_after=$REPLY
+
+    if [[ "$json_before" == "$json_after" ]] ; then
+        log_test 1 1
+    else
+        _test_fail
+        return 1
+    fi
+}
+
 test_case_gobolt_complex_quote_delete ()
 {
     local file="$WORK_DIR/complex.json"

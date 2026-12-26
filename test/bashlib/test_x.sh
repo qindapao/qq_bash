@@ -382,30 +382,15 @@ test_case6 ()
                         "[22]$X" "null"                 \
                         "[23]$X" "xxx"
     local -a flat_1_spec=(
-        "${X_VALUE_NULL}"
-        "${X_VALUE_NULL}"
-        "${X_VALUE_NULL}"
-        "${X_VALUE_NULL}"
-        "${X_VALUE_NULL}"
-        "${X_VALUE_NULL}"
-        "${X_VALUE_NULL}"
-        "${X_VALUE_NULL}"
-        "${X_VALUE_NULL}"
-        "${X_VALUE_NULL}"
-        "1"
-        "${X_VALUE_NULL}"
-        "${X_VALUE_NULL}"
-        "${X_VALUE_NULL}"
-        "101.3$X"
-        "${X_VALUE_NULL}"
-        "101.3"
-        "${X_VALUE_TRUE}"
-        "${X_VALUE_FALSE}"
-        "${X_VALUE_NULL_ARR}"
-        "${X_VALUE_NULL_OBJ}"
-        "${X_VALUE_NULL}"
-        "null"
-        "xxx"
+        [10]="1"
+        [14]="101.3$X"
+        [16]="101.3"
+        [17]="${X_VALUE_TRUE}"
+        [18]="${X_VALUE_FALSE}"
+        [19]="${X_VALUE_NULL_ARR}"
+        [20]="${X_VALUE_NULL_OBJ}"
+        [22]="null"
+        [23]="xxx"
         )
 
     local flat_1_ret
@@ -543,21 +528,8 @@ test_case8 ()
     fi
 
     local -a flat_1_spec=(
-        "${X_VALUE_NULL}"
-        "${X_VALUE_NULL}"
-        "${X_VALUE_NULL}"
-        "${X_VALUE_NULL}"
-        "${X_VALUE_NULL}"
-        "${X_VALUE_NULL}"
-        "${X_VALUE_NULL}"
-        "${X_VALUE_NULL}"
-        "${X_VALUE_NULL}"
-        "${X_VALUE_NULL}"
-        "1"
-        "${X_VALUE_NULL}"
-        "${X_VALUE_NULL}"
-        "${X_VALUE_NULL}"
-        "101.3$X"
+        [10]="1"
+        [14]="101.3$X"
         )
 
     local flat_1_ret
@@ -828,7 +800,7 @@ test_case15 ()
     x_pop_to_flat_array t1 "" arr
     x_shift_to_flat_assoc t1 "" obj
 
-    local -a arr_spec=([0]=$'null'$X [1]=$'null'$X [2]=$'null'$X [3]="value5")
+    local -a arr_spec=([3]="value5")
     local -A obj_spec=([b]="value1" [aage]="value2" )    
 
     if  assert_array a arr arr_spec &&

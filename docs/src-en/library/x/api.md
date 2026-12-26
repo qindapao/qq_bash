@@ -1226,9 +1226,11 @@ x_layer_get_flat arr|obj TREE PATH OUT_VAR [NODE_ID]
 - **Args:** expected shape (`arr` or `obj`); tree name; path; output variable
   name (indexed or associative, matching the shape); optional known node ID.
 - **Reads:** one layer whose direct children are leaves or empty containers.
-- **Writes:** `OUT_VAR`, cleared first. `arr` gets values in order; `obj` gets
-  keys mapped to values. Empty containers become their markers. A null-leaf
-  target returns `X_FLAT_IS_MATCH` with an empty output.
+- **Writes:** `OUT_VAR`, cleared first. `arr` writes values at the tree array's
+  logical indexes; NULL leaves are holes, so their indexes stay unset and no
+  `null$X` value is written. `obj` maps keys to values and preserves value
+  markers. Empty containers become their markers. A null-leaf target returns
+  `X_FLAT_IS_MATCH` with an empty output.
 - **Returns:** `X_FLAT_IS_MATCH`; `X_FLAT_IS_NOT_MATCH`; the reserved
   `X_FLAT_ARRAY_NULL`/`X_FLAT_ASSOC_NULL` constants (not produced by the current
   code); path errors; `X_RET_ENUM_KEY_IS_INVALID` for a missing output name.
@@ -1258,7 +1260,8 @@ x_to_flat_array TREE PATH OUT_ARRAY [NODE_ID]
 - **Args:** tree name; path to an array node; output indexed-array name;
   optional known node ID.
 - **Reads:** the target array node's flat layer.
-- **Writes:** `OUT_ARRAY`, cleared first, then the values in array order.
+- **Writes:** `OUT_ARRAY`, cleared first, then values at the array's logical
+  indexes; NULL leaves become unset holes rather than values.
 - **Returns:** same constants as `x_layer_get_flat`.
 - **Side effects:** replaces the output array; does not recurse.
 
@@ -1508,7 +1511,8 @@ x_flat_to_tree TREE TARGET_PATH FLAT_ARRAY [OUT_ARRAY]
   creates an empty object or array.
 - **Returns:** `X_RET_ENUM_OK` or propagated delete/insert constants.
 - **Side effects:** target replacement; associative input becomes object keys,
-  indexed input becomes array indexes.
+  indexed input becomes array indexes, and unset indexed entries become NULL
+  leaves in the tree.
 
 ```bash
 declare -A a=()

@@ -194,6 +194,15 @@ that is a null leaf. For a normal leaf it returns `X_FLAT_IS_NOT_MATCH`; empty
 and non-empty containers are handled according to the requested shape. The
 output variable must already be declared as the matching array kind.
 
+JSON arrays have no holes. `gobolt` reports a JSON `null` as a NULL leaf in the
+tree, and `x_to_json` writes a tree NULL leaf back as JSON `null`. `x_from_json`
+preserves those NULL leaves; `x_to_flat_array` turns array NULL leaves into unset
+holes, and `x_flat_to_tree` fills unset holes back with NULL leaves. JSON `null`
+array entries therefore follow the tree-NULL/flat-hole mapping through a
+round-trip. Note that Bash indexed arrays cannot represent trailing holes:
+NULL leaves at the end of a tree array leave no index when flattened and are
+not restored when converted back to a tree.
+
 ```text
 x_layer_get_flat arr|obj TREE PATH OUT_VAR [NODE_ID]
 ```
@@ -202,9 +211,10 @@ x_layer_get_flat arr|obj TREE PATH OUT_VAR [NODE_ID]
   name (indexed array for `arr`, associative array for `obj`); optional known
   node ID.
 - **Reads:** the target layer.
-- **Writes:** `OUT_VAR`, cleared first. For `arr`, values in array order; for
-  `obj`, keys are the object key strings and values are the leaf values. Value
-  markers are preserved. Empty containers appear as markers.
+- **Writes:** `OUT_VAR`, cleared first. For `arr`, values at the logical
+  indexes; NULL leaves are holes, so those indexes stay unset. For `obj`, keys
+  are the object key strings and values are the leaf values. Value markers are
+  preserved. Empty containers appear as markers.
 - **Returns:** `X_FLAT_IS_MATCH`; `X_FLAT_IS_NOT_MATCH`; the reserved
   `X_FLAT_ARRAY_NULL`/`X_FLAT_ASSOC_NULL`; path errors
   (`X_RET_ENUM_KEY_IS_NOTFOUND`, `X_RET_ENUM_KEY_IS_INVALID`,
@@ -323,7 +333,8 @@ Changed: the last element was flattened into `out` and removed.
 `x_flat_to_tree` writes a flat layer as a subtree. It deletes the target first,
 then inserts the flat children, so an existing target is replaced. Empty flat
 data creates an empty container. An associative flat array becomes object keys;
-an indexed flat array becomes array indexes.
+an indexed flat array becomes array indexes, with unset indexes filled by NULL
+leaves in the tree.
 
 ```text
 x_flat_to_tree TREE TARGET_PATH FLAT_ARRAY [OUT_ARRAY]

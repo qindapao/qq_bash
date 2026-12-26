@@ -1081,7 +1081,7 @@ x_layer_get_flat arr|obj TREE PATH OUT_VAR [NODE_ID]
 
 - **参数：** 预期形状（`arr` 或 `obj`）；树名称；路径；输出变量名称（索引数组或关联数组，与形状匹配）；可选的已知节点 ID。
 - **读取：** 直接子节点为叶子或空容器的单层。
-- **写入：** `OUT_VAR`，先清空。`arr` 按顺序写入值；`obj` 写入键到值的映射。空容器以标记形式出现。null 叶子目标会返回 `X_FLAT_IS_MATCH`，输出为空。
+- **写入：** `OUT_VAR`，先清空。`arr` 按树数组的逻辑下标写入值；数组中的 NULL 叶子表示空洞，对应下标保持 unset（不写入 `null$X`）。`obj` 写入键到值的映射，值标记会保留。空容器以标记形式出现。null 叶子目标会返回 `X_FLAT_IS_MATCH`，输出为空。
 - **返回：** `X_FLAT_IS_MATCH`；`X_FLAT_IS_NOT_MATCH`；保留的 `X_FLAT_ARRAY_NULL`/`X_FLAT_ASSOC_NULL` 常量（当前代码不会产生）；路径错误；缺少输出名称时返回 `X_RET_ENUM_KEY_IS_INVALID`。
 - **副作用：** 替换 `OUT_VAR`。它不会递归进入容器。
 
@@ -1108,7 +1108,7 @@ x_to_flat_array TREE PATH OUT_ARRAY [NODE_ID]
 
 - **参数：** 树名称；指向数组节点的路径；输出索引数组名称；可选的已知节点 ID。
 - **读取：** 目标数组节点的扁平层。
-- **写入：** `OUT_ARRAY`，先清空，然后按数组顺序写入值。
+- **写入：** `OUT_ARRAY`，先清空，然后按数组逻辑下标写入值；树数组中的 NULL 叶子会留成 unset 空洞，不写入值。
 - **返回：** 与 `x_layer_get_flat` 相同的常量。
 - **副作用：** 替换输出数组；不递归。
 
@@ -1346,7 +1346,7 @@ x_flat_to_tree TREE TARGET_PATH FLAT_ARRAY [OUT_ARRAY]
 - **读取：** 扁平数组。
 - **写入：** 删除目标（除非目标路径包含以 `)$X` 结尾的插入标记），然后写入扁平子节点。清空后的 `OUT_ARRAY` 会接收目标前缀的 `node_id physical_key` 对。空的扁平数据会创建空对象或空数组。
 - **返回：** `X_RET_ENUM_OK` 或传播的删除/插入常量。
-- **副作用：** 替换目标；关联输入变成对象键，索引输入变成数组索引。
+- **副作用：** 替换目标；关联输入变成对象键，索引输入变成数组索引；索引输入中的 unset 空洞在树中补成 NULL 叶子。
 
 ```bash
 declare -A a=()

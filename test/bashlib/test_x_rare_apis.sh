@@ -55,6 +55,58 @@ x_layer_get_flat arr V "{arr}$X" FLAT_ARR
 check 'layer_get_flat arr rc' '0' "$?"
 check 'layer_get_flat arr count' '2' "${#FLAT_ARR[@]}"
 
+# NULL leaves in a tree array are holes; the flat array must leave them unset.
+declare -gA VH=()
+x_init VH "$X_TYPE_OBJ"
+x_insert VH "{arr}$X[0]$X" a
+x_insert VH "{arr}$X[1]$X" "$X_VALUE_NULL"
+x_insert VH "{arr}$X[3]$X" b
+declare -ga FLAT_HOLE=()
+x_layer_get_flat arr VH "{arr}$X" FLAT_HOLE
+check 'layer_get_flat arr hole rc' '0' "$?"
+check 'layer_get_flat arr hole count' '2' "${#FLAT_HOLE[@]}"
+check 'layer_get_flat arr index 1 unset' '0' "$([[ -v 'FLAT_HOLE[1]' ]] && echo 1 || echo 0)"
+check 'layer_get_flat arr index 2 unset' '0' "$([[ -v 'FLAT_HOLE[2]' ]] && echo 1 || echo 0)"
+check 'layer_get_flat arr hole tail' 'b' "${FLAT_HOLE[3]}"
+
+# An empty string is a value, not a hole.
+declare -gA EV=()
+x_init EV "$X_TYPE_ARR"
+x_insert EV "[0]$X" ""
+x_insert EV "[2]$X" "x"
+declare -ga FLAT_EMPTY=()
+x_to_flat_array EV "" FLAT_EMPTY
+check 'layer_get_flat empty is present' '1' "$([[ -v 'FLAT_EMPTY[0]' ]] && echo 1 || echo 0)"
+check 'layer_get_flat empty is empty' '' "${FLAT_EMPTY[0]}"
+check 'layer_get_flat empty hole is unset' '0' "$([[ -v 'FLAT_EMPTY[1]' ]] && echo 1 || echo 0)"
+
+# Sparse flat arrays become NULL nodes in the tree; flat conversion fills holes.
+declare -gA FT=()
+x_init FT "$X_TYPE_OBJ"
+declare -ga SPARSE=()
+SPARSE[1]=one
+SPARSE[3]=three
+x_flat_to_tree FT "{arr}$X" SPARSE || { echo 'FAIL flat_to_tree sparse rc' ; exit 1 ; }
+x_get_leaf FT "{arr}$X[0]$X"
+check 'flat_to_tree hole 0 is null' "$X_VALUE_NULL" "$REPLY"
+x_get_leaf FT "{arr}$X[1]$X"
+check 'flat_to_tree value 1' 'one' "$REPLY"
+x_get_leaf FT "{arr}$X[2]$X"
+check 'flat_to_tree hole 2 is null' "$X_VALUE_NULL" "$REPLY"
+x_get_leaf FT "{arr}$X[3]$X"
+check 'flat_to_tree value 3' 'three' "$REPLY"
+
+# Pushing a sparse flat array preserves holes as NULL leaves in the tree.
+declare -gA PF=()
+x_init PF "$X_TYPE_ARR"
+x_push_flat PF '' SPARSE || { echo 'FAIL push_flat sparse rc' ; exit 1 ; }
+x_get_leaf PF "[0]$X[0]$X"
+check 'push_flat sparse hole 0' "$X_VALUE_NULL" "$REPLY"
+x_get_leaf PF "[0]$X[1]$X"
+check 'push_flat sparse value 1' 'one' "$REPLY"
+x_get_leaf PF "[0]$X[3]$X"
+check 'push_flat sparse value 3' 'three' "$REPLY"
+
 # pop flat assoc / shift flat array
 declare -gA W=()
 x_init W "$X_TYPE_OBJ"
