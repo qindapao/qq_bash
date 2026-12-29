@@ -2323,10 +2323,12 @@ even when the result is “not found”
 (<code>array_index</code>). Read each function’s contract before using its status in a
 condition or under <code>set -e</code>.</p>
 <p>Array and output-array arguments are variable names, not values. These helpers
-create namerefs to the caller’s variables. Do not use <code>a</code>, <code>arr</code>, or <code>ret_arr</code>
-as the name of an array passed to them: those names collide with local reference
-names in some helpers and have produced Bash circular-name-reference warnings
-and wrong results. Use descriptive names such as <code>items</code>, <code>fields</code>, or <code>out</code>.</p>
+create namerefs to the caller’s variables. Name every variable passed by
+reference as <code>&lt;owner&gt;__&lt;tag&gt;</code>, where <code>&lt;owner&gt;</code> is the function that declares and
+owns the variable. For example, inside <code>my_func</code> use <code>my_func__items</code> and pass
+that name to the helper. The owner prefix keeps the target name out of the
+helper’s local namespace and avoids circular-name-reference collisions; do not
+use bare names such as <code>a</code>, <code>arr</code>, or <code>ret_arr</code> for those variables.</p>
 <p>UTF-8 string operations need a UTF-8 <code>LC_CTYPE</code>; if <code>LC_ALL</code> is set, it overrides
 the other locale settings. <code>grammar_set_locale</code> changes locale settings only
 when <code>LC_ALL</code> is empty and warns otherwise. A few helpers deliberately use a
