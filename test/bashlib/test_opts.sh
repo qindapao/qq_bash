@@ -475,12 +475,19 @@ expect_fail 'unknown long before operand' 'unknown option --bad' \
     opts_parse 'v|verbose' O R --bad tail
 
 # ---------------------------------------------------------------------------
-# 输出数组：清空、键存在性、空值。
+# 输出数组：保留已有键与默认值、键存在性、空值。
 # ---------------------------------------------------------------------------
 O=([stale]=x) R=(stale1 stale2)
 opts_parse 'v|verbose' O R
-check 'output assoc cleared' 0 "${#O[@]}"
+check 'output assoc preserves existing keys' 1 "${#O[@]}"
+check 'output assoc preserves existing value' x "${O[stale]}"
 check 'output rest cleared' 0 "${#R[@]}"
+
+O=([file]=default)
+opts_parse 'f|file:' O R
+check_opt 'default remains when option absent' file default
+opts_parse 'f|file:' O R --file=actual
+check_opt 'explicit option overrides default' file actual
 
 parse '|file:' --file=
 check_opt 'empty single option key exists' file ''

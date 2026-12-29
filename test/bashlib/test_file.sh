@@ -42,8 +42,10 @@ check_file () {
 }
 
 test_cb_ifs_seen=
+test_cb_flags_seen=
 test_cb_ifs () {
     test_cb_ifs_seen=$IFS
+    test_cb_flags_seen=$-
     cat "$1"
 }
 
@@ -78,6 +80,11 @@ check 'file_list explicit before glob length' 2 "${#w_file_list__files[@]}"
 check 'file_list explicit before glob [0]' two.txt "${w_file_list__files[0]}"
 check 'file_list explicit before glob [1]' one.txt "${w_file_list__files[1]}"
 
+file_list -o w_file_list__files -g '@(one|two).txt'
+check 'file_list raw extglob length' 2 "${#w_file_list__files[@]}"
+check 'file_list raw extglob [0]' one.txt "${w_file_list__files[0]}"
+check 'file_list raw extglob [1]' two.txt "${w_file_list__files[1]}"
+
 # 无匹配时不能把模式字面量加入结果；同时恢复 nullglob 状态。
 save_nullglob=0
 shopt -q nullglob && save_nullglob=1
@@ -104,6 +111,111 @@ file_list -o w_file_list__files -g 'space *.txt'
 check 'file_list glob with space length' 1 "${#w_file_list__files[@]}"
 check 'file_list glob with space value' 'space file.txt' "${w_file_list__files[0]}"
 
+# 模板里的变量段必须按字面处理；literal 段可手写 extglob。
+special_dir='dir[1] *'
+competing_dir='dir1 *'
+mkdir -p -- "$special_dir" "$competing_dir"
+printf 'a\n' > "$special_dir/a.txt"
+printf 'b\n' > "$special_dir/b.md"
+: > "$competing_dir/a.txt"
+template="${special_dir@Q}/@(*.txt|*.md)"
+file_list -o w_file_list__files -G "$template"
+check 'file_list template glob chars length' 2 "${#w_file_list__files[@]}"
+check 'file_list template glob chars [0]' "$special_dir/a.txt" "${w_file_list__files[0]}"
+check 'file_list template glob chars [1]' "$special_dir/b.md" "${w_file_list__files[1]}"
+
+# Q 保护变量后，变量里的命令替换不能执行。
+evil_dir='evil$(touch pwned)'
+mkdir -p -- "$evil_dir"
+: > "$evil_dir/a.txt"
+template="${evil_dir@Q}/@(*.txt)"
+file_list -o w_file_list__files -G "$template"
+check 'file_list template Q injection length' 1 "${#w_file_list__files[@]}"
+check 'file_list template Q injection value' "$evil_dir/a.txt" "${w_file_list__files[0]}"
+if [[ -e pwned ]] ; then
+    check 'file_list template Q injection blocked' 0 1
+else
+    check 'file_list template Q injection blocked' 0 0
+fi
+
+# tilde 只对模板里的字面量生效。
+mkdir -p home
+: > home/h1.txt
+: > home/h2.txt
+save_home=$HOME
+HOME=$tmpdir/home
+file_list -o w_file_list__files -G '~/h*.txt'
+check 'file_list template tilde length' 2 "${#w_file_list__files[@]}"
+check 'file_list template tilde [0]' "$tmpdir/home/h1.txt" "${w_file_list__files[0]}"
+check 'file_list template tilde [1]' "$tmpdir/home/h2.txt" "${w_file_list__files[1]}"
+HOME=$save_home
+
+# 模板强制开启 brace expansion，并恢复调用方状态。
+save_brace=0
+[[ $- == *B* ]] && save_brace=1
+set +B
+file_list -o w_file_list__files -G '{one,two}.*'
+check 'file_list template brace length' 2 "${#w_file_list__files[@]}"
+check 'file_list template brace [0]' one.txt "${w_file_list__files[0]}"
+check 'file_list template brace [1]' two.txt "${w_file_list__files[1]}"
+if [[ $- == *B* ]] ; then
+    check 'file_list template restores brace off' 0 1
+else
+    check 'file_list template restores brace off' 0 0
+fi
+((save_brace)) && set -B || set +B
+
+# Q 保护的变量中的大括号仍按字面量处理。
+brace_dir='{braces}'
+mkdir -p -- "$brace_dir"
+: > "$brace_dir/a.txt"
+template="${brace_dir@Q}/@(*.txt)"
+file_list -o w_file_list__files -G "$template"
+check 'file_list template Q brace length' 1 "${#w_file_list__files[@]}"
+check 'file_list template Q brace value' "$brace_dir/a.txt" "${w_file_list__files[0]}"
+
+# f、g、G 三段按固定顺序拼接。
+file_list -o w_file_list__files -f two.txt -g 'one.txt' \
+    -G "${special_dir@Q}/@(*.txt)"
+check 'file_list input section order length' 3 "${#w_file_list__files[@]}"
+check 'file_list input section order [0]' two.txt "${w_file_list__files[0]}"
+check 'file_list input section order [1]' one.txt "${w_file_list__files[1]}"
+check 'file_list input section order [2]' "$special_dir/a.txt" "${w_file_list__files[2]}"
+
+# 默认过滤不存在路径和目录；-s 额外过滤空文件。
+: > empty.file
+file_list -o w_file_list__files -f one.txt -f missing.file -f empty.file
+rc=$?
+check 'file_list filters missing length' 2 "${#w_file_list__files[@]}"
+check 'file_list filters missing [0]' one.txt "${w_file_list__files[0]}"
+check 'file_list filters missing [1]' empty.file "${w_file_list__files[1]}"
+check 'file_list returns success when result nonempty' 0 "$rc"
+
+file_list -o w_file_list__files -s -f one.txt -f empty.file
+rc=$?
+check 'file_list -s filters empty length' 1 "${#w_file_list__files[@]}"
+check 'file_list -s filters empty value' one.txt "${w_file_list__files[0]}"
+check 'file_list -s returns success with nonempty result' 0 "$rc"
+
+file_list -o w_file_list__files -f "$special_dir" -f one.txt
+check 'file_list filters directory length' 1 "${#w_file_list__files[@]}"
+check 'file_list filters directory value' one.txt "${w_file_list__files[0]}"
+
+file_list -o w_file_list__files -f missing.file
+rc=$?
+check 'file_list all missing length' 0 "${#w_file_list__files[@]}"
+check 'file_list returns 1 when result empty' 1 "$rc"
+
+file_list -o w_file_list__files -s -f empty.file
+rc=$?
+check 'file_list -s all empty length' 0 "${#w_file_list__files[@]}"
+check 'file_list -s returns 1 when result empty' 1 "$rc"
+
+file_list -o w_file_list__files
+rc=$?
+check 'file_list no input length' 0 "${#w_file_list__files[@]}"
+check 'file_list no input returns 1' 1 "$rc"
+
 expect_fail 'file_list requires output array' 'OUT_ARRAY required' \
     file_list -f one.txt
 
@@ -125,7 +237,35 @@ printf 'z\n' > expected_space_merge
 file_merge -o space_merge.txt -g 'a *.in'
 check_file 'file_merge glob with space' expected_space_merge space_merge.txt
 
+printf 'a\nb\n' > expected_template_merge
+file_merge -o template_merge.txt -G "${special_dir@Q}/@(*.txt|*.md)"
+check_file 'file_merge template inputs' expected_template_merge template_merge.txt
+
+save_brace=0
+[[ $- == *B* ]] && save_brace=1
+set +B
+file_merge -o template_callback.txt -G 'one.txt' -c "'test_cb_ifs'"
+check 'file_merge template callback sees caller brace off' 0 \
+    "$([[ "$test_cb_flags_seen" == *B* ]] && echo 1 || echo 0)"
+((save_brace)) && set -B || set +B
+
+file_merge -o brace_merge.txt -G '{one,two}.*'
+check_file 'file_merge template brace' expected_merged brace_merge.txt
+
 printf 'b\na\na\n' > expected_one
+file_merge -o filtered_merge.txt -f one.txt -f missing.file -f empty.file
+check_file 'file_merge filters missing and keeps empty' \
+    expected_one filtered_merge.txt
+
+file_merge -o directory_filtered.txt -f "$special_dir" -f one.txt
+check_file 'file_merge filters directory' expected_one directory_filtered.txt
+
+: > expected_empty_merge
+file_merge -o empty_merge.txt -f empty.file
+rc=$?
+check_file 'file_merge keeps empty inputs' expected_empty_merge empty_merge.txt
+check 'file_merge returns success with empty input' 0 "$rc"
+
 save_nullglob=0
 shopt -q nullglob && save_nullglob=1
 shopt -u nullglob
@@ -172,8 +312,41 @@ expect_fail 'file_merge requires output file' 'OUT_FILE required' \
     file_merge -f one.txt
 expect_fail 'file_merge requires input files' 'no input files' \
     file_merge -o empty.txt
+expect_fail 'file_merge filters all missing inputs' 'no input files' \
+    file_merge -o empty.txt -f missing.file
 expect_fail 'file_merge rejects unknown option' 'unknown option -z' \
     file_merge -o empty.txt -z
+expect_fail 'file_merge rejects file_list-only -s' 'unknown option -s' \
+    file_merge -o empty.txt -s -f one.txt
+
+# ---------------------------------------------------------------------------
+# file_cat：无 fork 文本拼接，只接受普通文件。
+# ---------------------------------------------------------------------------
+printf 'a\nb' > cat_one.txt
+printf 'c\n' > cat_two.txt
+printf 'a\nb' > expected_cat_one
+printf 'a\nbc\n' > expected_cat_two
+
+file_cat cat_one.txt > cat_one_out.txt
+check_file 'file_cat preserves missing trailing newline' \
+    expected_cat_one cat_one_out.txt
+
+file_cat cat_one.txt cat_two.txt > cat_two_out.txt
+check_file 'file_cat concatenates files' expected_cat_two cat_two_out.txt
+
+printf 'a\0b\n\377\0\0' > cat_binary.bin
+file_cat cat_binary.bin > cat_binary_out.bin
+check_file 'file_cat preserves arbitrary bytes' cat_binary.bin cat_binary_out.bin
+
+: > cat_empty.txt
+: > expected_cat_empty
+file_cat cat_empty.txt > cat_empty_out.txt
+check_file 'file_cat empty file' expected_cat_empty cat_empty_out.txt
+
+expect_fail 'file_cat rejects missing file' 'Not a readable regular file' \
+    file_cat missing.txt
+expect_fail 'file_cat rejects directory' 'Not a readable regular file' \
+    file_cat "$tmpdir"
 
 cd "$old_pwd" || exit 1
 rm -rf -- "$tmpdir"
@@ -182,4 +355,4 @@ if ((FAILS)) ; then
     printf '%d assertion(s) failed\n' "$FAILS" >&2
     exit 1
 fi
-echo 'PASS: file_list and file_merge tests'
+echo 'PASS: file_list, file_merge and file_cat tests'
