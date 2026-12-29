@@ -57,12 +57,12 @@ x_graft ()
                 tr_graft_is_first_insert=0
                 _x_tokens_insert_to_overwrite "$tr_graft_prefix"
                 tr_graft_prefix=$REPLY
-                local -A w_x_graft__ninfo=()
-                _x_token_to_node_id w_x_graft__ninfo \
+                local -A x_graft__ninfo=()
+                _x_token_to_node_id x_graft__ninfo \
                                     "$tr_target_name" "$tr_graft_prefix" ||
                                     return $?
-                tr_graft_start_token_id=${w_x_graft__ninfo[node_id]}
-                tr_graft_start_path_token=${w_x_graft__ninfo[physical_full_key]}
+                tr_graft_start_token_id=${x_graft__ninfo[node_id]}
+                tr_graft_start_path_token=${x_graft__ninfo[physical_full_key]}
                 tr_graft_prefix=$tr_graft_start_path_token
             fi
             ;;
@@ -96,10 +96,10 @@ x_push_leaf_fast ()
     fi
 
     [[ -z "$tr_node" ]] && {
-        local -A w_x_push_leaf_fast__ninfo=()
-        _x_token_to_node_id w_x_push_leaf_fast__ninfo \
+        local -A x_push_leaf_fast__ninfo=()
+        _x_token_to_node_id x_push_leaf_fast__ninfo \
                             "$1" "$tr_prefix" || return $?
-        tr_node=${w_x_push_leaf_fast__ninfo[node_id]}
+        tr_node=${x_push_leaf_fast__ninfo[node_id]}
     }
 
     local -a "tr_children=(${tr_t[$tr_node.s]})"
@@ -255,10 +255,10 @@ x_layer_get_flat ()
         [[ -n "$tr_full_key" ]] && {
             x_key_is_valid "$tr_full_key" || return $?
         }
-        local -A w_x_layer_get_flat__ninfo=()
-        _x_token_to_node_id w_x_layer_get_flat__ninfo \
+        local -A x_layer_get_flat__ninfo=()
+        _x_token_to_node_id x_layer_get_flat__ninfo \
                             "$2" "$tr_full_key" || return $?
-        tr_node_id=${w_x_layer_get_flat__ninfo[node_id]}
+        tr_node_id=${x_layer_get_flat__ninfo[node_id]}
     fi
 
     # If tr_node_id is empty, determine the root node
@@ -284,9 +284,9 @@ x_layer_get_flat ()
             die ERR "node id:${tr_node_id} flat type not match."
             return $X_FLAT_IS_NOT_MATCH
         }
-        local -a w_x_layer_get_flat__ts=()
-        local -n tr_ts=w_x_layer_get_flat__ts
-        x_iter "w_x_layer_get_flat__ts" \
+        local -a x_layer_get_flat__ts=()
+        local -n tr_ts=x_layer_get_flat__ts
+        x_iter "x_layer_get_flat__ts" \
                "$2" '' $((2#00111)) "$tr_node_id" || return $?
 
         for((tr_i=0;tr_i<${#tr_ts[@]};tr_i+=3)) ; do
@@ -307,9 +307,9 @@ x_layer_get_flat ()
             return $X_FLAT_IS_NOT_MATCH
         }
 
-        local -a w_x_layer_get_flat__ts=()
-        local -n tr_ts=w_x_layer_get_flat__ts
-        x_iter "w_x_layer_get_flat__ts" \
+        local -a x_layer_get_flat__ts=()
+        local -n tr_ts=x_layer_get_flat__ts
+        x_iter "x_layer_get_flat__ts" \
                "$2" '' $((2#01101)) "$tr_node_id" || return $?
 
         for((tr_i=0;tr_i<${#tr_ts[@]};tr_i+=3)) ; do
@@ -485,13 +485,13 @@ x_id_rebuild ()
     {
         REPLY=
         local old_key=$1 new_key='' tk
-        local -a w__x_id_rebuild_key__tokens=()
+        local -a x_id_rebuild_key__tokens=()
 
         if [[ -n "$old_key" ]] ; then
-            _x_split_tokens w__x_id_rebuild_key__tokens "$old_key" || return $?
+            _x_split_tokens x_id_rebuild_key__tokens "$old_key" || return $?
         fi
 
-        for tk in "${w__x_id_rebuild_key__tokens[@]}" ; do
+        for tk in "${x_id_rebuild_key__tokens[@]}" ; do
             if [[ "$tk" == '<'*'>' ]] ; then
                 local old_id=${tk:1:-1}
                 local new_id=${tr_id_map[$old_id]:-$old_id}
@@ -661,8 +661,8 @@ _x_array_next_key ()
     # Get the up node type, if it exists, it must be an array or null
     # If it does not exist create an array and write position 0
     local tr_node_info_ret
-    local -A w__x_array_next_key__ninfo=()
-    _x_token_to_node_id w__x_array_next_key__ninfo \
+    local -A _x_array_next_key__ninfo=()
+    _x_token_to_node_id _x_array_next_key__ninfo \
                         "$tr_name" "$tr_up_key" 0 "$tr_need_child_cnt" \
                         1 2>/dev/null
     tr_node_info_ret=$?
@@ -679,32 +679,32 @@ _x_array_next_key ()
         ;;
     "$X_RET_ENUM_OK")
         # Get the up node type
-        if  [[ "${w__x_array_next_key__ninfo[type]}" == "$X_TYPE_ARR" ||
-            "${w__x_array_next_key__ninfo[value]}" == "$X_VALUE_NULL" ]] ; then
+        if  [[ "${_x_array_next_key__ninfo[type]}" == "$X_TYPE_ARR" ||
+            "${_x_array_next_key__ninfo[value]}" == "$X_VALUE_NULL" ]] ; then
             case "$tr_mode" in
             push)
-                tr_child_cnt=${w__x_array_next_key__ninfo[child_cnt]}
-                REPLY="${w__x_array_next_key__ninfo[physical_full_key]}[$tr_child_cnt]$X"
+                tr_child_cnt=${_x_array_next_key__ninfo[child_cnt]}
+                REPLY="${_x_array_next_key__ninfo[physical_full_key]}[$tr_child_cnt]$X"
                 ;;
             unshift)
-                REPLY="${w__x_array_next_key__ninfo[physical_full_key]}(0)$X"
+                REPLY="${_x_array_next_key__ninfo[physical_full_key]}(0)$X"
                 ;;
             pop|shift)
                 # 空数组只需看 .s 是否为空，不需要 child_cnt。
-                [[ -z "${tr_t[${w__x_array_next_key__ninfo[node_id]}.s]}" ]] && {
-                    die ERR "node:${w__x_array_next_key__ninfo[node_id]}"\
+                [[ -z "${tr_t[${_x_array_next_key__ninfo[node_id]}.s]}" ]] && {
+                    die ERR "node:${_x_array_next_key__ninfo[node_id]}"\
                             "child cnt is 0."
                     return $X_RET_ENUM_KEY_CHILD_CNT_IS_ZERO
                 }
                 if [[ "$tr_mode" == pop ]] ; then
-                    REPLY="${w__x_array_next_key__ninfo[physical_full_key]}[-1]$X"
+                    REPLY="${_x_array_next_key__ninfo[physical_full_key]}[-1]$X"
                 else
-                    REPLY="${w__x_array_next_key__ninfo[physical_full_key]}[0]$X"
+                    REPLY="${_x_array_next_key__ninfo[physical_full_key]}[0]$X"
                 fi
                 ;;
             esac
         else
-            die ERR "node:${w__x_array_next_key__ninfo[node_id]} type is not"\
+            die ERR "node:${_x_array_next_key__ninfo[node_id]} type is not"\
                     "array or null."
             return $X_RET_ENUM_KEY_UP_LEV_TYPE_MISMATCH
         fi

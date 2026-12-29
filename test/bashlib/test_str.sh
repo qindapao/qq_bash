@@ -760,6 +760,33 @@ test_case_str_cut_index_status ()
     log_test 1 1
 }
 
+test_case_str_trim ()
+{
+    local v
+
+    v=$' \t\r\nabc \t\r\n'
+    str_trim v
+    [[ "$v" == 'abc' ]] || { log_test 0 1 ; return 1 ; }
+
+    v=$'\t abc \r\n'
+    str_ltrim v
+    [[ "$v" == $'abc \r\n' ]] || { log_test 0 2 ; return 1 ; }
+
+    v=$'\t abc \r\n'
+    str_rtrim v
+    [[ "$v" == $'\t abc' ]] || { log_test 0 3 ; return 1 ; }
+
+    v=$' \t\r\n'
+    str_trim v
+    [[ -z "$v" ]] || { log_test 0 4 ; return 1 ; }
+
+    v='abc'
+    str_trim v
+    [[ "$v" == 'abc' ]] || { log_test 0 5 ; return 1 ; }
+
+    log_test 1 1
+}
+
 # step_test 12
 eval -- "$(AS_RUN_TEST_CASES)"
 

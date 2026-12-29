@@ -86,8 +86,8 @@ Bash 5.4 发布后验证（观察项，不排期）
       如果 5.4 确实支持：
         * 只把它当作兼容性/语法验证项，不改现有参数方案；
         * 函数选项继续用现有的具名 local -A 参数对象：
-              local -A r_<func>__args=([key]=value ...)
-              func r_<func>__args
+              local -A <owner>__args=([key]=value ...)
+              func <owner>__args
           函数内 local -n args=$1，语义清楚、错误边界明确、无需额外数组；
         * 不采用 args=("$@") 或让调用方另建交替 kv 索引数组：
           那会多一层构造/复制，可读性更差，也不会更快；

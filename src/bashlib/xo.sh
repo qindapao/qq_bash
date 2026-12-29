@@ -597,10 +597,10 @@ readonly BaseXStaticTemplate='
 BaseX_print () {
     local indent=${2:-4}
     local -i mask=${3:-$((2#1010))}
-    local -a r_BaseX_print__meta=(
+    local -a BaseX_print__meta=(
         '{CLS}' '{SUP}' '{FLT}' '{MIX}' '{OBJMIX}'
     )
-    x_dump "$1" '' "$indent" "$mask" r_BaseX_print__meta
+    x_dump "$1" '' "$indent" "$mask" BaseX_print__meta
 }
 
 #-------------------------------------------------------------------------------

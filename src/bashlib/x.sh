@@ -180,8 +180,8 @@ readonly X_TOKEN_EXT_PAT X_TOKEN_EXT_PAT_INSERT
 # @ret 0
 x_init ()
 {
-    local -n w_x=$1
-    w_x=(
+    local -n tr_t=$1
+    tr_t=(
         [$X_ROOT_ID.t]=${2:-$X_TYPE_OBJ}
         [next]=2
     )
@@ -227,9 +227,9 @@ x_get_leaf ()
         die ERR "key is null."
         return $X_RET_ENUM_KEY_IS_NULL
     }
-    local -A w_x_get_leaf__ninfo=()
-    _x_token_to_node_id w_x_get_leaf__ninfo "$1" "$tr_full_key" || return $?
-    local tr_physical_full_key=${w_x_get_leaf__ninfo[physical_full_key]}
+    local -A x_get_leaf__ninfo=()
+    _x_token_to_node_id x_get_leaf__ninfo "$1" "$tr_full_key" || return $?
+    local tr_physical_full_key=${x_get_leaf__ninfo[physical_full_key]}
     if [[ -n ${tr_t["$tr_physical_full_key"]+_} ]] ; then
         REPLY=${tr_t["$tr_physical_full_key"]}
         return $X_RET_ENUM_OK
@@ -274,11 +274,11 @@ x_get_tree ()
         x_key_is_valid "$tr_full_key" || return $?
 
         # 4. Find the node ID corresponding to tr_full_key
-        local -A w_x_get_tree__ninfo=()
-        _x_token_to_node_id w_x_get_tree__ninfo \
+        local -A x_get_tree__ninfo=()
+        _x_token_to_node_id x_get_tree__ninfo \
                             "$tr_t_name" "$tr_full_key" || return $?
-        tr_node=${w_x_get_tree__ninfo[node_id]}
-        tr_real_full_key=${w_x_get_tree__ninfo[physical_full_key]}
+        tr_node=${x_get_tree__ninfo[node_id]}
+        tr_real_full_key=${x_get_tree__ninfo[physical_full_key]}
     fi
 
     [[ ${tr_t[$tr_real_full_key]+_} ]] && {
@@ -366,11 +366,11 @@ x_get_node_type ()
     local tr_node=$2 tr_input_kind=${3:-id} tr_key
 
     if [[ "$tr_input_kind" == 'path' ]] ; then
-        local -A w_x_get_node_type__ninfo=()
-        _x_token_to_node_id w_x_get_node_type__ninfo \
+        local -A x_get_node_type__ninfo=()
+        _x_token_to_node_id x_get_node_type__ninfo \
                            "$1" "$tr_node" 0 0 0 2>/dev/null
         (( $? )) && return $X_NODE_KIND_UNKNOWN
-        tr_node=${w_x_get_node_type__ninfo[node_id]}
+        tr_node=${x_get_node_type__ninfo[node_id]}
     fi
 
     if [[ ${tr_t[$tr_node.k]+_} ]] ; then
@@ -427,7 +427,7 @@ x_get_node_type ()
 x_iter ()
 {
     # local - ; set +x
-    local -n w_tr_out_tupple=$1 tr_t=$2 ; w_tr_out_tupple=()
+    local -n tr_out_tupple=$1 tr_t=$2 ; tr_out_tupple=()
     local tr_prefix=$3 tr_node_id=$5 \
           tr_tk tr_child_id tr_type tr_key tr_parent_type
     local -i tr_is_iter_phy_token=0 tr_is_iter_type=0    \
@@ -444,10 +444,10 @@ x_iter ()
         [[ -n "$tr_prefix" ]] && {
             x_key_is_valid "$tr_prefix" || return $?
         }
-        local -A w_x_iter__ninfo=()
-        _x_token_to_node_id w_x_iter__ninfo \
+        local -A x_iter__ninfo=()
+        _x_token_to_node_id x_iter__ninfo \
                             "$2" "$tr_prefix" || return $?
-        tr_node_id=${w_x_iter__ninfo[node_id]}
+        tr_node_id=${x_iter__ninfo[node_id]}
     }
 
     # If tr_node_id is empty, traverse the root node
@@ -464,21 +464,21 @@ x_iter ()
         fi
         if ((tr_is_iter_type)) ; then
             x_get_node_type "$2" "$tr_child_id" ; tr_type=$?
-            w_tr_out_tupple+=("$tr_type")
+            tr_out_tupple+=("$tr_type")
         fi
 
         if ((tr_is_iter_index_token)) ; then
             if [[ "$tr_parent_type" == "$X_TYPE_ARR" ]] ; then
-                w_tr_out_tupple+=("$tr_index")
+                tr_out_tupple+=("$tr_index")
             else
-                w_tr_out_tupple+=("$tr_tk")
+                tr_out_tupple+=("$tr_tk")
             fi
         fi
 
         if ((tr_is_iter_value)) ; then
             tr_key="${tr_t["$tr_child_id.k"]}"
             if [[ -n "$tr_key" ]] ; then
-                w_tr_out_tupple+=("${tr_t["$tr_key"]}")
+                tr_out_tupple+=("${tr_t["$tr_key"]}")
             else
                 ((tr_is_iter_type)) || {
                     x_get_node_type "$2" "$tr_child_id" ; tr_type=$?
@@ -487,17 +487,17 @@ x_iter ()
                 # Empty objects and empty arrays return simulated values
                 case "$tr_type" in
                     "$X_NODE_KIND_OBJ_EMPTY")
-                        w_tr_out_tupple+=("$X_VALUE_NULL_OBJ")  ;;
+                        tr_out_tupple+=("$X_VALUE_NULL_OBJ")  ;;
                     "$X_NODE_KIND_ARR_EMPTY")
-                        w_tr_out_tupple+=("$X_VALUE_NULL_ARR")  ;;
+                        tr_out_tupple+=("$X_VALUE_NULL_ARR")  ;;
                     *)
-                        w_tr_out_tupple+=('')                   ;;
+                        tr_out_tupple+=('')                   ;;
                 esac
             fi
         fi
 
-        ((tr_is_iter_phy_token)) && w_tr_out_tupple+=("$tr_tk")
-        ((tr_is_iter_node))      && w_tr_out_tupple+=("$tr_child_id")
+        ((tr_is_iter_phy_token)) && tr_out_tupple+=("$tr_tk")
+        ((tr_is_iter_node))      && tr_out_tupple+=("$tr_child_id")
 
         ((tr_index++))
     done
@@ -537,8 +537,8 @@ x_walk ()
           tr_node_id tr_index_prefix tr_physical_prefix \
           tr_tk tr_child_id tr_value tr_index_token
     local -i tr_index=0
-    local -A w_x_walk__ninfo=()
-    _x_token_to_node_id w_x_walk__ninfo \
+    local -A x_walk__ninfo=()
+    _x_token_to_node_id x_walk__ninfo \
                         "$1" "$2" 1 || return $?
 
     # MSYS Bash 的 local 复合数组赋值可能吞掉 CR；这里必须先声明、再赋值，
@@ -547,9 +547,9 @@ x_walk ()
     # 不是对所有 MSYS 版本/Codepath 的保证。
     local -a tr_stack=()
     tr_stack=(
-        "${w_x_walk__ninfo[physical_full_key]}"
-        "${w_x_walk__ninfo[index_full_key]}"
-        "${w_x_walk__ninfo[node_id]}"
+        "${x_walk__ninfo[physical_full_key]}"
+        "${x_walk__ninfo[index_full_key]}"
+        "${x_walk__ninfo[node_id]}"
     )
 
     while ((${#tr_stack[@]})); do
@@ -621,11 +621,11 @@ x_walk_dict_tree ()
 
     local tr_root_id=$X_ROOT_ID tr_root_path=''
     if [[ -n "$2" ]] ; then
-        local -A w_x_walk_dict_tree__ninfo=()
-        _x_token_to_node_id w_x_walk_dict_tree__ninfo \
+        local -A x_walk_dict_tree__ninfo=()
+        _x_token_to_node_id x_walk_dict_tree__ninfo \
                             "$1" "$2" 1 || return $?
-        tr_root_id=${w_x_walk_dict_tree__ninfo[node_id]}
-        tr_root_path=${w_x_walk_dict_tree__ninfo[physical_full_key]}
+        tr_root_id=${x_walk_dict_tree__ninfo[node_id]}
+        tr_root_path=${x_walk_dict_tree__ninfo[physical_full_key]}
     fi
 
     local -a tr_stack_ids=("$tr_root_id") tr_stack_paths=("$tr_root_path")
@@ -753,11 +753,11 @@ x_insert ()
             # 数组元素的值存在物理 <id>$X 下，[i]/() 正常不会走到这里；这里是防御。
             local tr_node_id tr_node_phys_key
             if [[ "$2" == *"]$X"* || "$2" == *")$X"* ]] ; then
-                local -A w_x_insert__ninfo=()
-                _x_token_to_node_id w_x_insert__ninfo "$1" "$2" || return $?
+                local -A x_insert__ninfo=()
+                _x_token_to_node_id x_insert__ninfo "$1" "$2" || return $?
 
-                tr_node_id=${w_x_insert__ninfo[node_id]}
-                tr_node_phys_key=${w_x_insert__ninfo[physical_full_key]}
+                tr_node_id=${x_insert__ninfo[node_id]}
+                tr_node_phys_key=${x_insert__ninfo[physical_full_key]}
             else
                 _x_token_to_node_id_fast "$1" "$2" || return $?
                 tr_node_id=$REPLY
@@ -778,12 +778,12 @@ x_insert ()
         return $X_RET_ENUM_KEY_IS_INVALID
     }
 
-    local -a w_x_insert__tr_tokens=()
-    _x_split_tokens w_x_insert__tr_tokens "$tr_tokens_str" 1 || return $?
+    local -a x_insert__tr_tokens=()
+    _x_split_tokens x_insert__tr_tokens "$tr_tokens_str" 1 || return $?
 
     # Record the ID key of the created intermediate node, all need to be deleted
     local -A tr_tmp_node_ids_map=()
-    for tr_token in "${w_x_insert__tr_tokens[@]}" ; do
+    for tr_token in "${x_insert__tr_tokens[@]}" ; do
         tr_array_preinserted=0
         tr_key="${tr_t[$tr_node.k]}" \
         tr_array_index=-1 \
@@ -1041,11 +1041,11 @@ x_array_push ()
     if [[ -z "$tr_path" ]] ; then
         tr_node=$X_ROOT_ID
     else
-        local -A w_x_array_push__ninfo=()
-        _x_token_to_node_id w_x_array_push__ninfo "$tr_t_name" "$tr_path" ||
+        local -A x_array_push__ninfo=()
+        _x_token_to_node_id x_array_push__ninfo "$tr_t_name" "$tr_path" ||
             return $?
-        tr_node=${w_x_array_push__ninfo[node_id]}
-        tr_node_phys=${w_x_array_push__ninfo[physical_full_key]}
+        tr_node=${x_array_push__ninfo[node_id]}
+        tr_node_phys=${x_array_push__ninfo[physical_full_key]}
     fi
 
     local -n tr_t=$tr_t_name
@@ -1130,8 +1130,8 @@ x_inserts ()
 #   不要改回一行式复合赋值。
 #
 # 用法：
-#   local -a w_x_caller__rows=()   # 前缀用调用方自己的函数名
-#   x_qinserts t1 leaves:w_x_caller__rows "{prefix1}$X{prefix2}$X" \
+#   local -a x_caller__rows=()   # 前缀用调用方自己的函数名
+#   x_qinserts t1 leaves:x_caller__rows "{prefix1}$X{prefix2}$X" \
 #       "[0]$X" "array_value1" \
 #       "[1]$X" "array_value2" \
 #       "[2]$X" "array_value3"
@@ -1206,12 +1206,12 @@ x_qinserts ()
     local tr_k_index=2 tr_v_index=3
 
     _x_tokens_insert_to_overwrite "$tr_common_prefix" ; tr_common_prefix=$REPLY
-    local -A w_x_qinserts__prefix_token_info=()
-    _x_token_to_node_id w_x_qinserts__prefix_token_info \
+    local -A x_qinserts__prefix_token_info=()
+    _x_token_to_node_id x_qinserts__prefix_token_info \
                         "$tr_t_name" "$tr_common_prefix" || return $?
 
-    tr_common_prefix=${w_x_qinserts__prefix_token_info[physical_full_key]}
-    local tr_common_id=${w_x_qinserts__prefix_token_info[node_id]}
+    tr_common_prefix=${x_qinserts__prefix_token_info[physical_full_key]}
+    local tr_common_id=${x_qinserts__prefix_token_info[node_id]}
     local tr_out_name=''
     if [[ "$tr_return_mode" == 'common' ]] ; then
         tr_w_out=("$tr_common_id" "$tr_common_prefix")
@@ -1307,11 +1307,11 @@ x_insert_dict ()
           tr_node=${4:-"$X_ROOT_ID"} tr_prefix=${5:-""}
 
     # Here tr_full_key needs to remove the tr_prefix and start traversing
-    local -a w_x_insert_dict__tr_tokens=()
-    _x_split_tokens_fast w_x_insert_dict__tr_tokens \
+    local -a x_insert_dict__tr_tokens=()
+    _x_split_tokens_fast x_insert_dict__tr_tokens \
                        "${2#"$tr_prefix"}" 0 || return $?
 
-    for tr_token in "${w_x_insert_dict__tr_tokens[@]}" ; do
+    for tr_token in "${x_insert_dict__tr_tokens[@]}" ; do
         local tr_token_pack="${tr_token:0:1}${tr_token: -1}"
         case "$tr_token_pack" in
         '<>')
@@ -1445,11 +1445,11 @@ x_insert_token_dict ()
             x_key_is_valid "$3" || return $?
 
             local node tk cid
-            local -a w_x_insert_token_dict__tks=()
-            _x_split_tokens_fast w_x_insert_token_dict__tks \
+            local -a x_insert_token_dict__tks=()
+            _x_split_tokens_fast x_insert_token_dict__tks \
                                "$3" 0 || return $?
             node=$X_ROOT_ID
-            for tk in "${w_x_insert_token_dict__tks[@]}" ; do
+            for tk in "${x_insert_token_dict__tks[@]}" ; do
                 if [[ "$tk" == '<'*'>' ]] ; then
                     cid=${tk:1:-1}
                 else
@@ -1538,8 +1538,8 @@ x_delete ()
 
     x_key_is_valid "$tr_full_key" || return $?
     
-    local -a w_x_delete__tr_tokens=()
-    _x_split_tokens w_x_delete__tr_tokens "$tr_full_key" || return $?
+    local -a x_delete__tr_tokens=()
+    _x_split_tokens x_delete__tr_tokens "$tr_full_key" || return $?
 
     # 2. Path search: go all the way from root to the node to be deleted
     local tr_node=$X_ROOT_ID
@@ -1547,7 +1547,7 @@ x_delete ()
     local -a tr_path_tokens=("")
 
     local tr_token tr_child_id tr_index
-    for tr_token in "${w_x_delete__tr_tokens[@]}"; do
+    for tr_token in "${x_delete__tr_tokens[@]}"; do
         _x_resolve_index_token "$1" "$tr_token" "$tr_node" 1 || {
             local tr_resolve_rc=$?
             (( tr_resolve_rc == X_RET_ENUM_KEY_OUT_OF_INDEX )) &&
@@ -1720,14 +1720,14 @@ x_dump ()
                         "tr_sort_keys:3"
 
     local tr_node
-    local -A w_x_dump__ninfo=()
-    _x_token_to_node_id w_x_dump__ninfo "$tr_t_name" "$tr_full_key" || return $?
+    local -A x_dump__ninfo=()
+    _x_token_to_node_id x_dump__ninfo "$tr_t_name" "$tr_full_key" || return $?
 
-    tr_node=${w_x_dump__ninfo[node_id]}
+    tr_node=${x_dump__ninfo[node_id]}
     str_repeat ' ' "$tr_indent_cnt" ; local tr_indent=$REPLY
 
     printf '%s(%s) -> %s\n' "$tr_t_name" "$tr_node" \
-                            "${w_x_dump__ninfo[physical_full_key]}"
+                            "${x_dump__ninfo[physical_full_key]}"
 
     [[ "${tr_t[$tr_node.t]}" == "$X_TYPE_OBJ" ]] &&
     [[ -z "${tr_t[$tr_node.s]}" ]] && {
@@ -2161,9 +2161,9 @@ x_cb_print ()
 _x_split_tokens_fast ()
 {
     if ((${#X}==1)) ; then
-        local -n w_tokens=$1
+        local -n tokens=$1
         local - IFS=$X
-        set -f ; w_tokens=($2)
+        set -f ; tokens=($2)
         return 0
     fi
     _x_split_tokens "$@"
@@ -2181,7 +2181,7 @@ _x_split_tokens ()
     # Keep at most 8 local slots. Bash rehashes its local variable table when
     # it grows past this point; the option-localization marker (`-`) and IFS
     # count toward the budget. body/tokens_str are branch-exclusive.
-    local -n w_tokens=$1 ; w_tokens=()
+    local -n tokens=$1 ; tokens=()
     local token ext_pat - IFS=$X
     [[ -n "$2" ]] || return $X_RET_ENUM_OK
 
@@ -2203,9 +2203,9 @@ _x_split_tokens ()
         # 单 token 不走数组 word splitting，避免 set -f/local IFS 的固定开销。
         local body=${2%"$X"}
         if [[ "$body" != *"$X"* ]] ; then
-            w_tokens=("$body")
+            tokens=("$body")
         else
-            set -f ; w_tokens=($2)
+            set -f ; tokens=($2)
         fi
     else
         # 多字符分隔符：保留逐段提取的扩展路径。
@@ -2214,7 +2214,7 @@ _x_split_tokens ()
         local tokens_str=$2
         while [[ -n "$tokens_str" ]] ; do
             token=${tokens_str%%"$X"*}
-            w_tokens+=("$token")
+            tokens+=("$token")
             tokens_str="${tokens_str#*"$X"}"
         done
     fi
@@ -2227,20 +2227,20 @@ _x_split_tokens ()
         ext_pat=$X_TOKEN_EXT_PAT
     fi
 
-    # ${w_tokens[*]/...} 的替换是按元素逐个做的，IFS 只影响最后拼接。
+    # ${tokens[*]/...} 的替换是按元素逐个做的，IFS 只影响最后拼接。
     # 单个 / 保证每个 token 只删一次；# 只是锚定开头，让非法前缀更早失败。
     # 对 {key1}<0> 这种混合形状，删掉第一个后还有剩余 -> 拒绝。
     # {?*} 的贪婪是刻意的：字典 key 允许裸 {}，{a}{b} 是合法 token（key = a}{b），
     # 这里不负责拆 key 内部的花括号。
     IFS=
     if shopt -q extglob ; then
-        if [[ -n "${w_tokens[*]/#$ext_pat/}" ]] ; then
+        if [[ -n "${tokens[*]/#$ext_pat/}" ]] ; then
             die ERR "key:${2@Q} is invalid!"
             return $X_RET_ENUM_KEY_IS_INVALID
         fi
     else
         shopt -s extglob
-        if [[ -n "${w_tokens[*]/#$ext_pat/}" ]] ; then
+        if [[ -n "${tokens[*]/#$ext_pat/}" ]] ; then
             die ERR "key:${2@Q} is invalid!"
             shopt -u extglob
             return $X_RET_ENUM_KEY_IS_INVALID
@@ -2395,7 +2395,7 @@ _x_tokens_insert_to_overwrite ()
 _x_token_to_node_id ()
 {
     # 返回上层的关联数组
-    local -n w_tr_node_info=$1 ; w_tr_node_info=()
+    local -n tr_w_node_info=$1 ; tr_w_node_info=()
     local -n tr_t=$2
     # local tr_full_key=$3
     local -i    tr_need_index_full_key=${4:-0} \
@@ -2407,13 +2407,13 @@ _x_token_to_node_id ()
         if ((tr_need_child_cnt)) ; then
             if [[ -n "${tr_t[$X_ROOT_ID.s]}" ]] ; then
                 local -a "tr_children_tmp=(${tr_t[$X_ROOT_ID.s]})"
-                w_tr_node_info[child_cnt]=${#tr_children_tmp[@]}
+                tr_w_node_info[child_cnt]=${#tr_children_tmp[@]}
             else
-                w_tr_node_info[child_cnt]=0
+                tr_w_node_info[child_cnt]=0
             fi
         fi
 
-        w_tr_node_info+=(
+        tr_w_node_info+=(
             [node_id]="$X_ROOT_ID"
             [physical_full_key]=""
             [index_full_key]=""
@@ -2425,12 +2425,12 @@ _x_token_to_node_id ()
 
     x_key_is_valid "$3" || return $?
 
-    local -a w__x_token_to_node_id__tr_tokens=()
-    _x_split_tokens w__x_token_to_node_id__tr_tokens \
+    local -a _x_token_to_node_id__tr_tokens=()
+    _x_split_tokens _x_token_to_node_id__tr_tokens \
                   "$3" || return $?
     local tr_node=$X_ROOT_ID tr_token tr_child_id tr_token_raw \
           tr_real_full_key='' tr_token_index= tr_index_full_key=
-    for tr_token in "${w__x_token_to_node_id__tr_tokens[@]}" ; do
+    for tr_token in "${_x_token_to_node_id__tr_tokens[@]}" ; do
         tr_token_raw=$tr_token
 
         _x_resolve_index_token "$2" "$tr_token" "$tr_node" || return $?
@@ -2468,24 +2468,24 @@ _x_token_to_node_id ()
     done
 
     ((tr_need_index_full_key)) &&
-        w_tr_node_info[index_full_key]=$tr_index_full_key
+        tr_w_node_info[index_full_key]=$tr_index_full_key
 
     if ((tr_need_child_cnt)) ; then
         if [[ -n "${tr_t[$tr_node.s]}" ]] ; then
             local -a "tr_children_tmp=(${tr_t[$tr_node.s]})"
-            w_tr_node_info[child_cnt]=${#tr_children_tmp[@]}
+            tr_w_node_info[child_cnt]=${#tr_children_tmp[@]}
         else
-            w_tr_node_info[child_cnt]=0
+            tr_w_node_info[child_cnt]=0
         fi
     fi
 
     ((tr_need_value)) && {
         local tr_key=${tr_t[$tr_node.k]} tr_value=
         [[ -n "$tr_key" ]] && tr_value=${tr_t["$tr_key"]}
-        w_tr_node_info[value]=$tr_value
+        tr_w_node_info[value]=$tr_value
     }
 
-    w_tr_node_info+=(
+    tr_w_node_info+=(
         [node_id]="$tr_node"
         [physical_full_key]="$tr_real_full_key"
         [type]=${tr_t[$tr_node.t]}
@@ -2508,27 +2508,27 @@ _x_token_to_node_id ()
 # @ret 0=OK  3=X_RET_ENUM_KEY_IS_NOTFOUND  4=X_RET_ENUM_KEY_IS_INVALID
 _x_token_to_node_id_fast ()
 {
-    REPLY= ; local -n _xtf_t=$1
-    local _xtf_token _xtf_child _xtf_node=$X_ROOT_ID
+    REPLY= ; local -n tr_t=$1
+    local tr_token tr_child tr_node=$X_ROOT_ID
 
-    local -a w__x_token_to_node_id_fast__tokens=()
-    _x_split_tokens_fast w__x_token_to_node_id_fast__tokens \
+    local -a _x_token_to_node_id_fast__tokens=()
+    _x_split_tokens_fast _x_token_to_node_id_fast__tokens \
                        "$2" || return $?
 
-    for _xtf_token in "${w__x_token_to_node_id_fast__tokens[@]}" ; do
-        if [[ "$_xtf_token" == '<'*'>' ]] ; then
-            _xtf_child=${_xtf_token:1:-1}
+    for tr_token in "${_x_token_to_node_id_fast__tokens[@]}" ; do
+        if [[ "$tr_token" == '<'*'>' ]] ; then
+            tr_child=${tr_token:1:-1}
         else
-            _xtf_child=${_xtf_t[$_xtf_node.c.$_xtf_token]}
+            tr_child=${tr_t[$tr_node.c.$tr_token]}
         fi
-        [[ -z "$_xtf_child" ]] && {
-            die ERR "node:${_xtf_node}(token:${_xtf_token@Q}) key is not found!"
+        [[ -z "$tr_child" ]] && {
+            die ERR "node:${tr_node}(token:${tr_token@Q}) key is not found!"
             return "$X_RET_ENUM_KEY_IS_NOTFOUND"
         }
-        _xtf_node=$_xtf_child
+        tr_node=$tr_child
     done
 
-    REPLY=$_xtf_node
+    REPLY=$tr_node
     return ${X_RET_ENUM_OK}
 }
 

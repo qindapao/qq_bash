@@ -96,10 +96,12 @@ even when the result is "not found"
 condition or under `set -e`.
 
 Array and output-array arguments are variable names, not values. These helpers
-create namerefs to the caller's variables. Do not use `a`, `arr`, or `ret_arr`
-as the name of an array passed to them: those names collide with local reference
-names in some helpers and have produced Bash circular-name-reference warnings
-and wrong results. Use descriptive names such as `items`, `fields`, or `out`.
+create namerefs to the caller's variables. Name every variable passed by
+reference as `<owner>__<tag>`, where `<owner>` is the function that declares and
+owns the variable. For example, inside `my_func` use `my_func__items` and pass
+that name to the helper. The owner prefix keeps the target name out of the
+helper's local namespace and avoids circular-name-reference collisions; do not
+use bare names such as `a`, `arr`, or `ret_arr` for those variables.
 
 UTF-8 string operations need a UTF-8 `LC_CTYPE`; if `LC_ALL` is set, it overrides
 the other locale settings. `grammar_set_locale` changes locale settings only

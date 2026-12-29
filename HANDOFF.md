@@ -317,7 +317,7 @@ token 分隔符是 $X = $'\034'
 `_x_split_tokens` 的局部槽位预算：
 
 ```text
-w_tokens token ext_pat extglob ret - IFS
+tokens token ext_pat extglob ret - IFS
 + body 或 tokens_str（互斥）
 = 最多 8 个
 ```

@@ -201,9 +201,9 @@ OrderAssoc_sort ()
         return 1
     }
 
-    local -a w_OrderAssoc_sort__keys=("${order[@]}")
-    "$callback" w_OrderAssoc_sort__keys "$1" "${@:3}" || return $?
-    order=("${w_OrderAssoc_sort__keys[@]}")
+    local -a OrderAssoc_sort__keys=("${order[@]}")
+    "$callback" OrderAssoc_sort__keys "$1" "${@:3}" || return $?
+    order=("${OrderAssoc_sort__keys[@]}")
     xo_call "$1" compact
 }
 

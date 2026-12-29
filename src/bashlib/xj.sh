@@ -53,8 +53,8 @@ x_to_json ()
     _x_to_json_cb ()
     {
         local node_kind=$1 index_full_key=$3 value=$4
-        local w_x_to_json_cb__tokens=()
-        _x_split_tokens w_x_to_json_cb__tokens "$index_full_key" || return $?
+        local _x_to_json_cb__tokens=()
+        _x_split_tokens _x_to_json_cb__tokens "$index_full_key" || return $?
         local -a bjson_params=()
         local token
 
@@ -73,7 +73,7 @@ x_to_json ()
         *)  return $X_RET_ENUM_OK            ;;
         esac
 
-        for token in "${w_x_to_json_cb__tokens[@]}" ; do
+        for token in "${_x_to_json_cb__tokens[@]}" ; do
             case "$token" in
             '{'*'}')
                 _x_bjson_key_escape "${token:1:-1}" token
@@ -105,8 +105,8 @@ x_to_json ()
     # printf '%s\n' "${tr_gobolt_params[@]}"
 
     local tr_i
-    local -A w_x_to_json__system_limits=()
-    x_get_arg_limits w_x_to_json__system_limits "${#tr_gobolt_params[@]}"
+    local -A x_to_json__system_limits=()
+    x_get_arg_limits x_to_json__system_limits "${#tr_gobolt_params[@]}"
 
     # Check if each parameter exceeds
     # If it is found to be exceeded, the report will fail.
@@ -115,7 +115,7 @@ x_to_json ()
         str_bytes "${tr_gobolt_params[tr_i]}"
         local -i tr_key_len=$REPLY
 
-        ((  tr_key_len>=${w_x_to_json__system_limits[MAX_ARG_STRLEN]} )) && {
+        ((  tr_key_len>=${x_to_json__system_limits[MAX_ARG_STRLEN]} )) && {
             die ERR "Command line parameters exceed limit"
             return $X_RET_ENUM_KEY_PARAMETER_LENGTH_EXCEEDS_LIMIT
         }
@@ -125,7 +125,7 @@ x_to_json ()
     local -i tr_all_param_byte_len=$REPLY
 
     if ((tr_all_param_byte_len>=\
-        ${w_x_to_json__system_limits[AVAILABLE]})) ; then
+        ${x_to_json__system_limits[AVAILABLE]})) ; then
         _x_to_json_slow "$tr_name" "$tr_full_key" ; return $?
     else
         _x_capture_stdout _x_gobolt_write_fast \
@@ -146,7 +146,7 @@ x_from_json ()
 {
     REPLY=
     # local - ; set +x
-    local -n w_tree=$1 ; w_tree=()
+    local -n tr_t=$1 ; tr_t=()
     local tr_json_str=$2 tr_bjson_keys="${@:3}"
 
     command -v gobolt &>/dev/null || {
@@ -199,7 +199,7 @@ x_get_arg_limits ()
     REPLY=
     # Linux: getconf ARG_MAX
     # Windows/MSYS2: fallback to 8191
-    local -n w_args=$1 ; w_args=()
+    local -n args=$1 ; args=()
     local -i argc_cnt=${2:-0}
     local argmax=$( getconf ARG_MAX 2>/dev/null )
 
@@ -209,10 +209,10 @@ x_get_arg_limits ()
         # printf '' | gobolt json -m w -k stdin -s "$x" -P -- :key1
         local -i safety=1024
         # 32KB
-        w_args[MAX_ARG_STRLEN]=$((32768-safety))
+        args[MAX_ARG_STRLEN]=$((32768-safety))
         local -i msys_overhead=$(( argc_cnt * 2 ))
         # 预扣空格和引号的开销（每个参数至少 1~2 个字符）
-        w_args[AVAILABLE]=$((32768-safety-msys_overhead))
+        args[AVAILABLE]=$((32768-safety-msys_overhead))
     else
         # Linux Kernel constants MAX_ARG_STRLEN = 131072(128KB)
         local -i safety=4096
@@ -223,8 +223,8 @@ x_get_arg_limits ()
         # 扣除指针数组开销, 64位系统每个指针 8 字节
         local -i ptr_overhead=$((argc_cnt * 8))
         # 128k MAX_ARG_STRLEN 内核头文件中
-        w_args[MAX_ARG_STRLEN]=$((131072-safety))
-        w_args[AVAILABLE]=$((argmax-env_bytes-safety-ptr_overhead))
+        args[MAX_ARG_STRLEN]=$((131072-safety))
+        args[AVAILABLE]=$((argmax-env_bytes-safety-ptr_overhead))
     fi
 }
 
@@ -367,8 +367,8 @@ _x_to_json_slow ()
     _x_to_json_slow_cb ()
     {
         local node_kind=$1 index_full_key=$3 value=$4
-        local -a w_x_to_json_slow_cb__tokens=()
-        _x_split_tokens w_x_to_json_slow_cb__tokens "$index_full_key" ||
+        local -a x_to_json_slow_cb__tokens=()
+        _x_split_tokens x_to_json_slow_cb__tokens "$index_full_key" ||
             return $?
         local -a bjson_params=()
         local token write_jstr_param='-f'
@@ -389,7 +389,7 @@ _x_to_json_slow ()
         *)  return $X_RET_ENUM_OK            ;;
         esac
 
-        for token in "${w_x_to_json_slow_cb__tokens[@]}" ; do
+        for token in "${x_to_json_slow_cb__tokens[@]}" ; do
             case "$token" in
             '{'*'}') bjson_params+=(":${token:1:-1}")   ;;
             '['*']') bjson_params+=("${token:1:-1}")    ;;
