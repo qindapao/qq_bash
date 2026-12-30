@@ -926,24 +926,6 @@ $ var_bitmap_unpack "$bitmap" a:0 b:1 c:4 d:7
 $ printf 'after: a=%s b=%s c=%s d=%s\n' "$a" "$b" "$c" "$d"
 after: a=0 b=1 c=1 d=0
 </code></pre>
-<h3 id="var_is_associative_array-var_name"><a class="header" href="#var_is_associative_array-var_name"><code>var_is_associative_array VAR_NAME</code></a></h3>
-<p>Returns 0 when the named variable is an associative array and 1 for an indexed
-array, scalar, or unset variable. It takes the variable name, not its value, and
-sets no <code>REPLY</code>.</p>
-<pre><code class="language-bash">. ./src/bashlib/var.sh &gt;/dev/null
-declare -A map=([k]=v)
-var_is_associative_array map; printf 'assoc rc=%s\n' "$?"
-items=(a b)
-var_is_associative_array items; printf 'indexed rc=%s\n' "$?"
-</code></pre>
-<pre><code class="language-console">$ . ./src/bashlib/var.sh &gt;/dev/null
-$ declare -A map=([k]=v)
-$ var_is_associative_array map; printf 'assoc rc=%s\n' "$?"
-assoc rc=0
-$ items=(a b)
-$ var_is_associative_array items; printf 'indexed rc=%s\n' "$?"
-indexed rc=1
-</code></pre>
 <h2 id="floating-point-floatsh"><a class="header" href="#floating-point-floatsh">Floating point (<code>float.sh</code>)</a></h2>
 <h3 id="float_compare-a-b"><a class="header" href="#float_compare-a-b"><code>float_compare A B</code></a></h3>
 <p>Compares numeric strings <code>A</code> and <code>B</code> with <code>awk</code>, using a function-local

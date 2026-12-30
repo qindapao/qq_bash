@@ -354,7 +354,7 @@ $ . ./src/bashlib/xoe.sh
 <li><code>REPLY</code>：一个全局字符串，传递值的辅助函数会覆盖它。请立即读取；下一次库调用可能会覆盖它。</li>
 <li>由调用方命名的输出数组或变量，例如 <code>str_split</code> 和 <code>var_bitmap_unpack</code>。</li>
 <li>被就地修改的数组，例如 <code>array_sort</code> 和 <code>array_sorted_insert</code>。</li>
-<li>仅通过退出状态，例如 <code>str_is_decimal_int</code>、<code>var_is_associative_array</code> 和 <code>float_compare</code>。</li>
+<li>仅通过退出状态，例如 <code>str_is_decimal_int</code> 和 <code>float_compare</code>。</li>
 </ul>
 <p>不要把通过 <code>REPLY</code>、具名数组或具名变量返回结果的辅助函数包在命令替换中。<code>out=$(str_cut ...)</code> 会在子 shell 中运行，因此调用方的 <code>REPLY</code> 和数组会保留旧值。应先调用函数，再复制结果：</p>
 <pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null

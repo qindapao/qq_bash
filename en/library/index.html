@@ -366,8 +366,7 @@ immediately; the next library call may overwrite it.</li>
 <li>An output array or variables named by the caller, as with <code>str_split</code> and
 <code>var_bitmap_unpack</code>.</li>
 <li>A mutated array, as with <code>array_sort</code> and <code>array_sorted_insert</code>.</li>
-<li>Exit status only, as with <code>str_is_decimal_int</code>,
-<code>var_is_associative_array</code>, and <code>float_compare</code>.</li>
+<li>Exit status only, as with <code>str_is_decimal_int</code> and <code>float_compare</code>.</li>
 </ul>
 <p>Do not wrap a helper that returns through <code>REPLY</code>, a named array, or named
 variables in command substitution. <code>out=$(str_cut ...)</code> runs in a subshell, so

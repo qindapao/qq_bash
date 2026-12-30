@@ -803,22 +803,6 @@ $ var_bitmap_unpack "$bitmap" a:0 b:1 c:4 d:7
 $ printf 'after: a=%s b=%s c=%s d=%s\n' "$a" "$b" "$c" "$d"
 after: a=0 b=1 c=1 d=0
 </code></pre>
-<h3 id="var_is_associative_array-var_name"><a class="header" href="#var_is_associative_array-var_name"><code>var_is_associative_array VAR_NAME</code></a></h3>
-<p>当具名变量是关联数组时返回 0；对于索引数组、标量或未设置的变量返回 1。它接受变量名，而不是变量的值，并且不设置 <code>REPLY</code>。</p>
-<pre><code class="language-bash">. ./src/bashlib/var.sh &gt;/dev/null
-declare -A map=([k]=v)
-var_is_associative_array map; printf 'assoc rc=%s\n' "$?"
-items=(a b)
-var_is_associative_array items; printf 'indexed rc=%s\n' "$?"
-</code></pre>
-<pre><code class="language-console">$ . ./src/bashlib/var.sh &gt;/dev/null
-$ declare -A map=([k]=v)
-$ var_is_associative_array map; printf 'assoc rc=%s\n' "$?"
-assoc rc=0
-$ items=(a b)
-$ var_is_associative_array items; printf 'indexed rc=%s\n' "$?"
-indexed rc=1
-</code></pre>
 <h2 id="浮点floatsh"><a class="header" href="#浮点floatsh">浮点（<code>float.sh</code>）</a></h2>
 <h3 id="float_compare-a-b"><a class="header" href="#float_compare-a-b"><code>float_compare A B</code></a></h3>
 <p>使用 <code>awk</code> 比较数值字符串 <code>A</code> 和 <code>B</code>，并采用函数局部的 <code>LC_ALL=C</code>，因此小数点不受 locale 影响。它不设置 <code>REPLY</code>；结果只通过返回状态表示。该状态表示“A 大于 B”、“A 等于 B”或“A 小于 B”；它不使用通常的“0 表示成功/相等”约定，因此请在分支前保存它。输入不会经过验证；如果两个值不都是数值字符串，会遵循 <code>awk</code> 的字符串比较规则，而不是数值转换。这是一个小型辅助函数，而不是高精度数学库；用于金融或科学计算前，请检查精度要求。</p>
