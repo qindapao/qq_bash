@@ -762,7 +762,7 @@ test_case_str_cut_index_status ()
 
 test_case_str_trim ()
 {
-    local v
+    local v v2
 
     v=$' \t\r\nabc \t\r\n'
     str_trim v
@@ -783,6 +783,30 @@ test_case_str_trim ()
     v='abc'
     str_trim v
     [[ "$v" == 'abc' ]] || { log_test 0 5 ; return 1 ; }
+
+    v=$' \t left \r\n'
+    v2=$'  right  '
+    str_trim v v2
+    [[ "$v" == 'left' && "$v2" == 'right' ]] || {
+        log_test 0 6 ; return 1 ;
+    }
+
+    v=$' \t left \r\n'
+    v2=$'  right  '
+    str_ltrim v v2
+    [[ "$v" == $'left \r\n' && "$v2" == 'right  ' ]] || {
+        log_test 0 7 ; return 1 ;
+    }
+
+    v=$' \t left \r\n'
+    v2=$'  right  '
+    str_rtrim v v2
+    [[ "$v" == $' \t left' && "$v2" == '  right' ]] || {
+        log_test 0 8 ; return 1 ;
+    }
+
+    str_trim
+    (( $? == 0 )) || { log_test 0 9 ; return 1 ; }
 
     log_test 1 1
 }

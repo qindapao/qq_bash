@@ -151,7 +151,7 @@ file_merge ()
 file_cat ()
 {
     local file chunk
-    local -i rc=0 n
+    local -i rc=0
     for file in "$@" ; do
         if [[ ! -f "$file" || ! -r "$file" ]] ; then
             die ERR "file_cat: ${file@Q}: Not a readable regular file."
@@ -159,9 +159,7 @@ file_cat ()
             continue
         fi
         for ((;;)) ; do
-            IFS= read -r -d '' chunk
-            n=$?
-            if ((n == 0)) ; then
+            if IFS= read -r -d '' chunk ; then
                 printf '%s\0' "$chunk"
             else
                 [[ -n "$chunk" ]] && printf '%s' "$chunk"

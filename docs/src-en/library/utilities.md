@@ -486,6 +486,69 @@ $ str_grep_first_line "$text" 'zzz'; printf 'rc=%s REPLY=[%s]\n' "$?" "$REPLY"
 rc=1 REPLY=[]
 ```
 
+### `str_trim VAR_NAME [VAR_NAME ...]`
+
+Trims leading and trailing ASCII whitespace (space, tab, CR and LF) from one
+or more named variables in place. The arguments are variable names. It does not
+set `REPLY`, and returns 0 on success.
+
+```bash
+. ./src/bashlib/str.sh >/dev/null
+a=$'  hello  '
+b=$'\t world \r\n'
+str_trim a b
+printf '<%s> <%s>\n' "$a" "$b"
+```
+
+```console
+$ . ./src/bashlib/str.sh >/dev/null
+$ a=$'  hello  '
+$ b=$'\t world \r\n'
+$ str_trim a b
+$ printf '<%s> <%s>\n' "$a" "$b"
+<hello> <world>
+```
+
+### `str_ltrim VAR_NAME [VAR_NAME ...]`
+
+Trims leading ASCII whitespace (space, tab, CR and LF) from one or more named
+variables in place.
+
+```bash
+. ./src/bashlib/str.sh >/dev/null
+a='  hello  '
+str_ltrim a
+printf '<%s>\n' "$a"
+```
+
+```console
+$ . ./src/bashlib/str.sh >/dev/null
+$ a='  hello  '
+$ str_ltrim a
+$ printf '<%s>\n' "$a"
+<hello  >
+```
+
+### `str_rtrim VAR_NAME [VAR_NAME ...]`
+
+Trims trailing ASCII whitespace (space, tab, CR and LF) from one or more named
+variables in place.
+
+```bash
+. ./src/bashlib/str.sh >/dev/null
+a='  hello  '
+str_rtrim a
+printf '<%s>\n' "$a"
+```
+
+```console
+$ . ./src/bashlib/str.sh >/dev/null
+$ a='  hello  '
+$ str_rtrim a
+$ printf '<%s>\n' "$a"
+<  hello>
+```
+
 ## Arrays (`array.sh`)
 
 Array helpers that accept an array name operate on the caller's variable; pass

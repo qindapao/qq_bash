@@ -403,6 +403,65 @@ $ str_grep_first_line "$text" 'zzz'; printf 'rc=%s REPLY=[%s]\n' "$?" "$REPLY"
 rc=1 REPLY=[]
 ```
 
+### `str_trim VAR_NAME [VAR_NAME ...]`
+
+原地去掉一个或多个变量的首尾 ASCII 空白（空格、TAB、CR、LF）。参数是变量名；不设置 `REPLY`，成功返回 0。
+
+```bash
+. ./src/bashlib/str.sh >/dev/null
+a=$'  hello  '
+b=$'\t world \r\n'
+str_trim a b
+printf '<%s> <%s>\n' "$a" "$b"
+```
+
+```console
+$ . ./src/bashlib/str.sh >/dev/null
+$ a=$'  hello  '
+$ b=$'\t world \r\n'
+$ str_trim a b
+$ printf '<%s> <%s>\n' "$a" "$b"
+<hello> <world>
+```
+
+### `str_ltrim VAR_NAME [VAR_NAME ...]`
+
+原地去掉一个或多个变量开头的 ASCII 空白；只处理空格、TAB、CR、LF。
+
+```bash
+. ./src/bashlib/str.sh >/dev/null
+a='  hello  '
+str_ltrim a
+printf '<%s>\n' "$a"
+```
+
+```console
+$ . ./src/bashlib/str.sh >/dev/null
+$ a='  hello  '
+$ str_ltrim a
+$ printf '<%s>\n' "$a"
+<hello  >
+```
+
+### `str_rtrim VAR_NAME [VAR_NAME ...]`
+
+原地去掉一个或多个变量结尾的 ASCII 空白；只处理空格、TAB、CR、LF。
+
+```bash
+. ./src/bashlib/str.sh >/dev/null
+a='  hello  '
+str_rtrim a
+printf '<%s>\n' "$a"
+```
+
+```console
+$ . ./src/bashlib/str.sh >/dev/null
+$ a='  hello  '
+$ str_rtrim a
+$ printf '<%s>\n' "$a"
+<  hello>
+```
+
 ## 数组（`array.sh`）
 
 接受数组名的数组辅助函数会直接操作调用方的变量；请传入名称，而不是 `"${array[@]}"`。除非对应条目另有说明，否则使用的是索引数组。删除辅助函数会 unset 元素而不重新编号，因此会留下空洞。这些辅助函数都不会打印结果；示例会显式打印操作前后的内容（或 `REPLY` 的值）。原地操作的辅助函数不会设置 `REPLY`。
