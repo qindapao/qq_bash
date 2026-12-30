@@ -83,7 +83,8 @@ done
 # 多个空格、首尾空格：SPEC 只按空格分词。
 parse '  v|verbose   f|file:  ' -v --file=x
 check_opt 'spaced spec: v' v 1
-check_opt 'spaced spec: file' file x
+check_opt 'spaced spec: canonical short' f x
+check_opt 'spaced spec: no long key' file '<absent>'
 
 # 空 SPEC 和纯空格 SPEC：不解析选项，全部参数原样进入剩余数组。
 parse '' --unknown -x -- tail
@@ -110,7 +111,7 @@ parse '|1a' --1a
 check_opt 'long name starts with digit' '1a' 1
 parse '1|x' -1
 check_opt 'short digit name' 1 1
-check_opt 'digit short with long alias' x 1
+check_opt 'digit short with long alias has no long key' x '<absent>'
 parse '|x' --x
 check_opt 'single-character long name' x 1
 
@@ -151,15 +152,15 @@ expect_fail 'tab inside long name' 'invalid long option name' \
 # ---------------------------------------------------------------------------
 parse 'v|verbose' -v
 check_opt 'bool short v' v 1
-check_opt 'bool short syncs long' verbose 1
+check_opt 'bool short has no long key' verbose '<absent>'
 
 parse 'v|verbose' --verbose
-check_opt 'bool long' verbose 1
-check_opt 'bool long syncs short' v 1
+check_opt 'bool long writes short key' v 1
+check_opt 'bool long has no long key' verbose '<absent>'
 
 parse 'v|verbose' -v --verbose -v
 check_opt 'bool repeated remains 1' v 1
-check_opt 'bool repeated long remains 1' verbose 1
+check_opt 'bool repeated long leaves no long key' verbose '<absent>'
 
 expect_fail 'bool long rejects value' 'does not take an argument' \
     opts_parse 'v|verbose' O R --verbose=1
@@ -176,14 +177,15 @@ expect_fail 'invalid long option at parse time' 'invalid long option --a/b' \
 # ---------------------------------------------------------------------------
 parse 'a|alpha b|beta c|gamma' -abc
 check_opt 'cluster abc: a' a 1
-check_opt 'cluster abc: alpha' alpha 1
+check_opt 'cluster abc: alpha has no long key' alpha '<absent>'
 check_opt 'cluster abc: b' b 1
-check_opt 'cluster abc: beta' beta 1
+check_opt 'cluster abc: beta has no long key' beta '<absent>'
 check_opt 'cluster abc: c' c 1
-check_opt 'cluster abc: gamma' gamma 1
+check_opt 'cluster abc: gamma has no long key' gamma '<absent>'
 
 parse 'a|alpha b|beta c|gamma' -bac
-check_opt 'cluster bac: all aliases' gamma 1
+check_opt 'cluster bac: c' c 1
+check_opt 'cluster bac: gamma has no long key' gamma '<absent>'
 
 # 纯短定义：a|、b|、c| 三个定义用空格分隔；CLI 才会出现 -abc。
 parse 'a| b| c|' -abc
@@ -194,17 +196,17 @@ check_opt 'pure-short cluster has no long alias' alpha '<absent>'
 
 parse 'v|verbose' -vv
 check_opt 'cluster repeated bool' v 1
-check_opt 'cluster repeated bool long' verbose 1
+check_opt 'cluster repeated bool leaves no long key' verbose '<absent>'
 
 parse 'v|verbose q| f|file:' -vqfhello
 check_opt 'cluster bool+bool+attached value: v' v 1
 check_opt 'cluster bool+bool+attached value: q' q 1
 check_opt 'cluster bool+bool+attached value: f' f hello
-check_opt 'cluster bool+bool+attached value: file' file hello
+check_opt 'cluster bool+bool+attached value: no long key' file '<absent>'
 
 parse 'v|verbose q| f|file:' -vqf hello
 check_opt 'cluster bool+bool+separate value: f' f hello
-check_opt 'cluster bool+bool+separate value: file' file hello
+check_opt 'cluster bool+bool+separate value: no long key' file '<absent>'
 
 parse 'v|verbose q| f|file:' -vfhello
 check_opt 'cluster bool+attached value: v' v 1
@@ -223,7 +225,7 @@ parse 'v|verbose q| f|file:' -vqf ''
 check_opt 'cluster value may be empty: v' v 1
 check_opt 'cluster value may be empty: q' q 1
 check_opt 'cluster value may be empty: f' f ''
-check_opt 'cluster value may be empty: file' file ''
+check_opt 'cluster value may be empty: no long key' file '<absent>'
 
 parse 'a| b| c|:' -abc val
 check_opt 'cluster ending with pure-short value: a' a 1
@@ -236,11 +238,13 @@ check_arr_item 'cluster followed by operand' R 0 tail
 
 parse 'v|verbose i|include+' -vi a -i b
 check_opt 'cluster bool+repeat value: v' v 1
-check_opt 'cluster bool+repeat value: include' include $'a\034b'
+check_opt 'cluster bool+repeat value: i' i $'a\034b'
+check_opt 'cluster bool+repeat leaves no long key' include '<absent>'
 
 parse 'v|verbose i|include+' -via
 check_opt 'cluster bool+repeat attached value: v' v 1
-check_opt 'cluster bool+repeat attached value: include' include a
+check_opt 'cluster bool+repeat attached value: i' i a
+check_opt 'cluster bool+repeat attached leaves no long key' include '<absent>'
 
 parse 'a|alpha b|beta c|gamma' -abc -- -x
 check_arr_item 'cluster followed by --' R 0 -x
@@ -250,12 +254,13 @@ check_opt 'three bools + value cluster: a' a 1
 check_opt 'three bools + value cluster: b' b 1
 check_opt 'three bools + value cluster: c' c 1
 check_opt 'three bools + value cluster: f' f value
-check_opt 'three bools + value cluster: file' file value
+check_opt 'three bools + value cluster: no long key' file '<absent>'
 
 parse 'a|alpha b|beta f|file:' -ab --file=x
 check_opt 'cluster then long option: a' a 1
 check_opt 'cluster then long option: b' b 1
-check_opt 'cluster then long option: file' file x
+check_opt 'cluster then long option: canonical short' f x
+check_opt 'cluster then long option: no long key' file '<absent>'
 
 expect_fail 'cluster ends with missing value' 'requires an argument' \
     opts_parse 'v|verbose q| f|file:' O R -vqf
@@ -269,50 +274,50 @@ expect_fail 'unknown option after bool cluster' 'unknown option -z' \
 # ---------------------------------------------------------------------------
 parse 'f|file:' -f a --file b
 check_opt 'single last wins f' f b
-check_opt 'single last wins file' file b
+check_opt 'single last wins no long key' file '<absent>'
 
 parse 'f|file:' --file=one -f two
 check_opt 'single long then short: f' f two
-check_opt 'single long then short: file' file two
+check_opt 'single long then short: no long key' file '<absent>'
 
 parse 'f|file:' -fabc
 check_opt 'single attached short value' f abc
 parse 'f|file:' -f abc
 check_opt 'single separate short value' f abc
 parse 'f|file:' --file abc
-check_opt 'single separate long value' file abc
+check_opt 'single separate long value writes short' f abc
 parse 'f|file:' --file=abc
-check_opt 'single attached long value' file abc
+check_opt 'single attached long value writes short' f abc
 parse 'f|file:' --file=a=b
-check_opt 'single value contains equals' file a=b
+check_opt 'single value contains equals writes short' f a=b
 
 parse 'f|file:' --file=
 check_opt 'single empty long value: f' f ''
-check_opt 'single empty long value: file' file ''
+check_opt 'single empty long value: no long key' file '<absent>'
 parse 'f|file:' -f ''
 check_opt 'single empty short value: f' f ''
-check_opt 'single empty short value: file' file ''
+check_opt 'single empty short value: no long key' file '<absent>'
 
 parse 'f|file:' --file -x
-check_opt 'long value starts with dash' file -x
+check_opt 'long value starts with dash' f -x
 parse 'f|file:' -f -y
 check_opt 'short value starts with dash' f -y
 parse 'f|file:' --file --
-check_opt 'long value is terminator-looking value' file --
+check_opt 'long value is terminator-looking value' f --
 check 'long terminator-looking value leaves no rest' 0 "${#R[@]}"
 parse 'f|file:' -f --
 check_opt 'short value is terminator-looking value' f --
 
 parse 'f|file:' --file='a b'
-check_opt 'single value with space' file 'a b'
+check_opt 'single value with space' f 'a b'
 parse 'f|file:' --file=$'a\nb'
-check_opt 'single value with newline' file $'a\nb'
+check_opt 'single value with newline' f $'a\nb'
 parse 'f|file:' --file='*'
-check_opt 'single value with glob' file '*'
+check_opt 'single value with glob' f '*'
 
 weird_value="a'b\"c\\d\$e"
 parse 'f|file:' --file="$weird_value"
-check_opt 'single value with quotes/backslash/dollar' file "$weird_value"
+check_opt 'single value with quotes/backslash/dollar' f "$weird_value"
 
 parse '|tag+' --tag='a b' --tag=$'c\nd'
 opts_list L "${O[tag]}"
@@ -321,16 +326,16 @@ check_arr_item 'repeat values with spaces/newlines [0]' L 0 'a b'
 check_arr_item 'repeat values with spaces/newlines [1]' L 1 $'c\nd'
 
 parse 'f|file:' --file="a${SEP}b"
-check_opt 'single value may contain list separator: file' file "a${SEP}b"
 check_opt 'single value may contain list separator: f' f "a${SEP}b"
+check_opt 'single value may contain list separator: no long key' file '<absent>'
 
 # ---------------------------------------------------------------------------
 # 重复选项：顺序拼接、覆盖边界、空值、防呆。
 # ---------------------------------------------------------------------------
 parse 'i|include+' -i a --include b -i c
 check_opt 'repeat aliases preserve order: i' i $'a\034b\034c'
-check_opt 'repeat aliases preserve order: include' include $'a\034b\034c'
-opts_list L "${O[include]}"
+check_opt 'repeat aliases preserve order: no long key' include '<absent>'
+opts_list L "${O[i]}"
 check 'opts_list repeat length' 3 "${#L[@]}"
 check_arr_item 'opts_list repeat [0]' L 0 a
 check_arr_item 'opts_list repeat [1]' L 1 b
@@ -485,17 +490,61 @@ check 'output rest cleared' 0 "${#R[@]}"
 
 O=([file]=default)
 opts_parse 'f|file:' O R
-check_opt 'default remains when option absent' file default
+check_opt 'long default migrates to short' f default
+check_opt 'long default key removed' file '<absent>'
 opts_parse 'f|file:' O R --file=actual
-check_opt 'explicit option overrides default' file actual
+check_opt 'explicit option overrides default' f actual
+check_opt 'explicit long option leaves no long key' file '<absent>'
+
+O=([f]=default)
+opts_parse 'f|file:' O R
+check_opt 'short default remains when option absent' f default
+check_opt 'short default leaves no long key' file '<absent>'
+
+O=([tag]=default)
+opts_parse '|tag+' O R
+check_opt 'pure long default remains when option absent' tag default
+
+O=([q]=1)
+opts_parse 'q|' O R
+check_opt 'pure short default remains when option absent' q 1
+
+# 重复选项的默认值本身就是拼接形式；再次出现时追加。
+O=([i]=$'a\034b')
+opts_parse 'i|include+' O R --include c
+check_opt 'repeat joined default appends' i $'a\034b\034c'
+check_opt 'repeat joined default leaves no long key' include '<absent>'
+opts_list L "${O[i]}"
+check 'repeat joined default list length' 3 "${#L[@]}"
+check_arr_item 'repeat joined default list [0]' L 0 a
+check_arr_item 'repeat joined default list [1]' L 1 b
+check_arr_item 'repeat joined default list [2]' L 2 c
+
+O=([include]=$'a\034b')
+opts_parse 'i|include+' O R --include c
+check_opt 'long repeat default migrates and appends' i $'a\034b\034c'
+check_opt 'long repeat default key removed' include '<absent>'
+
+O=([tag]=$'a\034b')
+opts_parse '|tag+' O R --tag c
+check_opt 'pure long repeat default appends' tag $'a\034b\034c'
+
+O=([f]=same [file]=same)
+opts_parse 'f|file:' O R
+check_opt 'equal short/long defaults keep short' f same
+check_opt 'equal short/long defaults remove long' file '<absent>'
+
+O=([f]=short [file]=long)
+expect_fail 'conflicting short/long defaults' 'conflicting defaults' \
+    opts_parse 'f|file:' O R
 
 parse '|file:' --file=
 check_opt 'empty single option key exists' file ''
 check_opt 'empty single option no stale key' stale '<absent>'
 
 parse 'v|verbose' -v
-check_opt 'present bool key' verbose 1
-check_opt 'absent option key absent' file '<absent>'
+check_opt 'present bool key writes short' v 1
+check_opt 'present bool option has no long key' verbose '<absent>'
 
 # ---------------------------------------------------------------------------
 # 调用方 shell 状态：IFS/OPTIND/OPTARG/OPTERR 不应被污染。

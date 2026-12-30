@@ -48,17 +48,18 @@ declare -gA _BASHLIB_IMPORTED
 #   - SPEC 可以为空或只含空格，此时不解析选项，全部参数进入 REMAINDER_ARRAY。
 #
 # 选项值写入 OPTS_ASSOC 的键规则：
-#   - 同时有短名和长名（如 f|file:）：短名和长名两个键都写入，且值始终一致；
+#   - 同时有短名和长名（如 f|file:）：只写短名键；长名只用于输入识别；
 #   - 只有短名（如 q|、q|:）：只写短名键；
 #   - 只有长名（如 |dry-run、|timeout:）：只写长名键；
-#   - 重复选项（+）：按上述键规则写入；双名选项的两个键保存同一份拼接值，
-#     单名选项只保存单名键；
-#   - 同一个双名选项无论用短名还是长名、传一次还是多次，两个键都保持同步：
-#     单值取最后一次，重复值按出现顺序拼接。
+#   - 重复选项（+）：按上述键规则写入；双名选项的短键保存拼接值。
 #
 # opts_parse 不清空 OPTS_ASSOC；调用方可以预置默认值。复用同一关联数组时，
 # 如果不希望继承旧键，需要调用方先自行清空。
 #
+# 双名选项的默认值只认短键。调用方若只预置了长键，解析前会把默认值迁移到
+# 短键并删除长键；若长短键都预置且值不同，opts_parse 直接报错。
+# 重复选项的默认值使用同样的拼接形式，可包含 $'\034' 分隔的多个元素；
+# 解析时若再次出现该选项，会在默认值后继续追加。
 # 选项未出现在参数中时：
 #   - 调用方没有预置该键时，OPTS_ASSOC 中没有对应键；
 #   - 调用方预置了默认值时，默认值保留。
@@ -72,6 +73,7 @@ declare -gA _BASHLIB_IMPORTED
 #
 # opts_list OUT_ARRAY JOINED
 #   把重复选项的拼接值还原成索引数组。空字符串视为一个空元素。
+#   双名选项使用短键；纯长选项使用长键。
 #   调用前应通过 ${opts[KEY]+x} 确认该键存在；它可能来自实际参数，也可能来自
 #   调用方预置的默认值。
 
@@ -90,7 +92,7 @@ opts_parse ()
     # 不声明也不设置 OPTERR：_short_str 以 ':' 开头，getopts 已是静默模式。
     local _sep=$'\034' \
           OPTIND=1 OPTARG _opt _short_str=':' \
-          _item _short _long _suffix _value _raw _label
+          _item _short _long _suffix _value _raw _label _key
     local -i _has_arg _repeat _has_eq
     local -A _l_2_s=() _s_2_l=() _l_has_arg=() _l_repeat=() \
              _s_has_arg=() _s_repeat=()
@@ -161,6 +163,25 @@ opts_parse ()
             _l_repeat[$_long]=$_repeat
         fi
     done
+
+    # 双名选项只保留短键；把预置在长键上的默认值迁移到短键。
+    # 没有预置默认值时无需遍历选项定义。
+    if ((${#_opts[@]})) ; then
+        for _long in "${!_l_2_s[@]}" ; do
+            _short=${_l_2_s[$_long]}
+            [[ -n "$_short" && "$_short" != "$_long" ]] || continue
+            [[ -n "${_opts[$_long]+_}" ]] || continue
+            if [[ -n "${_opts[$_short]+_}" ]] ; then
+                [[ "${_opts[$_short]}" == "${_opts[$_long]}" ]] || {
+                    die ERR "opts_parse: conflicting defaults for -$_short / --$_long"
+                    return 1
+                }
+            else
+                _opts[$_short]=${_opts[$_long]}
+            fi
+            unset -v "_opts[$_long]"
+        done
+    fi
 
     # 开头的 ':' 让 getopts 静默返回 '?' / ':'；末尾的 '-:' 把 --name
     # 识别成“选项名为 '-'”的长选项，OPTARG 就是 name 或 name=value。
@@ -236,20 +257,16 @@ opts_parse ()
             return 1
         fi
 
-        # 长选项的值同步到短名，短选项的值同步到长名。
+        # 双名选项只写短键；纯长选项才写长键。
         if [[ -n "$_short" ]]; then
-            if ((_repeat)) && [[ -n "${_opts[$_short]+_}" ]]; then
-                _opts[$_short]+=$_sep$_value
-            else
-                _opts[$_short]=$_value
-            fi
+            _key=$_short
+        else
+            _key=$_long
         fi
-        if [[ -n "$_long" && "$_long" != "$_short" ]]; then
-            if ((_repeat)) && [[ -n "${_opts[$_long]+_}" ]]; then
-                _opts[$_long]+=$_sep$_value
-            else
-                _opts[$_long]=$_value
-            fi
+        if ((_repeat)) && [[ -n "${_opts[$_key]+_}" ]]; then
+            _opts[$_key]+=$_sep$_value
+        else
+            _opts[$_key]=$_value
         fi
     done
 
