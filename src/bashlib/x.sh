@@ -2346,7 +2346,7 @@ _x_tree_is_valid ()
 {
     local -n tr_tree=$1
 
-    [[ "${tr_tree@a}" != *A* ]] && {
+    [[ "${!tr_tree@a}" != *A* ]] && {
         die ERR "invalid tree: $1 is not an associative array!"
         return ${X_RET_ENUM_TREE_IS_INVALID}
     }

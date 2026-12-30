@@ -85,8 +85,9 @@ bash test_boss_buff.sh
 - **变量存在性**：`declare -p "$name" >/dev/null 2>&1`。
   - 未设置变量是 O(1) 失败；只有真碰撞才序列化。
   - 不要用 `[[ -v "$name" ]]` 判断数组变量。
-  - 不要把 `${!name+_}` / `${!name@a}` 当通用原语；Bash 4.4 的
-    `declare -a x`（没有 `=()`）会让 `@a` 为空。
+  - 不要把 `${!name+_}` / `${!name@a}` 当通用存在性/类型原语；已声明但未赋值的
+    数组，间接 `@a` 可能为空。nameref 类型检查用 `local -n ref=$name` 后的
+    `${!ref@a}`，不要用 `${ref@a}`（Bash 4.4 对空数组会为空）。
 - **函数存在性**：`declare -F "$fn" >/dev/null`。
 - **具名对象**：`[[ "$obj" == OBJ_[A-Za-z]*([A-Za-z0-9_]) ]]`。
   依赖 `LC_COLLATE=C`；`LC_ALL=zh_CN.UTF-8` 压制它是误用。

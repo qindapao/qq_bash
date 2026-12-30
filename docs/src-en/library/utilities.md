@@ -804,30 +804,6 @@ $ printf 'after: a=%s b=%s c=%s d=%s\n' "$a" "$b" "$c" "$d"
 after: a=0 b=1 c=1 d=0
 ```
 
-### `var_is_associative_array VAR_NAME`
-
-Returns 0 when the named variable is an associative array and 1 for an indexed
-array, scalar, or unset variable. It takes the variable name, not its value, and
-sets no `REPLY`.
-
-```bash
-. ./src/bashlib/var.sh >/dev/null
-declare -A map=([k]=v)
-var_is_associative_array map; printf 'assoc rc=%s\n' "$?"
-items=(a b)
-var_is_associative_array items; printf 'indexed rc=%s\n' "$?"
-```
-
-```console
-$ . ./src/bashlib/var.sh >/dev/null
-$ declare -A map=([k]=v)
-$ var_is_associative_array map; printf 'assoc rc=%s\n' "$?"
-assoc rc=0
-$ items=(a b)
-$ var_is_associative_array items; printf 'indexed rc=%s\n' "$?"
-indexed rc=1
-```
-
 ## Floating point (`float.sh`)
 
 ### `float_compare A B`

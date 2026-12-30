@@ -55,7 +55,7 @@ $ . ./src/bashlib/xoe.sh
 - `REPLY`：一个全局字符串，传递值的辅助函数会覆盖它。请立即读取；下一次库调用可能会覆盖它。
 - 由调用方命名的输出数组或变量，例如 `str_split` 和 `var_bitmap_unpack`。
 - 被就地修改的数组，例如 `array_sort` 和 `array_sorted_insert`。
-- 仅通过退出状态，例如 `str_is_decimal_int`、`var_is_associative_array` 和 `float_compare`。
+- 仅通过退出状态，例如 `str_is_decimal_int` 和 `float_compare`。
 
 不要把通过 `REPLY`、具名数组或具名变量返回结果的辅助函数包在命令替换中。`out=$(str_cut ...)` 会在子 shell 中运行，因此调用方的 `REPLY` 和数组会保留旧值。应先调用函数，再复制结果：
 

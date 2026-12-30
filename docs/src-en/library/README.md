@@ -67,8 +67,7 @@ channels, as specified for each function:
 - An output array or variables named by the caller, as with `str_split` and
   `var_bitmap_unpack`.
 - A mutated array, as with `array_sort` and `array_sorted_insert`.
-- Exit status only, as with `str_is_decimal_int`,
-  `var_is_associative_array`, and `float_compare`.
+- Exit status only, as with `str_is_decimal_int` and `float_compare`.
 
 Do not wrap a helper that returns through `REPLY`, a named array, or named
 variables in command substitution. `out=$(str_cut ...)` runs in a subshell, so

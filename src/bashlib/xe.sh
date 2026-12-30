@@ -399,7 +399,7 @@ x_flat_to_tree ()
     local tr_out_name=${4:-""}
     local -i tr_array_is_assoc=0
 
-    [[ "${tr_array@a}" == *A* ]] && tr_array_is_assoc=1
+    [[ "${!tr_array@a}" == *A* ]] && tr_array_is_assoc=1
 
     [[ "$tr_prefix" == *")$X"* ]] || {
         x_delete "$1" "$tr_prefix" || return $?
@@ -832,7 +832,7 @@ _x_flat_insert ()
     local -n tr_array=$4
     local tr_out_name=${5:-""}
 
-    [[ "${tr_array@a}" == *A* ]] && tr_is_assoc=1
+    [[ "${!tr_array@a}" == *A* ]] && tr_is_assoc=1
 
     for tr_index in "${!tr_array[@]}" ; do
         ((tr_is_assoc)) && tr_token="{$tr_index}$X" || tr_token="[$tr_index]$X"

@@ -681,28 +681,6 @@ $ printf 'after: a=%s b=%s c=%s d=%s\n' "$a" "$b" "$c" "$d"
 after: a=0 b=1 c=1 d=0
 ```
 
-### `var_is_associative_array VAR_NAME`
-
-当具名变量是关联数组时返回 0；对于索引数组、标量或未设置的变量返回 1。它接受变量名，而不是变量的值，并且不设置 `REPLY`。
-
-```bash
-. ./src/bashlib/var.sh >/dev/null
-declare -A map=([k]=v)
-var_is_associative_array map; printf 'assoc rc=%s\n' "$?"
-items=(a b)
-var_is_associative_array items; printf 'indexed rc=%s\n' "$?"
-```
-
-```console
-$ . ./src/bashlib/var.sh >/dev/null
-$ declare -A map=([k]=v)
-$ var_is_associative_array map; printf 'assoc rc=%s\n' "$?"
-assoc rc=0
-$ items=(a b)
-$ var_is_associative_array items; printf 'indexed rc=%s\n' "$?"
-indexed rc=1
-```
-
 ## 浮点（`float.sh`）
 
 ### `float_compare A B`
