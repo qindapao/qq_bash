@@ -396,6 +396,101 @@ expect_fail 'repeat missing argument: short' 'requires an argument' \
     opts_parse 'n|+' O R -n
 
 # ---------------------------------------------------------------------------
+# '&' 安全重复值：%q 最小转义等于原文才接受，按空格拼接。
+# ---------------------------------------------------------------------------
+parse 'f|file&' -f one --file=two -f three
+check_opt 'safe repeat joins with spaces' f 'one two three'
+check_opt 'safe repeat has no long key' file '<absent>'
+
+parse '|tag&' --tag=one --tag two
+check_opt 'pure long safe repeat joins' tag 'one two'
+
+parse 'n|&' -n one -n two
+check_opt 'pure short safe repeat joins' n 'one two'
+
+parse 'f|file&' -f 'a#b' --file='a~b' \
+    -f 'foo/bar:baz=qux@host%pct+1-2_3.4'
+check_opt 'safe values with shell punctuation' f \
+    'a#b a~b foo/bar:baz=qux@host%pct+1-2_3.4'
+
+parse 'f|file&' -f '%' --file='+' -f '=' -f '@'
+check_opt 'safe single-character values' f '% + = @'
+
+parse 'f|file&' --file -- --
+check_opt 'safe value may be terminator-looking' f --
+check 'safe terminator-looking value leaves no rest' 0 "${#R[@]}"
+
+O=([file]=one)
+opts_parse 'f|file&' O R --file two
+check_opt 'safe default migrates and appends' f 'one two'
+check_opt 'safe default long key removed' file '<absent>'
+
+O=([file]='a b')
+opts_parse 'f|file&' O R
+check_opt 'safe space-separated default stays' f 'a b'
+
+O=([file]='')
+expect_fail 'empty safe default' 'default must not be empty' \
+    opts_parse 'f|file&' O R
+O=([tag]='')
+expect_fail 'empty safe default pure long' 'default must not be empty' \
+    opts_parse '|tag&' O R
+O=()
+
+O=([file]='*')
+expect_fail 'safe default glob' 'default requires a shell-safe value' \
+    opts_parse 'f|file&' O R
+O=([tag]='*')
+expect_fail 'safe default glob pure long' 'default requires a shell-safe value' \
+    opts_parse '|tag&' O R
+O=()
+
+expect_fail 'safe empty value' 'requires a shell-safe value' \
+    opts_parse 'f|file&' O R --file=
+expect_fail 'safe space value' 'requires a shell-safe value' \
+    opts_parse 'f|file&' O R -f 'a b'
+expect_fail 'safe tab value' 'requires a shell-safe value' \
+    opts_parse 'f|file&' O R -f $'a\tb'
+expect_fail 'safe newline value' 'requires a shell-safe value' \
+    opts_parse 'f|file&' O R -f $'a\nb'
+expect_fail 'safe leading hash' 'requires a shell-safe value' \
+    opts_parse 'f|file&' O R -f '#a'
+expect_fail 'safe leading tilde' 'requires a shell-safe value' \
+    opts_parse 'f|file&' O R -f '~a'
+expect_fail 'safe tilde after colon' 'requires a shell-safe value' \
+    opts_parse 'f|file&' O R -f 'a:~b'
+expect_fail 'safe tilde after equals' 'requires a shell-safe value' \
+    opts_parse 'f|file&' O R -f 'a=~b'
+expect_fail 'safe glob' 'requires a shell-safe value' \
+    opts_parse 'f|file&' O R -f 'a*b'
+expect_fail 'safe quotes' 'requires a shell-safe value' \
+    opts_parse 'f|file&' O R -f "a'b"
+expect_fail 'safe backslash' 'requires a shell-safe value' \
+    opts_parse 'f|file&' O R -f 'a\b'
+expect_fail 'safe separator' 'requires a shell-safe value' \
+    opts_parse 'f|file&' O R -f "a${SEP}b"
+expect_fail 'safe extglob at' 'requires a shell-safe value' \
+    opts_parse 'f|file&' O R -f '@(a|b)'
+expect_fail 'safe extglob star' 'requires a shell-safe value' \
+    opts_parse 'f|file&' O R -f '*(a)'
+expect_fail 'safe extglob question' 'requires a shell-safe value' \
+    opts_parse 'f|file&' O R -f '?(a)'
+expect_fail 'safe extglob plus' 'requires a shell-safe value' \
+    opts_parse 'f|file&' O R -f '+(a)'
+expect_fail 'safe extglob bang' 'requires a shell-safe value' \
+    opts_parse 'f|file&' O R -f '!(a)'
+
+expect_fail 'safe error label dual' 'option -f/--file requires' \
+    opts_parse 'f|file&' O R -f 'a b'
+expect_fail 'safe error label short' 'option -n requires' \
+    opts_parse 'n|&' O R -n 'a b'
+expect_fail 'safe error label long' 'option --tag requires' \
+    opts_parse '|tag&' O R --tag 'a b'
+
+parse '|foo.' --foo.
+check_opt 'long name may end with dot' foo. 1
+
+# ---------------------------------------------------------------------------
 # 只有短名 / 只有长名的输出键规则。
 # ---------------------------------------------------------------------------
 parse 'q|' -q
