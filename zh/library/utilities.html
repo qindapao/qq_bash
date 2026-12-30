@@ -599,6 +599,47 @@ rc=0 REPLY=bar 22
 $ str_grep_first_line "$text" 'zzz'; printf 'rc=%s REPLY=[%s]\n' "$?" "$REPLY"
 rc=1 REPLY=[]
 </code></pre>
+<h3 id="str_trim-var_name-var_name-"><a class="header" href="#str_trim-var_name-var_name-"><code>str_trim VAR_NAME [VAR_NAME ...]</code></a></h3>
+<p>原地去掉一个或多个变量的首尾 ASCII 空白（空格、TAB、CR、LF）。参数是变量名；不设置 <code>REPLY</code>，成功返回 0。</p>
+<pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
+a=$'  hello  '
+b=$'\t world \r\n'
+str_trim a b
+printf '&lt;%s&gt; &lt;%s&gt;\n' "$a" "$b"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/str.sh &gt;/dev/null
+$ a=$'  hello  '
+$ b=$'\t world \r\n'
+$ str_trim a b
+$ printf '&lt;%s&gt; &lt;%s&gt;\n' "$a" "$b"
+&lt;hello&gt; &lt;world&gt;
+</code></pre>
+<h3 id="str_ltrim-var_name-var_name-"><a class="header" href="#str_ltrim-var_name-var_name-"><code>str_ltrim VAR_NAME [VAR_NAME ...]</code></a></h3>
+<p>原地去掉一个或多个变量开头的 ASCII 空白；只处理空格、TAB、CR、LF。</p>
+<pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
+a='  hello  '
+str_ltrim a
+printf '&lt;%s&gt;\n' "$a"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/str.sh &gt;/dev/null
+$ a='  hello  '
+$ str_ltrim a
+$ printf '&lt;%s&gt;\n' "$a"
+&lt;hello  &gt;
+</code></pre>
+<h3 id="str_rtrim-var_name-var_name-"><a class="header" href="#str_rtrim-var_name-var_name-"><code>str_rtrim VAR_NAME [VAR_NAME ...]</code></a></h3>
+<p>原地去掉一个或多个变量结尾的 ASCII 空白；只处理空格、TAB、CR、LF。</p>
+<pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
+a='  hello  '
+str_rtrim a
+printf '&lt;%s&gt;\n' "$a"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/str.sh &gt;/dev/null
+$ a='  hello  '
+$ str_rtrim a
+$ printf '&lt;%s&gt;\n' "$a"
+&lt;  hello&gt;
+</code></pre>
 <h2 id="数组arraysh"><a class="header" href="#数组arraysh">数组（<code>array.sh</code>）</a></h2>
 <p>接受数组名的数组辅助函数会直接操作调用方的变量；请传入名称，而不是 <code>"${array[@]}"</code>。除非对应条目另有说明，否则使用的是索引数组。删除辅助函数会 unset 元素而不重新编号，因此会留下空洞。这些辅助函数都不会打印结果；示例会显式打印操作前后的内容（或 <code>REPLY</code> 的值）。原地操作的辅助函数不会设置 <code>REPLY</code>。</p>
 <h3 id="array_sort-array_name"><a class="header" href="#array_sort-array_name"><code>array_sort ARRAY_NAME</code></a></h3>

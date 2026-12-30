@@ -8640,6 +8640,51 @@ rc=0 REPLY=bar 22
 $ str_grep_first_line "$text" 'zzz'; printf 'rc=%s REPLY=[%s]\n' "$?" "$REPLY"
 rc=1 REPLY=[]
 </code></pre>
+<h3 id="str_trim-var_name-var_name-"><a class="header" href="#str_trim-var_name-var_name-"><code>str_trim VAR_NAME [VAR_NAME ...]</code></a></h3>
+<p>Trims leading and trailing ASCII whitespace (space, tab, CR and LF) from one
+or more named variables in place. The arguments are variable names. It does not
+set <code>REPLY</code>, and returns 0 on success.</p>
+<pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
+a=$'  hello  '
+b=$'\t world \r\n'
+str_trim a b
+printf '&lt;%s&gt; &lt;%s&gt;\n' "$a" "$b"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/str.sh &gt;/dev/null
+$ a=$'  hello  '
+$ b=$'\t world \r\n'
+$ str_trim a b
+$ printf '&lt;%s&gt; &lt;%s&gt;\n' "$a" "$b"
+&lt;hello&gt; &lt;world&gt;
+</code></pre>
+<h3 id="str_ltrim-var_name-var_name-"><a class="header" href="#str_ltrim-var_name-var_name-"><code>str_ltrim VAR_NAME [VAR_NAME ...]</code></a></h3>
+<p>Trims leading ASCII whitespace (space, tab, CR and LF) from one or more named
+variables in place.</p>
+<pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
+a='  hello  '
+str_ltrim a
+printf '&lt;%s&gt;\n' "$a"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/str.sh &gt;/dev/null
+$ a='  hello  '
+$ str_ltrim a
+$ printf '&lt;%s&gt;\n' "$a"
+&lt;hello  &gt;
+</code></pre>
+<h3 id="str_rtrim-var_name-var_name-"><a class="header" href="#str_rtrim-var_name-var_name-"><code>str_rtrim VAR_NAME [VAR_NAME ...]</code></a></h3>
+<p>Trims trailing ASCII whitespace (space, tab, CR and LF) from one or more named
+variables in place.</p>
+<pre><code class="language-bash">. ./src/bashlib/str.sh &gt;/dev/null
+a='  hello  '
+str_rtrim a
+printf '&lt;%s&gt;\n' "$a"
+</code></pre>
+<pre><code class="language-console">$ . ./src/bashlib/str.sh &gt;/dev/null
+$ a='  hello  '
+$ str_rtrim a
+$ printf '&lt;%s&gt;\n' "$a"
+&lt;  hello&gt;
+</code></pre>
 <h2 id="arrays-arraysh"><a class="header" href="#arrays-arraysh">Arrays (<code>array.sh</code>)</a></h2>
 <p>Array helpers that accept an array name operate on the caller’s variable; pass
 the name, not <code>"${array[@]}"</code>. Indexed arrays are used unless the entry says
