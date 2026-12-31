@@ -2015,7 +2015,7 @@ x_rebuild_from_dump ()
     fi
 
     local -a tr_path_stack=("$X") tr_leafs=() tr_qinfo=()
-    local -A tr_array_indexs=()
+    local -iA tr_array_indexs=()
     # tr_type
     #   a_tree 数组树
     #   d_tree 字典树

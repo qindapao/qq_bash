@@ -103,24 +103,56 @@ var_attr ()
 }
 
 #-------------------------------------------------------------------------------
+# var_to_str <var_name> [attrs] [indent] [bitmap] [exclude...]
+# attrs 为空时校验变量名并现场探测；调用方传入时直接使用，不再校验或读取属性。
+var_to_str ()
+{
+    local _var_name=$1 _var_attrs=${2-}
+
+    if [[ -z "$_var_attrs" ]] ; then
+        if [[ "$_var_name" != [A-Za-z_]*([A-Za-z0123456789_]) ]] ; then
+            REPLY="$_var_name(?) = <var name error>"
+            return 1
+        fi
+        var_attr "$_var_name" ; _var_attrs=$REPLY
+    fi
+    if [[ "$_var_attrs" == '?' ]] ; then
+        REPLY="$_var_name(?) = <unset>"
+        return 0
+    fi
+
+    if [[ "$_var_attrs" == *A* ]] ; then
+        var_assoc_to_str "$_var_name" "$_var_attrs" "${@:3}" || return $?
+    elif [[ "$_var_attrs" == *a* ]] ; then
+        var_arr_to_str "$_var_name" "$_var_attrs" "${@:3}" || return $?
+    else
+        var_str_to_str "$_var_name" "$_var_attrs" "${@:3}" || return $?
+    fi
+}
+
+#-------------------------------------------------------------------------------
 # 格式化关联数组的一个条目，不含标头。供有序/无序关联数组打印共用。
-_var_print_assoc_entry ()
+var_assoc_item_to_str ()
 {
     local _var_name=$1 _var_key=$2 _var_indent=$3 _var_bitmap=$4
     local -n _var_ref=$_var_name
     local _var_k_e _var_v_e _var_k_last_line _var_last_line_width _var_pad
 
     str_escape_keep_nl "$_var_key" ; _var_k_e=$REPLY
-    # 转换键的换行符
-    _var_k_e=${_var_k_e//$'\n'/$'\n'"$_var_indent|"}
+    # 只有多行键才需要转换续行缩进
+    if [[ "$_var_k_e" == *$'\n'* ]] ; then
+        _var_k_e=${_var_k_e//$'\n'/$'\n'"$_var_indent|"}
+    fi
     if ((_var_bitmap & 2)) ; then
         str_escape_keep_nl "${_var_ref[$_var_key]}" ; _var_v_e=$REPLY
         _var_k_e="$_var_indent[$_var_k_e] =>"
-        _var_k_last_line=${_var_k_e##*$'\n'}
-        str_display_width "$_var_k_last_line" ; _var_last_line_width=$REPLY
-        printf -v _var_pad '%*s' "$_var_last_line_width" ''
-        # 处理值里面的多行情况
-        _var_v_e=${_var_v_e//$'\n'/$'\n'"$_var_pad|"}
+        # 只有多行值才需要计算续行对齐宽度
+        if [[ "$_var_v_e" == *$'\n'* ]] ; then
+            _var_k_last_line=${_var_k_e##*$'\n'}
+            str_display_width "$_var_k_last_line" ; _var_last_line_width=$REPLY
+            printf -v _var_pad '%*s' "$_var_last_line_width" ''
+            _var_v_e=${_var_v_e//$'\n'/$'\n'"$_var_pad|"}
+        fi
         REPLY="${_var_k_e} ${_var_v_e}"
     else
         _var_k_e="$_var_indent[$_var_k_e]"
@@ -129,12 +161,12 @@ _var_print_assoc_entry ()
 }
 
 #-------------------------------------------------------------------------------
-var_print_assoc ()
+var_assoc_to_str ()
 {
 
     REPLY=
     local -n _var_ref=$1
-    local _var_attrs=$2
+    local _var_attrs=${2-}
     local _var_indent_cnt=${3:-4}
     # 第四个参数控制打印属性；与 x_dump 共享 bit1/bit3，bit0/bit2 保留：
     #   0: 保留（x 的节点 ID，变量打印不使用）
@@ -176,7 +208,7 @@ var_print_assoc ()
     fi
     for _var_key in "${_var_key_list[@]}" ; do
         ((_var_k_need_exclude)) && ((_var_exclude_map[$_var_key])) && continue
-        _var_print_assoc_entry "$1" "$_var_key" "$_var_indent" "$_var_bitmap" ||
+        var_assoc_item_to_str "$1" "$_var_key" "$_var_indent" "$_var_bitmap" ||
             return $?
         _var_entry=$REPLY
         [[ -n "$_var_out_str" ]] && _var_out_str+=$'\n'
@@ -187,11 +219,11 @@ var_print_assoc ()
 }
 
 #-------------------------------------------------------------------------------
-var_print_arr ()
+var_arr_to_str ()
 {
     REPLY=
     local -n _var_ref=$1
-    local _var_attrs=$2
+    local _var_attrs=${2-}
     local _var_indent_cnt=${3:-4}
 
     if [[ -z "$_var_attrs" ]] ; then
@@ -202,27 +234,32 @@ var_print_arr ()
         die ERR "var:$1 is not index array."
         return 1
     }
-    local _var_key _var_v_e _var_out_str _var_pad _var_indent
+    local _var_key= _var_v_e _var_out_str _var_pad _var_indent
+    local -i _var_key_width=0 _var_pre_key_width=-1
     printf -v _var_indent '%*s' "$_var_indent_cnt" ''
 
     _var_out_str="$1($_var_attrs):"
     for _var_key in "${!_var_ref[@]}" ; do
+        _var_key_width=${#_var_key}
         str_escape_keep_nl "${_var_ref[_var_key]}" ; _var_v_e=$REPLY
-        printf -v _var_pad '%*s' "$((4+${#_var_key}+_var_indent_cnt))" ''
+        if ((_var_key_width != _var_pre_key_width)) ; then
+            printf -v _var_pad '%*s' "$((4+_var_key_width+_var_indent_cnt))" ''
+        fi
         _var_v_e=${_var_v_e//$'\n'/$'\n'"$_var_pad|"}
         _var_out_str+=$'\n'"$_var_indent[${_var_key}] = $_var_v_e"
+        _var_pre_key_width=$_var_key_width
     done
 
     REPLY=$_var_out_str
 }
 
 #-------------------------------------------------------------------------------
-var_print_str ()
+var_str_to_str ()
 {
 
     REPLY=
     local -n _var_ref=$1
-    local _var_attrs=$2
+    local _var_attrs=${2-}
 
     if [[ -z "$_var_attrs" ]] ; then
         var_attr "$1" ; _var_attrs=$REPLY
@@ -237,8 +274,10 @@ var_print_str ()
     local _var_v_e _var_pad _var_out_str
 
     str_escape_keep_nl "$_var_ref" ; _var_v_e=$REPLY
-    printf -v _var_pad '%*s' "$((${#1}+${#_var_attrs}+4))" ''
-    _var_v_e=${_var_v_e//$'\n'/$'\n'"$_var_pad|"}
+    if [[ "$_var_v_e" == *$'\n'* ]] ; then
+        printf -v _var_pad '%*s' "$((${#1}+${#_var_attrs}+4))" ''
+        _var_v_e=${_var_v_e//$'\n'/$'\n'"$_var_pad|"}
+    fi
     _var_out_str="$1($_var_attrs) = $_var_v_e"
 
     REPLY=$_var_out_str

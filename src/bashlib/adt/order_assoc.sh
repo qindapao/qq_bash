@@ -171,7 +171,7 @@ OrderAssoc_print ()
         var_attr "$1" ; out="$1($REPLY):"
     fi
     for key in "${keys[@]}" ; do
-        _var_print_assoc_entry "$1" "$key" "$indent_str" "$mask" || return $?
+        var_assoc_item_to_str "$1" "$key" "$indent_str" "$mask" || return $?
         [[ -n "$out" ]] && out+=$'\n'
         out+="$REPLY"
     done

@@ -418,7 +418,8 @@ declare -gA XO_OBJ_POOL=()
 declare -gi XO_OBJ_SEQ=10
 
 # -------------------资源回收-----------------------
-declare -gA XO_RES_COUNT=() XO_RES_MARKET=() XO_RES_LIMIT=()
+declare -gA XO_RES_MARKET=()
+declare -giA XO_RES_COUNT=() XO_RES_LIMIT=()
 # 回收市场默认容量
 declare -gi XO_RES_LIMIT_DEFAULT=512
 
@@ -512,12 +513,12 @@ Base_print_meta () {
     printf '%s ->\n' "$1"
     printf -v indent_str '%*s' "$indent" ''
     for key in "${meta_keys[@]}" ; do
-        _var_print_assoc_entry "$1" "$key" "$indent_str" 2 || return $?
+        var_assoc_item_to_str "$1" "$key" "$indent_str" 2 || return $?
         printf '%s\n' "$REPLY"
     done
     key="{OBJMIX}$X"
     if [[ -n "${self[$key]+_}" ]] ; then
-        _var_print_assoc_entry "$1" "$key" "$indent_str" 2 || return $?
+        var_assoc_item_to_str "$1" "$key" "$indent_str" 2 || return $?
         printf '%s\n' "$REPLY"
     fi
 }
@@ -535,7 +536,7 @@ Base_print () {
 
     xo_call "$1" print_meta "$indent"
 
-    var_print_assoc "$1" '' "$indent" "$mask" "${!XO_FLAT_META[@]}" || return $?
+    var_assoc_to_str "$1" '' "$indent" "$mask" "${!XO_FLAT_META[@]}" || return $?
     [[ -n "$REPLY" ]] && printf '%s\n' "$REPLY"
 }
 

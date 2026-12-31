@@ -1,7 +1,13 @@
 declare -gA _BASHLIB_IMPORTED
 ((_BASHLIB_IMPORTED[grammar]++)) && return 0
 
-declare -gA BASH_GRAMMAR=()
+declare -giA BASH_GRAMMAR=()
+# 诊断输出颜色。只用于 stderr；日志文件必须写原始文本，不写 ANSI。
+readonly _COLOR_RESET=$'\033[0m'
+readonly _COLOR_ERROR=$'\033[38;5;196m'
+readonly _COLOR_WARN=$'\033[38;5;208m'
+readonly _COLOR_INFO=$'\033[38;5;33m'
+readonly _COLOR_DEBUG=$'\033[38;5;45m'
 # 字母 range（[A-Za-z]）按 ASCII 解释；数字仍必须在模式中显式枚举。
 shopt -s globasciiranges
 
@@ -40,12 +46,13 @@ shopt -s globasciiranges
 die ()
 {
     local tag=$1 ; shift
-    printf '%s\n%s\n' "[$tag] $*" "Call stack:" >&2
+    printf '%s%s\n%s\n' "$_COLOR_ERROR" "[$tag] $*" "Call stack:" >&2
     local i
     for ((i=1; i<${#FUNCNAME[@]}; i++)); do
         printf '%3d: %s() at %s:%s\n' "$i" "${FUNCNAME[i]}" \
                "${BASH_SOURCE[i]}" "${BASH_LINENO[i-1]}" >&2
     done
+    printf '%s' "$_COLOR_RESET" >&2
 }
 
 #-------------------------------------------------------------------------------

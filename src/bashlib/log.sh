@@ -40,50 +40,18 @@ declare -g LOG_FILE=${LOG_FILE:-debug.log}
 # --: 后面的所有参数都作为位置参数（消息），不再解析选项。
 log_opts ()
 {
-    local _log_target_opts=$1 _log_target_args=$2
-    local -n _log_parser_opts=$_log_target_opts
-    local -n _log_parser_args=$_log_target_args
-    shift 2
+    local -n _log_parser_opts=$1
+    local -n _log_parser_args=$2
     _log_parser_opts=() ; _log_parser_args=()
 
-    if [[ "${1-}" == '--' ]] ; then
+    if [[ "${3-}" == '--' ]] ; then
         # 只按第一个参数是否为 -- 做短路，不判断参数数量。
-        shift
-        _log_parser_args=("$@")
+        _log_parser_args=("${@:4}")
     else
         # 传递最原始的目标名；别名只在本函数内使用。
         opts_parse "q| Q| c| f|: t|: x|: O|: V|:" \
-            "$_log_target_opts" "$_log_target_args" "$@"
+            "$1" "$2" "${@:3}"
     fi
-}
-
-#-------------------------------------------------------------------------------
-# 把变量格式化成日志文本；标量用 name = 'value'，数组逐项打印。
-_log_var_block ()
-{
-    local _log_name=$1
-    local _log_attrs _log_out
-
-    if [[ "$_log_name" != [A-Za-z_]*([A-Za-z0123456789_]) ]] ; then
-        REPLY="$_log_name(?) = <unset>"
-        return 0
-    fi
-
-    var_attr "$_log_name" ; _log_attrs=$REPLY
-    if [[ "$_log_attrs" == '?' ]] ; then
-        REPLY="$_log_name(?) = <unset>"
-        return 0
-    fi
-
-    local _log_pad= _log_last_line= _log_last_line_width=
-    if [[ "$_log_attrs" == *A* ]] ; then
-        var_print_assoc "$_log_name" ; _log_out=$REPLY
-    elif [[ "$_log_attrs" == *a* ]] ; then
-        var_print_arr "$_log_name" ; _log_out=$REPLY
-    else
-        var_print_str "$_log_name" ; _log_out=$REPLY
-    fi
-    REPLY=$_log_out
 }
 
 # 捕获 x_dump / 对象 print 的标准输出；Bash 5.3+ 用透明命令替换。
@@ -120,7 +88,7 @@ log_call_trace ()
                 ;;
         esac
         ((_log_n++))
-        printf -v _log_tmp '    %03d %s() at %s:%s\n' \
+        printf -v _log_tmp '%3d: %s() at %s:%s\n' \
             "$_log_n" "$_log_fn" \
             "${BASH_SOURCE[$_log_i]}" \
             "${BASH_LINENO[_log_i-1]}"
@@ -135,27 +103,42 @@ _log ()
     local _log_lvl=$1 _log_default_trace=$2
     shift 2
 
-    local -A _log_opts=()
     local -a _log_args=()
-    log_opts _log_opts _log_args "$@" || return 1
-
     local -i _log_mode=3
-    if [[ -n "${_log_opts[q]+_}" ]] ; then
-        if [[ -n "${_log_opts[Q]+_}" ]] ; then
-            die ERR "log: -q and -Q are mutually exclusive"
-            return 1
+    local _log_file=$LOG_FILE
+    local _log_tag=tag
+    local -i _log_with_trace=$_log_default_trace
+    local -i _log_has_opts=0
+
+    if [[ "${1-}" == '--' ]] ; then
+        # 第一个参数就是 --：后面全是位置参数，没有任何选项可解析。
+        shift
+        _log_args=("$@")
+    else
+        local -A _log_opts=()
+        log_opts _log_opts _log_args "$@" || return 1
+        _log_has_opts=1
+
+        if [[ -n "${_log_opts[q]+_}" ]] ; then
+            if [[ -n "${_log_opts[Q]+_}" ]] ; then
+                die ERR "log: -q and -Q are mutually exclusive"
+                return 1
+            fi
+            _log_mode=2
+        elif [[ -n "${_log_opts[Q]+_}" ]] ; then
+            _log_mode=1
         fi
-        _log_mode=2
-    elif [[ -n "${_log_opts[Q]+_}" ]] ; then
-        _log_mode=1
+
+        _log_file=${_log_opts[f]-$LOG_FILE}
+        _log_tag=${_log_opts[t]-tag}
+        if [[ -n "${_log_opts[c]+_}" ]] ; then
+            _log_with_trace=1
+        fi
     fi
 
-    local _log_file=${_log_opts[f]-$LOG_FILE}
     if [[ -z "$_log_file" ]] ; then
         ((_log_mode &= ~2))
     fi
-
-    local _log_tag=${_log_opts[t]-tag}
 
     # 位置参数按 "$*" 语义用空格连接；不设置局部 IFS，避免遮蔽用户 IFS。
     local -a _log_parts=()
@@ -168,45 +151,41 @@ _log ()
         [[ -n "$_log_part" ]] && _log_parts+=("$_log_part")
     fi
 
-    if [[ -n "${_log_opts[V]+_}" ]] ; then
-        local _log_var
-        for _log_var in ${_log_opts[V]} ; do
-            _log_var_block "$_log_var"
-            [[ -n "$REPLY" ]] && _log_parts+=("$REPLY")
-        done
+    if ((_log_has_opts)) ; then
+        if [[ -n "${_log_opts[V]+_}" ]] ; then
+            local _log_var
+            for _log_var in ${_log_opts[V]} ; do
+                var_to_str "$_log_var" ; _log_parts+=("$REPLY")
+            done
+        fi
+
+        if [[ -n "${_log_opts[x]+_}" ]] ; then
+            local _log_tree
+            for _log_tree in ${_log_opts[x]} ; do
+                _log_x_dump "$_log_tree"
+                [[ -n "$REPLY" ]] && _log_parts+=("$REPLY")
+            done
+        fi
+
+        if [[ -n "${_log_opts[O]+_}" ]] ; then
+            local _log_obj
+            for _log_obj in ${_log_opts[O]} ; do
+                _log_obj_print "$_log_obj"
+                [[ -n "$REPLY" ]] && _log_parts+=("$REPLY")
+            done
+        fi
     fi
 
-    if [[ -n "${_log_opts[x]+_}" ]] ; then
-        local _log_tree
-        for _log_tree in ${_log_opts[x]} ; do
-            _log_x_dump "$_log_tree"
-            [[ -n "$REPLY" ]] && _log_parts+=("$REPLY")
-        done
-    fi
-
-    if [[ -n "${_log_opts[O]+_}" ]] ; then
-        local _log_obj
-        for _log_obj in ${_log_opts[O]} ; do
-            _log_obj_print "$_log_obj"
-            [[ -n "$REPLY" ]] && _log_parts+=("$REPLY")
-        done
-    fi
-
-    local -i _log_with_trace=$_log_default_trace
-    if [[ -n "${_log_opts[c]+_}" ]] ; then
-        _log_with_trace=1
-    fi
     if ((_log_with_trace)) ; then
         log_call_trace
         [[ -n "$REPLY" ]] && _log_parts+=("$REPLY")
     fi
 
-    local _log_msg='' _log_part_join
+    local _log_msg=''
     if ((${#_log_parts[@]})) ; then
-        _log_msg=${_log_parts[0]}
-        for _log_part_join in "${_log_parts[@]:1}" ; do
-            _log_msg+=$'\n'"$_log_part_join"
-        done
+        printf -v _log_msg '%s\n' "${_log_parts[@]}"
+        # printf 在每个 part 后都会补换行；去掉最后一个，保持拼接语义
+        _log_msg=${_log_msg%$'\n'}
     fi
 
     local _log_ts
@@ -218,7 +197,17 @@ _log ()
     printf -v _log_line '[%s] [%-4s] [%s] [%s] %s\n' \
         "$_log_ts" "$_log_lvl" "$_log_tag" "$_log_caller" "$_log_msg"
 
-    ((_log_mode & 1)) && printf '%s' "$_log_line" >&2
+    local _log_color=
+    case "$_log_lvl" in
+        ERR)  _log_color=$_COLOR_ERROR ;;
+        WARN) _log_color=$_COLOR_WARN ;;
+        INFO) _log_color=$_COLOR_INFO ;;
+        DBG)  _log_color=$_COLOR_DEBUG ;;
+    esac
+
+    if ((_log_mode & 1)) ; then
+        printf '%s%s%s' "$_log_color" "$_log_line" "$_COLOR_RESET" >&2
+    fi
     if ((_log_mode & 2)) && [[ -n "$_log_file" ]] ; then
         printf '%s' "$_log_line" >>"$_log_file"
     fi

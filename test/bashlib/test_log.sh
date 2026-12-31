@@ -65,6 +65,12 @@ check_file_empty () {
     check "$label" "" "$content"
 }
 
+check_line_count () {
+    local label=$1 want=$2 got
+    got=$(wc -l < "$LOG_FILE")
+    check "$label" "$want" "$got"
+}
+
 check_err_empty () {
     local label=$1 content
     content=$(<"$ERR_FILE")
@@ -153,6 +159,7 @@ test_message_and_shortcut ()
     clear_log
     log_info -q -- 'a' '' 'b'
     check_contains 'positional args join with spaces' '] a  b'
+    check_line_count 'one message contributes one newline' 1
 
     clear_log
     log_info -q -- -q -Q -f x
@@ -262,6 +269,35 @@ test_levels ()
     LOG_LEVEL=4
 }
 
+test_colors ()
+{
+    local esc=$'\033'
+
+    clear_log
+    log_info 'colored' 2>"$ERR_FILE"
+    check_contains 'color message in file' 'colored'
+    check_err_contains 'info stderr color' "${esc}[38;5;33m"
+    check_err_contains 'stderr color reset' "${esc}[0m"
+    check_not_contains 'file has no ANSI' "$esc"
+
+    clear_log
+    log_dbg -Q 'dbg' 2>"$ERR_FILE"
+    check_err_contains 'dbg stderr color' "${esc}[38;5;45m"
+
+    clear_log
+    log_warn -Q 'warn' 2>"$ERR_FILE"
+    check_err_contains 'warn stderr color' "${esc}[38;5;208m"
+
+    clear_log
+    log_err -Q 'err' 2>"$ERR_FILE"
+    check_err_contains 'err stderr color' "${esc}[38;5;196m"
+
+    clear_log
+    die ERR 'die color' 2>"$ERR_FILE"
+    check_err_contains 'die stderr color' "${esc}[38;5;196m"
+    check_err_contains 'die stderr reset' "${esc}[0m"
+}
+
 test_variables ()
 {
     local scalar='hello world' empty_scalar=''
@@ -286,7 +322,7 @@ test_variables ()
     check_contains 'empty assoc header' 'empty_map(A):'
     check_not_contains 'empty assoc not scalar' 'empty_map(-) ='
     check_contains 'unset variable' 'missing(?) = <unset>'
-    check_contains 'invalid variable name' 'bad-name(?) = <unset>'
+    check_contains 'invalid variable name' 'bad-name(?) = <var name error>'
 
     clear_log
     log_info -q -V IFS -- ifs
@@ -369,6 +405,7 @@ test_trace ()
     clear_log
     trace_info
     check_contains 'info -c has trace' 'Call stack:'
+    check_contains 'trace frame format' '  1: trace_info() at '
     check_contains 'trace contains caller' 'trace_info()'
     check_not_contains 'trace hides log_info' 'log_info()'
     check_not_contains 'trace hides _log' '_log()'
@@ -379,6 +416,11 @@ test_trace ()
     check_contains 'err trace contains caller' 'trace_err()'
     check_not_contains 'err trace hides log_err' 'log_err()'
     check_not_contains 'err trace hides _log' '_log()'
+
+    clear_log
+    log_err -- 'trace err dash' 2>"$ERR_FILE"
+    check_contains 'err -- default trace' 'Call stack:'
+    check_contains 'err -- trace caller' 'test_trace()'
 
     clear_log
     no_trace
@@ -441,6 +483,7 @@ test_message_and_shortcut
 test_log_opts_parser
 test_tags
 test_levels
+test_colors
 test_variables
 test_multiline_variables
 test_shadowing

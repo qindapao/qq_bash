@@ -3,6 +3,9 @@ declare -gA _BASHLIB_IMPORTED
 
 . "${BASH_SOURCE[0]%/*}/grammar.sh" || return 1
 
+# TODO: 按 SPEC 缓存解析后的选项定义元数据（六个映射和 _short_str），
+#       避免 log 等重复调用每次重建；实现前先做端到端基准。
+
 # 由于是底层原子模块，只默认使用 _ 变量名防呆,调用者引用变量不要用 _ 开头
 #
 # opts_parse SPEC OPTS_ASSOC REMAINDER_ARRAY [ARG...]
@@ -113,8 +116,8 @@ opts_parse ()
           OPTIND=1 OPTARG _opt _short_str=':' _safe_value \
           _item _short _long _suffix _value _raw _label _key _word
     local -i _has_arg _repeat _has_eq
-    local -A _l_2_s=() _s_2_l=() _l_has_arg=() _l_repeat=() \
-             _s_has_arg=() _s_repeat=()
+    local -A _l_2_s=() _s_2_l=()
+    local -iA _l_has_arg=() _l_repeat=() _s_has_arg=() _s_repeat=()
 
     # _opts 不能初始化为空，因为参数可能有默认值，默认值必须在参数解析前完成
     _args=() ; shift 3
