@@ -323,9 +323,9 @@ test_multiline_variables ()
     check_contains 'assoc multiline value' \
         $'m_mvalue(A):\n    [key] => line1\n            |line2'
     check_contains 'assoc multiline key' \
-        $'m_mkey(A):\n    [key\n|    line] => single'
+        $'m_mkey(A):\n    [key\n    |line] => single'
     check_contains 'assoc multiline key/value' \
-        $'m_mixed(A):\n    [key\n|    line] => line1\n             |line2'
+        $'m_mixed(A):\n    [key\n    |line] => line1\n             |line2'
     check_contains 'readonly scalar attr' 'ro(r) = fixed'
 }
 

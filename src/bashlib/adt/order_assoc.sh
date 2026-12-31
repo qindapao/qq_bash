@@ -151,7 +151,8 @@ OrderAssoc_compact ()
 
 # 按顺序数组输出业务键；默认保持插入顺序，不输出内部簿记字段。
 # 参数与 Base_print 一致：print <obj> [indent] [mask]
-# bit1=输出值，bit3=显示时按 key 排序；默认 0b0010（只输出值，保持顺序）。
+# bit1=输出值，bit3=显示时按 key 排序，bit4=变量标头；
+# 默认 0b0010（只输出值，保持插入顺序）。
 OrderAssoc_print ()
 {
     local -n self=$1
@@ -159,20 +160,22 @@ OrderAssoc_print ()
     local -i mask=${3:-$((2#0010))}
     local -n order=${self[$X|order]}
     local -a keys=("${order[@]}")
-    local pad key
+    local indent_str out='' key
 
     # 还是应该把基本的元键打印出来
     xo_call "$1" print_meta "$indent"
 
-    printf -v pad '%*s' "$indent" ''
     (( mask & 8 )) && array_sort keys
+    printf -v indent_str '%*s' "$indent" ''
+    if (( mask & 16 )) ; then
+        var_attr "$1" ; out="$1($REPLY):"
+    fi
     for key in "${keys[@]}" ; do
-        if (( mask & 2 )) ; then
-            printf '%s%s => %s\n' "$pad" "${key@Q}" "${self[$key]@Q}"
-        else
-            printf '%s%s\n' "$pad" "${key@Q}"
-        fi
+        _var_print_assoc_entry "$1" "$key" "$indent_str" "$mask" || return $?
+        [[ -n "$out" ]] && out+=$'\n'
+        out+="$REPLY"
     done
+    [[ -n "$out" ]] && printf '%s\n' "$out"
 }
 
 # ------------------------------------------------------------------------------

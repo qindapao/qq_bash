@@ -45,10 +45,10 @@ xo_obj_born_named OBJ_printx PrintX || { echo 'FAIL: born tree' ; exit 1 ; }
 
 out=$(xo_call OBJ_print print 2 10)
 want="OBJ_print ->
-  \$'{CLS}\\034' => 'PrintObj'
-  \$'{SUP}\\034' => 'Base'
-  \$'{FLT}\\034' => '1'
-  \$'{MIX}\\034' => ''
+  [{CLS}\\u001c] => PrintObj
+  [{SUP}\\u001c] => Base
+  [{FLT}\\u001c] => 1
+  [{MIX}\\u001c] => 
   [a] => 1
   [b] => 2
   [c] => 3"
@@ -56,10 +56,10 @@ check 'sorted values, indent 2' "$want" "$out"
 
 out=$(xo_call OBJ_print print 0 8)
 want="OBJ_print ->
-\$'{CLS}\\034' => 'PrintObj'
-\$'{SUP}\\034' => 'Base'
-\$'{FLT}\\034' => '1'
-\$'{MIX}\\034' => ''
+[{CLS}\\u001c] => PrintObj
+[{SUP}\\u001c] => Base
+[{FLT}\\u001c] => 1
+[{MIX}\\u001c] => 
 [a]
 [b]
 [c]"
@@ -67,26 +67,26 @@ check 'keys only, default sort' "$want" "$out"
 
 out=$(xo_call OBJ_print print)
 want="OBJ_print ->
-    \$'{CLS}\\034' => 'PrintObj'
-    \$'{SUP}\\034' => 'Base'
-    \$'{FLT}\\034' => '1'
-    \$'{MIX}\\034' => ''
+    [{CLS}\\u001c] => PrintObj
+    [{SUP}\\u001c] => Base
+    [{FLT}\\u001c] => 1
+    [{MIX}\\u001c] => 
     [a] => 1
     [b] => 2
     [c] => 3"
 check 'defaults: indent 4 + sort' "$want" "$out"
 
-out=$(xo_call OBJ_print print 0 11)
+out=$(xo_call OBJ_print print 0 26)
 want="OBJ_print ->
-\$'{CLS}\\034' => 'PrintObj'
-\$'{SUP}\\034' => 'Base'
-\$'{FLT}\\034' => '1'
-\$'{MIX}\\034' => ''
+[{CLS}\\u001c] => PrintObj
+[{SUP}\\u001c] => Base
+[{FLT}\\u001c] => 1
+[{MIX}\\u001c] => 
 OBJ_print(A):
 [a] => 1
 [b] => 2
 [c] => 3"
-check 'header bit adds variable header' "$want" "$out"
+check 'header bit4 adds variable header' "$want" "$out"
 
 out=$(xo_call OBJ_printx print)
 p_cls=${out%%"{CLS}"*}
@@ -113,10 +113,10 @@ else
 fi
 
 out=$(xo_call OBJ_printx print_meta)
-if [[ "$out" == *"\$'{CLS}\\034' => 'PrintX'"* &&
-      "$out" == *"\$'{SUP}\\034' => 'BaseX'"* &&
-      "$out" == *"\$'{FLT}\\034' => '0'"* &&
-      "$out" == *"\$'{MIX}\\034' => ''"* &&
+if [[ "$out" == *"[{CLS}\\u001c] => PrintX"* &&
+      "$out" == *"[{SUP}\\u001c] => BaseX"* &&
+      "$out" == *"[{FLT}\\u001c] => 0"* &&
+      "$out" == *"[{MIX}\\u001c] => "* &&
       "$out" != *"{AAA}"* ]]; then
     printf '  ok   %-36s\n' 'BaseX_print_meta prints only meta'
 else

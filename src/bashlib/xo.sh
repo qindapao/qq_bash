@@ -504,24 +504,30 @@ declare -gA BaseObj=(
 Base_print_meta () {
     local -n self=$1
     local indent=${2:-4}
+    local indent_str key
+    local -a meta_keys=(
+        "{CLS}$X" "{SUP}$X" "{FLT}$X" "{MIX}$X"
+    )
 
-    local pad key
-    printf "%s ->\n" "$1"
-    printf -v pad '%*s' "$indent" ''
-    for key in "{CLS}$X" "{SUP}$X" "{FLT}$X" "{MIX}$X" ; do
-        printf '%s%s => %s\n' "$pad" "${key@Q}" "${self[$key]@Q}"
+    printf '%s ->\n' "$1"
+    printf -v indent_str '%*s' "$indent" ''
+    for key in "${meta_keys[@]}" ; do
+        _var_print_assoc_entry "$1" "$key" "$indent_str" 2 || return $?
+        printf '%s\n' "$REPLY"
     done
     key="{OBJMIX}$X"
-    [[ -n "${self[$key]+_}" ]] &&
-        printf '%s%s => %s\n' "$pad" "${key@Q}" "${self[$key]@Q}"
+    if [[ -n "${self[$key]+_}" ]] ; then
+        _var_print_assoc_entry "$1" "$key" "$indent_str" 2 || return $?
+        printf '%s\n' "$REPLY"
+    fi
 }
 
 #-------------------------------------------------------------------------------
 
 # 扁平对象的调试打印。
 # 参数与 BaseX_print 一致：print <obj> [indent] [mask]
-# mask 位域与 x_dump 对齐：
-#   bit0=标头，bit1=值，bit2=保留，bit3=key 排序
+# mask 与 x_dump 共享 bit1/bit3；bit0/bit2 对扁平对象无意义：
+#   bit1=值，bit2=保留，bit3=key 排序，bit4=变量标头（扩展位）
 # 默认 0b1010：不重复标头（print_meta 已打印对象头），打印值并排序。
 Base_print () {
     local indent=${2:-4}

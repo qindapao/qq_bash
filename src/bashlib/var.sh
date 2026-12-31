@@ -5,6 +5,10 @@ declare -gA _BASHLIB_IMPORTED
 . "${BASH_SOURCE[0]%/*}/str.sh"
 . "${BASH_SOURCE[0]%/*}/array.sh"
 
+# 变量的 dump 字符串严格上来说是完全支持无损的反向还原的，但是现实中没有多大
+# 意义，所以没有实现。如果想反向还原最快的方式是直接 declare -p
+# 需要还原的时候直接source进来
+
 #-------------------------------------------------------------------------------
 
 # var_bitmap_unpack <bitmap> <var:bit> <var:bit> ...
@@ -99,6 +103,32 @@ var_attr ()
 }
 
 #-------------------------------------------------------------------------------
+# 格式化关联数组的一个条目，不含标头。供有序/无序关联数组打印共用。
+_var_print_assoc_entry ()
+{
+    local _var_name=$1 _var_key=$2 _var_indent=$3 _var_bitmap=$4
+    local -n _var_ref=$_var_name
+    local _var_k_e _var_v_e _var_k_last_line _var_last_line_width _var_pad
+
+    str_escape_keep_nl "$_var_key" ; _var_k_e=$REPLY
+    # 转换键的换行符
+    _var_k_e=${_var_k_e//$'\n'/$'\n'"$_var_indent|"}
+    if ((_var_bitmap & 2)) ; then
+        str_escape_keep_nl "${_var_ref[$_var_key]}" ; _var_v_e=$REPLY
+        _var_k_e="$_var_indent[$_var_k_e] =>"
+        _var_k_last_line=${_var_k_e##*$'\n'}
+        str_display_width "$_var_k_last_line" ; _var_last_line_width=$REPLY
+        printf -v _var_pad '%*s' "$_var_last_line_width" ''
+        # 处理值里面的多行情况
+        _var_v_e=${_var_v_e//$'\n'/$'\n'"$_var_pad|"}
+        REPLY="${_var_k_e} ${_var_v_e}"
+    else
+        _var_k_e="$_var_indent[$_var_k_e]"
+        REPLY=$_var_k_e
+    fi
+}
+
+#-------------------------------------------------------------------------------
 var_print_assoc ()
 {
 
@@ -106,13 +136,14 @@ var_print_assoc ()
     local -n _var_ref=$1
     local _var_attrs=$2
     local _var_indent_cnt=${3:-4}
-    # 第四个参数控制打印属性，位域与 x_dump 对齐：
-    #   0: 1打印标头 0不打印标头（对应 x 的 ID）
+    # 第四个参数控制打印属性；与 x_dump 共享 bit1/bit3，bit0/bit2 保留：
+    #   0: 保留（x 的节点 ID，变量打印不使用）
     #   1: 1打印值 0只打印键
-    #   2: 保留（对应 x 的数组下标，扁平变量打印不使用）
+    #   2: 保留（x 的数组下标，变量打印不使用）
     #   3: 1开启键排序 0关闭键排序
-    # 默认 0b0011: 打印标头和值，不排序
-    local _var_bitmap=${4:-$((2#0011))}
+    #   4: 1打印标头 0不打印标头（变量打印扩展位，不与 x 的 ID 混用）
+    # 默认 0b10010: 打印标头和值，不排序
+    local _var_bitmap=${4:-$((2#10010))}
     # 后面的参数是排除列表，在排除列表中的键不打印
     local -Ai _var_exclude_map=()
     local -i _var_k_need_exclude=0
@@ -131,8 +162,7 @@ var_print_assoc ()
         return 1
     }
 
-    local _var_key _var_k_e _var_v_e _var_k_last_line _var_out_str \
-          _var_last_line_width _var_pad _var_indent
+    local _var_key _var_out_str _var_indent _var_entry
     printf -v _var_indent '%*s' "$_var_indent_cnt" ''
 
     local -a _var_key_list=("${!_var_ref[@]}")
@@ -141,29 +171,16 @@ var_print_assoc ()
     fi
 
     _var_out_str=
-    if ((_var_bitmap & 1)) ; then
+    if ((_var_bitmap & 16)) ; then
         _var_out_str="$1($_var_attrs):"
     fi
     for _var_key in "${_var_key_list[@]}" ; do
         ((_var_k_need_exclude)) && ((_var_exclude_map[$_var_key])) && continue
-        str_escape_keep_nl "$_var_key" ; _var_k_e=$REPLY
-        # 转换键的换行符
-        _var_k_e=${_var_k_e//$'\n'/$'\n|'"$_var_indent"}
-        if ((_var_bitmap & 2)) ; then
-            str_escape_keep_nl "${_var_ref[$_var_key]}" ; _var_v_e=$REPLY
-            _var_k_e="$_var_indent[$_var_k_e] =>"
-            _var_k_last_line=${_var_k_e##*$'\n'}
-            str_display_width "$_var_k_last_line" ; _var_last_line_width=$REPLY
-            printf -v _var_pad '%*s' "$_var_last_line_width" ''
-            # 处理值里面的多行情况
-            _var_v_e=${_var_v_e//$'\n'/$'\n'"$_var_pad|"}
-            [[ -n "$_var_out_str" ]] && _var_out_str+=$'\n'
-            _var_out_str+="${_var_k_e} ${_var_v_e}"
-        else
-            _var_k_e="$_var_indent[$_var_k_e]"
-            [[ -n "$_var_out_str" ]] && _var_out_str+=$'\n'
-            _var_out_str+="${_var_k_e}"
-        fi
+        _var_print_assoc_entry "$1" "$_var_key" "$_var_indent" "$_var_bitmap" ||
+            return $?
+        _var_entry=$REPLY
+        [[ -n "$_var_out_str" ]] && _var_out_str+=$'\n'
+        _var_out_str+="$_var_entry"
     done
 
     REPLY=$_var_out_str
@@ -212,7 +229,7 @@ var_print_str ()
     fi
 
     # 如果是 数组/关联数组/未设置就报错
-    [[ "$_var_attrs" == *@(a|A|'?')* ]] && {
+    [[ "$_var_attrs" == *[aA'?']* ]] && {
         die ERR "var:$1 is not str."
         return 1
     }

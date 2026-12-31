@@ -63,24 +63,36 @@ check 'update keeps i_b' 1 "${OBJ_oa[$X|i_b]}"
 # print uses order, not the unordered self keys or internal bookkeeping.
 print_out=$(xo_call OBJ_oa print)
 print_expected="OBJ_oa ->
-    \$'{CLS}\\034' => 'OrderAssoc'
-    \$'{SUP}\\034' => 'Base'
-    \$'{FLT}\\034' => '1'
-    \$'{MIX}\\034' => ''
-    'a' => '1'
-    'b' => '22'
-    'c' => '3'"
+    [{CLS}\\u001c] => OrderAssoc
+    [{SUP}\\u001c] => Base
+    [{FLT}\\u001c] => 1
+    [{MIX}\\u001c] => 
+    [a] => 1
+    [b] => 22
+    [c] => 3"
 check 'print preserves order and skips internals' "$print_expected" "$print_out"
 print_keys=$(xo_call OBJ_oa print 0 0)
 print_keys_expected="OBJ_oa ->
-\$'{CLS}\\034' => 'OrderAssoc'
-\$'{SUP}\\034' => 'Base'
-\$'{FLT}\\034' => '1'
-\$'{MIX}\\034' => ''
-'a'
-'b'
-'c'"
+[{CLS}\\u001c] => OrderAssoc
+[{SUP}\\u001c] => Base
+[{FLT}\\u001c] => 1
+[{MIX}\\u001c] => 
+[a]
+[b]
+[c]"
 check 'print can omit values' "$print_keys_expected" "$print_keys"
+
+print_header=$(xo_call OBJ_oa print 0 $((2#10010)))
+print_header_expected="OBJ_oa ->
+[{CLS}\\u001c] => OrderAssoc
+[{SUP}\\u001c] => Base
+[{FLT}\\u001c] => 1
+[{MIX}\\u001c] => 
+OBJ_oa(A):
+[a] => 1
+[b] => 22
+[c] => 3"
+check 'print bit4 adds variable header' "$print_header_expected" "$print_header"
 
 # Empty keys and reserved internal keys.
 OrderAssoc_set OBJ_oa '' x 2>/dev/null ; rc=$?
@@ -172,21 +184,21 @@ check 'sort pre-state order indices' '0 1' "${!sort_order[*]}"
 check 'sort pre-state next' 3 "${OBJ_sort[$X|next]}"
 sort_print_default=$(xo_call OBJ_sort print)
 sort_print_expected="OBJ_sort ->
-    \$'{CLS}\\034' => 'OrderAssoc'
-    \$'{SUP}\\034' => 'Base'
-    \$'{FLT}\\034' => '1'
-    \$'{MIX}\\034' => ''
-    'c' => '30'
-    'a' => '10'"
+    [{CLS}\\u001c] => OrderAssoc
+    [{SUP}\\u001c] => Base
+    [{FLT}\\u001c] => 1
+    [{MIX}\\u001c] => 
+    [c] => 30
+    [a] => 10"
 check 'print keeps current order' "$sort_print_expected" "$sort_print_default"
 sort_print_sorted=$(xo_call OBJ_sort print 4 10)
 sort_print_sorted_expected="OBJ_sort ->
-    \$'{CLS}\\034' => 'OrderAssoc'
-    \$'{SUP}\\034' => 'Base'
-    \$'{FLT}\\034' => '1'
-    \$'{MIX}\\034' => ''
-    'a' => '10'
-    'c' => '30'"
+    [{CLS}\\u001c] => OrderAssoc
+    [{SUP}\\u001c] => Base
+    [{FLT}\\u001c] => 1
+    [{MIX}\\u001c] => 
+    [a] => 10
+    [c] => 30"
 check 'print bit3 sorts displayed keys' "$sort_print_sorted_expected" "$sort_print_sorted"
 check 'print does not change order' 'c a' "${sort_order[*]}"
 check 'print does not change indices' '0 1' "${!sort_order[*]}"
@@ -273,10 +285,10 @@ check 'empty sort order count' 0 "${#sort_order[@]}"
 check 'empty sort next' 0 "${OBJ_sort[$X|next]}"
 empty_print=$(xo_call OBJ_sort print)
 empty_print_expected="OBJ_sort ->
-    \$'{CLS}\\034' => 'OrderAssoc'
-    \$'{SUP}\\034' => 'Base'
-    \$'{FLT}\\034' => '1'
-    \$'{MIX}\\034' => ''"
+    [{CLS}\\u001c] => OrderAssoc
+    [{SUP}\\u001c] => Base
+    [{FLT}\\u001c] => 1
+    [{MIX}\\u001c] => "
 check 'empty object print header only' "$empty_print_expected" "$empty_print"
 
 run_check 'compact empty sort object again' OrderAssoc_compact OBJ_sort

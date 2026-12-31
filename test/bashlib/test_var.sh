@@ -189,22 +189,27 @@ test_case5_var_print_assoc ()
 
     var_print_assoc m3
     var_test_check 'assoc multiline key' \
-        $'m3(A):\n    [key\n|    line] => single' "$REPLY" || failed=1
+        $'m3(A):\n    [key\n    |line] => single' "$REPLY" || failed=1
 
     var_print_assoc m4
     var_test_check 'assoc multiline key and value' \
-        $'m4(A):\n    [key\n|    line] => line1\n             |line2' "$REPLY" || failed=1
+        $'m4(A):\n    [key\n    |line] => line1\n             |line2' "$REPLY" || failed=1
 
     var_print_assoc m1 '' 4 2
     var_test_check 'assoc no header' '    [plain] => single' "$REPLY" || failed=1
 
+    var_print_assoc m1 '' 4 16
+    var_test_check 'assoc keys only with header' \
+        $'m1(A):\n    [plain]' "$REPLY" || failed=1
+
     var_print_assoc m1 '' 4 1
-    var_test_check 'assoc keys only' $'m1(A):\n    [plain]' "$REPLY" || failed=1
+    var_test_check 'assoc bit0 reserved does not add header' \
+        '    [plain]' "$REPLY" || failed=1
 
     var_print_assoc m1 '' 4 0
     var_test_check 'assoc no header keys only' '    [plain]' "$REPLY" || failed=1
 
-    var_print_assoc bitmap_map '' 4 11
+    var_print_assoc bitmap_map '' 4 26
     var_test_check 'assoc sorted values' \
         $'bitmap_map(A):\n    [a] => 1\n    [b] => 2\n    [c] => 3' \
         "$REPLY" || failed=1
@@ -213,7 +218,7 @@ test_case5_var_print_assoc ()
     var_test_check 'assoc sorted values without header' \
         $'    [a] => 1\n    [b] => 2\n    [c] => 3' "$REPLY" || failed=1
 
-    var_print_assoc bitmap_map '' 4 9
+    var_print_assoc bitmap_map '' 4 24
     var_test_check 'assoc sorted keys with header' \
         $'bitmap_map(A):\n    [a]\n    [b]\n    [c]' "$REPLY" || failed=1
 
@@ -221,12 +226,12 @@ test_case5_var_print_assoc ()
     var_test_check 'assoc sorted keys without header' \
         $'    [a]\n    [b]\n    [c]' "$REPLY" || failed=1
 
-    var_print_assoc bitmap_map '' 2 11
+    var_print_assoc bitmap_map '' 2 26
     var_test_check 'assoc custom indent' \
         $'bitmap_map(A):\n  [a] => 1\n  [b] => 2\n  [c] => 3' \
         "$REPLY" || failed=1
 
-    var_print_assoc bitmap_map '' 4 11 b
+    var_print_assoc bitmap_map '' 4 26 b
     var_test_check 'assoc exclude key' \
         $'bitmap_map(A):\n    [a] => 1\n    [c] => 3' "$REPLY" || failed=1
 
@@ -235,9 +240,9 @@ test_case5_var_print_assoc ()
     var_print_assoc empty '' 4 2
     var_test_check 'empty assoc no header no output' '' "$REPLY" || failed=1
 
-    var_print_assoc mixed '' 4 11
+    var_print_assoc mixed '' 4 26
     var_test_check 'assoc mixed single and multiline' \
-        $'mixed(A):\n    [key\n|    line] => single\n    [key\n|    line2] => v1\n              |v2\n    [multi-value] => v1\n                    |v2\n    [plain] => single' \
+        $'mixed(A):\n    [key\n    |line] => single\n    [key\n    |line2] => v1\n              |v2\n    [multi-value] => v1\n                    |v2\n    [plain] => single' \
         "$REPLY" || failed=1
 
     var_test_expect_fail 'assoc rejects array' var_print_assoc idx || failed=1
