@@ -136,32 +136,34 @@ grammar.sh                  根：locale + BASH_GRAMMAR；不 import 任何模�
 ├── binary.sh               原子模块
 ├── float.sh                原子模块
 ├── str.sh                  原子模块
-├── var.sh                  原子模块
+├── var.sh                  原子模块；使用 str.sh、array.sh
 └── x.sh                    x 树核心
     ├── data.sh             dataclass 层；不 source xo
     ├── xe.sh               可选 x 扩展
     ├── xj.sh               可选 JSON 扩展
-    └── xo.sh               对象系统
+    └── xo.sh               对象系统；使用 x.sh、var.sh
         └── xoe.sh          可选快照扩展
 ```
 
 精确的 source 依赖：
 
 ```text
-array.sh, binary.sh, float.sh, str.sh, var.sh -> grammar.sh
+array.sh, binary.sh, float.sh, str.sh -> grammar.sh
+var.sh -> grammar.sh, str.sh, array.sh
 x.sh   -> grammar.sh, array.sh, var.sh, str.sh
 data.sh -> x.sh
 xe.sh  -> x.sh
 xj.sh  -> x.sh
-xo.sh  -> x.sh
+xo.sh  -> x.sh, var.sh
 xoe.sh -> xo.sh
 ```
 
 规则：
 
 - `grammar.sh` 不 import 任何库模块。
-- 当前图里原子模块只依赖 `grammar.sh`，彼此不依赖。这只是当前状态，
-  不是永久禁令。
+- 原子模块可以依赖 `grammar.sh` 和更低层的原子工具模块。当前方向是
+  `var.sh -> str.sh, array.sh`；两者都不反向 import `var.sh`。原子依赖
+  子图应保持无环。
 - `x.sh` 不 import `xe.sh`、`xj.sh`、`xo.sh`、`xoe.sh`。
 - `data.sh` 在 source 层面独立于 `xo.sh`，只依赖 `x.sh`。快照把
   dataclass 当作可选层，不是硬依赖。
@@ -187,11 +189,22 @@ str.sh source array.sh
 `_BASHLIB_IMPORTED` 会截断递归 source，两个模块都能完成定义。但前提是：
 
 - 两个模块的顶层代码都不调用对方尚未定义的函数；
-- 真正的函数调用图无环；
+- 真正的函数调用图不存在互相调用环（有意的自递归允许）；
 - 这个环是有意为之并记录在文档里。
 
 容易做到单向 source 时优先单向，但不要因为 source 有环就直接判死。
 source 有环不等于调用有环。
+
+直接函数调用环可以用 `tools/check_call_cycles.py` 检查：
+
+```bash
+python3 tools/check_call_cycles.py [--bash /path/to/bash] [--strict] [--json]
+```
+
+它在一个子进程里 source 整个库，用 `declare -f` 提取函数体，记录命令位置上
+的直接函数调用，再用强连通分量报告环。自递归会报告，但只有 `--strict`
+时才算失败；`xo_call` 这类动态分发、按名字传递的回调，以及
+`command`/`builtin` 调用不在静态边集内。
 
 ### 1.2 对象生命周期
 

@@ -2,6 +2,7 @@ declare -gA _BASHLIB_IMPORTED
 ((_BASHLIB_IMPORTED[xo]++)) && return 0
 
 . "${BASH_SOURCE[0]%/*}/x.sh" || return 1
+. "${BASH_SOURCE[0]%/*}/var.sh" || return 1
 
 #-------------------------------------------------------------------------------
 
@@ -519,27 +520,17 @@ Base_print_meta () {
 
 # 扁平对象的调试打印。
 # 参数与 BaseX_print 一致：print <obj> [indent] [mask]
-# 只使用 bit1（值）和 bit3（key 排序）；bit0/bit2 对扁平对象无意义，忽略。
-# 默认 0b1010：打印值，并按 key 排序。
+# mask 位域与 x_dump 对齐：
+#   bit0=标头，bit1=值，bit2=保留，bit3=key 排序
+# 默认 0b1010：不重复标头（print_meta 已打印对象头），打印值并排序。
 Base_print () {
-    local -n self=$1
     local indent=${2:-4}
     local -i mask=${3:-$((2#1010))}
-    local pad key
-    local -a keys=("${!self[@]}")
 
     xo_call "$1" print_meta "$indent"
 
-    printf -v pad '%*s' "$indent" ''
-    (( mask & 8 )) && array_sort keys
-    for key in "${keys[@]}" ; do
-        [[ -n "${XO_FLAT_META[$key]+_}" ]] && continue
-        if (( mask & 2 )) ; then
-            printf "%s%s => %s\n" "$pad" "${key@Q}" "${self[$key]@Q}"
-        else
-            printf "%s%s\n" "$pad" "${key@Q}"
-        fi
-    done
+    var_print_assoc "$1" '' "$indent" "$mask" "${!XO_FLAT_META[@]}" || return $?
+    [[ -n "$REPLY" ]] && printf '%s\n' "$REPLY"
 }
 
 #-------------------------------------------------------------------------------

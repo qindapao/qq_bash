@@ -49,9 +49,9 @@ want="OBJ_print ->
   \$'{SUP}\\034' => 'Base'
   \$'{FLT}\\034' => '1'
   \$'{MIX}\\034' => ''
-  'a' => '1'
-  'b' => '2'
-  'c' => '3'"
+  [a] => 1
+  [b] => 2
+  [c] => 3"
 check 'sorted values, indent 2' "$want" "$out"
 
 out=$(xo_call OBJ_print print 0 8)
@@ -60,9 +60,9 @@ want="OBJ_print ->
 \$'{SUP}\\034' => 'Base'
 \$'{FLT}\\034' => '1'
 \$'{MIX}\\034' => ''
-'a'
-'b'
-'c'"
+[a]
+[b]
+[c]"
 check 'keys only, default sort' "$want" "$out"
 
 out=$(xo_call OBJ_print print)
@@ -71,10 +71,22 @@ want="OBJ_print ->
     \$'{SUP}\\034' => 'Base'
     \$'{FLT}\\034' => '1'
     \$'{MIX}\\034' => ''
-    'a' => '1'
-    'b' => '2'
-    'c' => '3'"
+    [a] => 1
+    [b] => 2
+    [c] => 3"
 check 'defaults: indent 4 + sort' "$want" "$out"
+
+out=$(xo_call OBJ_print print 0 11)
+want="OBJ_print ->
+\$'{CLS}\\034' => 'PrintObj'
+\$'{SUP}\\034' => 'Base'
+\$'{FLT}\\034' => '1'
+\$'{MIX}\\034' => ''
+OBJ_print(A):
+[a] => 1
+[b] => 2
+[c] => 3"
+check 'header bit adds variable header' "$want" "$out"
 
 out=$(xo_call OBJ_printx print)
 p_cls=${out%%"{CLS}"*}

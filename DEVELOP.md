@@ -148,32 +148,34 @@ grammar.sh                  root: locale + BASH_GRAMMAR; imports nothing
 ├── binary.sh               atomic
 ├── float.sh                atomic
 ├── str.sh                  atomic
-├── var.sh                  atomic
+├── var.sh                  atomic; uses str.sh, array.sh
 └── x.sh                    x tree core
     ├── data.sh             dataclass layer; does not source xo
     ├── xe.sh               optional x extension
     ├── xj.sh               optional JSON extension
-    └── xo.sh               object system
+    └── xo.sh               object system; uses x.sh, var.sh
         └── xoe.sh          optional snapshot extension
 ```
 
 Exact source edges:
 
 ```text
-array.sh, binary.sh, float.sh, str.sh, var.sh -> grammar.sh
+array.sh, binary.sh, float.sh, str.sh -> grammar.sh
+var.sh -> grammar.sh, str.sh, array.sh
 x.sh   -> grammar.sh, array.sh, var.sh, str.sh
 data.sh -> x.sh
 xe.sh  -> x.sh
 xj.sh  -> x.sh
-xo.sh  -> x.sh
+xo.sh  -> x.sh, var.sh
 xoe.sh -> xo.sh
 ```
 
 Rules:
 
 - `grammar.sh` imports no library module.
-- Atomic modules import only `grammar.sh` in the current graph; they do not
-  import each other *yet*. This is current state, not a permanent prohibition.
+- Atomic modules may import `grammar.sh` and lower-level atomic helpers. The
+  current direction is `var.sh -> str.sh, array.sh`; neither helper imports
+  `var.sh`. Keep the atomic dependency subgraph acyclic.
 - `x.sh` does not import `xe.sh`, `xj.sh`, `xo.sh`, or `xoe.sh`.
 - `data.sh` is source-level independent of `xo.sh`; it depends on `x.sh`.
   Snapshot support treats dataclasses as an optional layer, not a hard
@@ -202,11 +204,24 @@ defining. This is safe only when:
 
 - neither module's top-level code calls a function from the other before both
   are loaded;
-- the actual function-call graph is acyclic;
+- the actual function-call graph has no mutual cycles (intentional
+  self-recursion is allowed);
 - the cycle is intentional and documented.
 
 Prefer one-way source when it is easy, but do not reject a source cycle merely
 because it is a cycle. A source cycle is not automatically a call cycle.
+
+A direct call-cycle check is available at `tools/check_call_cycles.py`:
+
+```bash
+python3 tools/check_call_cycles.py [--bash /path/to/bash] [--strict] [--json]
+```
+
+It sources the library in a subprocess, extracts function bodies with
+`declare -f`, records direct function calls at command positions, and reports
+strongly connected components. Self-recursion is reported but only fails with
+`--strict`; dynamic dispatch such as `xo_call`, callbacks passed by name, and
+`command`/`builtin` invocations are not part of the static edge set.
 
 ### 1.2 Object lifecycle
 

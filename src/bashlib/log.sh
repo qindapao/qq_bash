@@ -5,6 +5,7 @@ declare -gA _BASHLIB_IMPORTED
 . "${BASH_SOURCE[0]%/*}/opts.sh"
 . "${BASH_SOURCE[0]%/*}/x.sh"
 . "${BASH_SOURCE[0]%/*}/xo.sh"
+. "${BASH_SOURCE[0]%/*}/str.sh"
 
 # 日志级别定义： 0-OFF 1=ERR 2=WARN 3=INFO 4=DBG
 declare -gi LOG_LEVEL=${LOG_LEVEL:-3}
@@ -23,13 +24,18 @@ declare -g LOG_FILE=${LOG_FILE:-debug.log}
 #         关键的调用路径，想让别的函数也打印堆栈，可显式传入这个bool开关
 # 单值:
 #   -f: 打印到指定的文件中，不使用默认文件
-#
-# 安全多值:
+#   -t: 给日志追加 tag；如果用户想要多级 tag，自己用分隔符即可，比如
+#           -t 'lev1|lev2'
 #   -x: 后面跟的是 x 树，需要用 x_dump 打印(默认开启排序)
+#           如果是多个值，自己用空格分隔即可，比如
+#           -x 'tree1 tree2 tree3'
 #   -O: 后面跟的是 xo 对象，需要用对象的 print 方法打印
 #       print 方法内不得调用 log_*
+#           如果是多个值，自己用空格分隔即可，比如
+#           -O 'obj_001 obj_002 obj_003'
 #   -V: 普通的 shell 变量名，可以是标量、索引数组或关联数组
-#   -t: 给日志追加 tag；多个 tag 用 | 连接
+#           如果是多个值，自己用空格分隔即可，比如
+#           -V 'var1 var2 var3'
 #
 # --: 后面的所有参数都作为位置参数（消息），不再解析选项。
 log_opts ()
@@ -46,7 +52,7 @@ log_opts ()
         _log_parser_args=("$@")
     else
         # 传递最原始的目标名；别名只在本函数内使用。
-        opts_parse "q| Q| c| f|: x|& O|& V|& t|&" \
+        opts_parse "q| Q| c| f|: t|: x|: O|: V|:" \
             "$_log_target_opts" "$_log_target_args" "$@"
     fi
 }
@@ -59,39 +65,23 @@ _log_var_block ()
     local _log_attrs _log_out
 
     if [[ "$_log_name" != [A-Za-z_]*([A-Za-z0123456789_]) ]] ; then
-        REPLY="$_log_name = <unset>"
+        REPLY="$_log_name(?) = <unset>"
         return 0
     fi
 
-    # 先绑定 nameref；${!ref@a} 对空数组也能看到 a/A。
-    # 这样正常数组路径不需要 declare -p，也不会触发命令替换 fork。
-    local -n _log_ref=$_log_name
-    _log_attrs=${!_log_ref@a}
-    if [[ -z "$_log_attrs" ]] ; then
-        # 属性为空只可能是：非空标量、空标量、未设置。
-        if [[ -n "${_log_ref-}" ]] ; then
-            : # 有值，一定是已设置的字符串。
-        elif ! declare -p "$_log_name" &>/dev/null ; then
-            # 空值且声明也不存在，就是未设置变量。
-            REPLY="$_log_name = <unset>"
-            return 0
-        fi
+    var_attr "$_log_name" ; _log_attrs=$REPLY
+    if [[ "$_log_attrs" == '?' ]] ; then
+        REPLY="$_log_name(?) = <unset>"
+        return 0
     fi
 
+    local _log_pad= _log_last_line= _log_last_line_width=
     if [[ "$_log_attrs" == *A* ]] ; then
-        local _log_key
-        _log_out="$_log_name:"
-        for _log_key in "${!_log_ref[@]}" ; do
-            _log_out+=$'\n'"    [${_log_key@Q}] => ${_log_ref[$_log_key]@Q}"
-        done
+        var_print_assoc "$_log_name" ; _log_out=$REPLY
     elif [[ "$_log_attrs" == *a* ]] ; then
-        local _log_key
-        _log_out="$_log_name:"
-        for _log_key in "${!_log_ref[@]}" ; do
-            _log_out+=$'\n'"    [${_log_key}] = ${_log_ref[$_log_key]@Q}"
-        done
+        var_print_arr "$_log_name" ; _log_out=$REPLY
     else
-        _log_out="$_log_name = ${_log_ref@Q}"
+        var_print_str "$_log_name" ; _log_out=$REPLY
     fi
     REPLY=$_log_out
 }
@@ -100,9 +90,9 @@ _log_var_block ()
 _log_x_dump ()
 {
     if ((BASH_GRAMMAR[current_shell_process_replace])) ; then
-        REPLY=${ x_dump "$1" '' 4 15; }
+        REPLY=${ x_dump "$1" '' 4 10; }
     else
-        REPLY=$(x_dump "$1" '' 4 15)
+        REPLY=$(x_dump "$1" '' 4 10)
     fi
 }
 
@@ -165,10 +155,7 @@ _log ()
         ((_log_mode &= ~2))
     fi
 
-    local _log_tag=null
-    if [[ -n "${_log_opts[t]+_}" ]] ; then
-        _log_tag=${_log_opts[t]// /|}
-    fi
+    local _log_tag=${_log_opts[t]-tag}
 
     # 位置参数按 "$*" 语义用空格连接；不设置局部 IFS，避免遮蔽用户 IFS。
     local -a _log_parts=()
@@ -223,7 +210,7 @@ _log ()
     fi
 
     local _log_ts
-    printf -v _log_ts '%(%y-%m-%d %H:%M:%S)T' -1
+    printf -v _log_ts '%(%Y-%m-%d %H:%M:%S)T' -1
 
     # FUNCNAME[2] 是业务调用者，BASH_LINENO[1] 是业务代码行号。
     local _log_caller="${FUNCNAME[2]:-main}:${BASH_LINENO[1]:-0}"

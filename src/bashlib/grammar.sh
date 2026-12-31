@@ -40,11 +40,11 @@ shopt -s globasciiranges
 die ()
 {
     local tag=$1 ; shift
-    printf "%s\n" "[$tag] $*" >&2
-    printf "%s\n" "Call stack:" >&2
+    printf '%s\n%s\n' "[$tag] $*" "Call stack:" >&2
     local i
     for ((i=1; i<${#FUNCNAME[@]}; i++)); do
-        echo "  $i: ${FUNCNAME[$i]}() at ${BASH_SOURCE[$i]}:${BASH_LINENO[$((i-1))]}" >&2
+        printf '%3d: %s() at %s:%s\n' "$i" "${FUNCNAME[i]}" \
+               "${BASH_SOURCE[i]}" "${BASH_LINENO[i-1]}" >&2
     done
 }
 
