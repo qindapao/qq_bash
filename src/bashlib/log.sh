@@ -40,6 +40,8 @@ declare -g LOG_FILE=${LOG_FILE:-debug.log}
 # --: 后面的所有参数都作为位置参数（消息），不再解析选项。
 log_opts ()
 {
+    # log 的选项定义固定，局部开启缓存；不改变全局开关。
+    local -i OPTS_CACHE_ENABLED=1
     local -n _log_parser_opts=$1
     local -n _log_parser_args=$2
     _log_parser_opts=() ; _log_parser_args=()

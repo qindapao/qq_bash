@@ -210,6 +210,29 @@ test_log_opts_parser ()
     check 'after -- remain positional' 3 "${#a[@]}"
 }
 
+test_log_opts_cache_override ()
+{
+    local -A o=()
+    local -a a=()
+    local spec='q| Q| c| f|: t|: x|: O|: V|:'
+    local cache_id
+
+    opts_cache_clear
+    OPTS_CACHE_ENABLED=0
+    log_opts o a -q -- 'cached'
+    cache_id=${_OPTS_CACHE_IDS[$spec]-}
+    if [[ -n "$cache_id" ]] ; then
+        printf '  ok   log_opts local cache creates entry\n'
+    else
+        FAILS=$((FAILS + 1))
+        printf '  FAIL log_opts local cache creates entry\n'
+    fi
+    log_opts o a -q -- 'cached again'
+    check 'log_opts local cache id stable' "$cache_id" \
+        "${_OPTS_CACHE_IDS[$spec]-}"
+    check 'log_opts leaves global cache disabled' 0 "${OPTS_CACHE_ENABLED}"
+}
+
 test_tags ()
 {
     clear_log
@@ -481,6 +504,7 @@ test_x_and_object ()
 test_basic_routing
 test_message_and_shortcut
 test_log_opts_parser
+test_log_opts_cache_override
 test_tags
 test_levels
 test_colors

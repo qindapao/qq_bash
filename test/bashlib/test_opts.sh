@@ -771,13 +771,13 @@ expect_fail 'unknown short option' 'unknown option -n' \
 
 # 选项定义缓存：默认关闭，只有显式 enable 后才复用 metadata。
 cache_spec='z|cache:'
-check 'cache default disabled' 0 "${_OPTS_CACHE_ENABLED}"
+check 'cache default disabled' 0 "${OPTS_CACHE_ENABLED}"
 parse "$cache_spec" --cache=before-enable
 check_opt 'cache disabled parse result' z before-enable
 check 'cache stays empty while disabled' 0 "${#_OPTS_CACHE_IDS[@]}"
 
 opts_cache_enable
-check 'cache enabled' 1 "${_OPTS_CACHE_ENABLED}"
+check 'cache enabled' 1 "${OPTS_CACHE_ENABLED}"
 parse "$cache_spec" --cache=first
 check_opt 'cache miss result' z first
 cache_id=${_OPTS_CACHE_IDS[$cache_spec]-}
@@ -796,7 +796,7 @@ if [[ -n "$cache_id" ]] ; then
 fi
 
 opts_cache_disable
-check 'cache disabled' 0 "${_OPTS_CACHE_ENABLED}"
+check 'cache disabled' 0 "${OPTS_CACHE_ENABLED}"
 parse "$cache_spec" --cache=after-disable
 check_opt 'cache after disable result' z after-disable
 check 'cache retained after disable' "$cache_id" \
@@ -814,6 +814,26 @@ opts_cache_enable
 parse "$cache_spec" --cache=fourth
 check_opt 'cache after re-enable result' z fourth
 check 'cache id after clear' 1 "${_OPTS_CACHE_IDS[$cache_spec]-}"
+
+# 局部化 OPTS_CACHE_ENABLED 只影响当前调用链，不改变全局开关。
+local_cache_parse () {
+    local -i OPTS_CACHE_ENABLED=1
+    opts_parse "$cache_spec" O R "$@"
+}
+
+opts_cache_clear
+OPTS_CACHE_ENABLED=0
+O=(); R=()
+local_cache_parse --cache=local
+check_opt 'local cache override result' z local
+if [[ -n "${_OPTS_CACHE_IDS[$cache_spec]-}" ]] ; then
+    printf '  ok   local cache override creates entry\n'
+else
+    FAILS=$((FAILS + 1))
+    printf '  FAIL local cache override creates entry\n'
+fi
+check 'local cache override leaves global disabled' 0 \
+    "${OPTS_CACHE_ENABLED}"
 
 if ((FAILS)) ; then
     printf '%d assertion(s) failed\n' "$FAILS" >&2

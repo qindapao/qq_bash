@@ -8,12 +8,14 @@ declare -gA _BASHLIB_IMPORTED
 declare -gA _OPTS_CACHE_IDS=()
 declare -ga _OPTS_CACHE_SHORT_STR=()
 declare -gi _OPTS_CACHE_NEXT=0
-declare -gi _OPTS_CACHE_ENABLED=0
+
+# 这个变量故意不加_前缀就是提示外部可以local化临时处理
+declare -gi OPTS_CACHE_ENABLED=0
 
 # 全局开关：默认关闭。enable 后才复用 SPEC 元数据；
 # disable 只停止使用缓存，不清理已缓存条目。
-opts_cache_enable () { _OPTS_CACHE_ENABLED=1 ; return 0 ; }
-opts_cache_disable () { _OPTS_CACHE_ENABLED=0 ; return 0 ; }
+opts_cache_enable () { OPTS_CACHE_ENABLED=1 ; return 0 ; }
+opts_cache_disable () { OPTS_CACHE_ENABLED=0 ; return 0 ; }
 
 # 清空内部选项定义缓存；不改变 toggle 状态。
 # 适用于测试、重新配置或需要释放元数据的关闭路径。
@@ -152,7 +154,7 @@ opts_parse ()
     fi
 
     local _opts_cid= _opts_cnew=0
-    if ((_OPTS_CACHE_ENABLED)) ; then
+    if ((OPTS_CACHE_ENABLED)) ; then
         _opts_cid=${_OPTS_CACHE_IDS[$_spec]-}
     fi
     if [[ -z "$_opts_cid" ]] ; then
@@ -233,7 +235,7 @@ opts_parse ()
 
         # 解析成功后建立缓存，避免把失败 SPEC 留下的 map 暴露给清理逻辑。
         _short_str+='-:'
-        if ((_OPTS_CACHE_ENABLED)) ; then
+        if ((OPTS_CACHE_ENABLED)) ; then
             ((_OPTS_CACHE_NEXT++))
             _opts_cid=$_OPTS_CACHE_NEXT
             declare -gA "_OPTS_CACHE_${_opts_cid}_l2s=()" \
