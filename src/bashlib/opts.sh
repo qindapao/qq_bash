@@ -3,8 +3,34 @@ declare -gA _BASHLIB_IMPORTED
 
 . "${BASH_SOURCE[0]%/*}/grammar.sh" || return 1
 
-# TODO: 按 SPEC 缓存解析后的选项定义元数据（六个映射和 _short_str），
-#       避免 log 等重复调用每次重建；实现前先做端到端基准。
+# 选项定义缓存：SPEC -> 内部缓存 ID。
+# 每个 ID 复用六个映射和一个最终 getopts 串；只缓存成功解析的定义。
+declare -gA _OPTS_CACHE_IDS=()
+declare -ga _OPTS_CACHE_SHORT_STR=()
+declare -gi _OPTS_CACHE_NEXT=0
+declare -gi _OPTS_CACHE_ENABLED=0
+
+# 全局开关：默认关闭。enable 后才复用 SPEC 元数据；
+# disable 只停止使用缓存，不清理已缓存条目。
+opts_cache_enable () { _OPTS_CACHE_ENABLED=1 ; return 0 ; }
+opts_cache_disable () { _OPTS_CACHE_ENABLED=0 ; return 0 ; }
+
+# 清空内部选项定义缓存；不改变 toggle 状态。
+# 适用于测试、重新配置或需要释放元数据的关闭路径。
+opts_cache_clear ()
+{
+    local _opts_clear_id
+    for _opts_clear_id in "${_OPTS_CACHE_IDS[@]}" ; do
+        unset -v "_OPTS_CACHE_${_opts_clear_id}_l2s" \
+                  "_OPTS_CACHE_${_opts_clear_id}_s2l" \
+                  "_OPTS_CACHE_${_opts_clear_id}_l_has_arg" \
+                  "_OPTS_CACHE_${_opts_clear_id}_l_repeat" \
+                  "_OPTS_CACHE_${_opts_clear_id}_s_has_arg" \
+                  "_OPTS_CACHE_${_opts_clear_id}_s_repeat"
+    done
+    _OPTS_CACHE_IDS=() _OPTS_CACHE_SHORT_STR=() _OPTS_CACHE_NEXT=0
+    return 0
+}
 
 # 由于是底层原子模块，只默认使用 _ 变量名防呆,调用者引用变量不要用 _ 开头
 #
@@ -116,8 +142,6 @@ opts_parse ()
           OPTIND=1 OPTARG _opt _short_str=':' _safe_value \
           _item _short _long _suffix _value _raw _label _key _word
     local -i _has_arg _repeat _has_eq
-    local -A _l_2_s=() _s_2_l=()
-    local -iA _l_has_arg=() _l_repeat=() _s_has_arg=() _s_repeat=()
 
     # _opts 不能初始化为空，因为参数可能有默认值，默认值必须在参数解析前完成
     _args=() ; shift 3
@@ -127,65 +151,128 @@ opts_parse ()
         _args=("$@") ; return 0
     fi
 
+    local _opts_cid= _opts_cnew=0
+    if ((_OPTS_CACHE_ENABLED)) ; then
+        _opts_cid=${_OPTS_CACHE_IDS[$_spec]-}
+    fi
+    if [[ -z "$_opts_cid" ]] ; then
+        _opts_cnew=1
+        local -A _l_2_s=() _s_2_l=()
+        local -iA _l_has_arg=() _l_repeat=() _s_has_arg=() _s_repeat=()
+    else
+        local -n _l_2_s="_OPTS_CACHE_${_opts_cid}_l2s" \
+                 _s_2_l="_OPTS_CACHE_${_opts_cid}_s2l" \
+                 _l_has_arg="_OPTS_CACHE_${_opts_cid}_l_has_arg" \
+                 _l_repeat="_OPTS_CACHE_${_opts_cid}_l_repeat" \
+                 _s_has_arg="_OPTS_CACHE_${_opts_cid}_s_has_arg" \
+                 _s_repeat="_OPTS_CACHE_${_opts_cid}_s_repeat"
+    fi
+
     # ---------------------------------------------------------------- 解析定义
-    for _item in $_spec ; do
-        _suffix=
-        if [[ "$_item" == *: || "$_item" == *+ || "$_item" == *'&' ]]; then
-            _suffix=${_item: -1}
-            _item=${_item%?}
-        fi
+    if ((_opts_cnew)) ; then
+        for _item in $_spec ; do
+            _suffix=
+            if [[ "$_item" == *: || "$_item" == *+ || "$_item" == *'&' ]]; then
+                _suffix=${_item: -1}
+                _item=${_item%?}
+            fi
 
-        if [[ "$_item" != *'|'* ]]; then
-            die ERR "opts_parse: option definition must contain '|': ${_item@Q}"
-            return 1
-        fi
-
-        _short=${_item%%|*} _long=${_item#*|}
-        if [[ -z "$_short" && -z "$_long" ]]; then
-            die ERR "opts_parse: option name can not be empty"
-            return 1
-        fi
-
-        if [[ -n "$_short" &&
-              "$_short" != @([A-Za-z]|[0123456789]) ]] ; then
-            die ERR "opts_parse: invalid short option name ${_short@Q}"
-            return 1
-        fi
-        if [[ -n "$_long" &&
-              "$_long" != @([A-Za-z0123456789])*([A-Za-z0123456789_.-]) ]]; then
-            die ERR "opts_parse: invalid long option name ${_long@Q}"
-            return 1
-        fi
-        _has_arg=0 _repeat=0
-        if [[ "$_suffix" == ':' ]]; then
-            _has_arg=1
-        elif [[ "$_suffix" == '+' ]]; then
-            _has_arg=1 _repeat=1
-        elif [[ "$_suffix" == '&' ]]; then
-            _has_arg=1 _repeat=2
-        fi
-
-        if [[ -n "$_short" ]]; then
-            if [[ -n "${_s_2_l[$_short]+x}" ]]; then
-                die ERR "opts_parse: duplicate short option -$_short"
+            if [[ "$_item" != *'|'* ]]; then
+                die ERR "opts_parse: option definition must" \
+                        "contain '|': ${_item@Q}"
                 return 1
             fi
-            _s_2_l[$_short]=$_long _s_has_arg[$_short]=$_has_arg
-            _s_repeat[$_short]=$_repeat _short_str+=$_short
-            if ((_has_arg)); then
-                _short_str+=':'
-            fi
-        fi
 
-        if [[ -n "$_long" ]]; then
-            if [[ -n "${_l_2_s[$_long]+x}" ]]; then
-                die ERR "opts_parse: duplicate long option --$_long"
+            _short=${_item%%|*} _long=${_item#*|}
+            if [[ -z "$_short" && -z "$_long" ]]; then
+                die ERR "opts_parse: option name can not be empty"
                 return 1
             fi
-            _l_2_s[$_long]=$_short _l_has_arg[$_long]=$_has_arg
-            _l_repeat[$_long]=$_repeat
+
+            if [[ -n "$_short" &&
+                  "$_short" != @([A-Za-z]|[0123456789]) ]] ; then
+                die ERR "opts_parse: invalid short option name ${_short@Q}"
+                return 1
+            fi
+            if [[ -n "$_long" &&
+                  "$_long" != \
+                  @([A-Za-z0123456789])*([A-Za-z0123456789_.-]) ]]; then
+                die ERR "opts_parse: invalid long option name ${_long@Q}"
+                return 1
+            fi
+            _has_arg=0 _repeat=0
+            if [[ "$_suffix" == ':' ]]; then
+                _has_arg=1
+            elif [[ "$_suffix" == '+' ]]; then
+                _has_arg=1 _repeat=1
+            elif [[ "$_suffix" == '&' ]]; then
+                _has_arg=1 _repeat=2
+            fi
+
+            if [[ -n "$_short" ]]; then
+                if [[ -n "${_s_2_l[$_short]+x}" ]]; then
+                    die ERR "opts_parse: duplicate short option -$_short"
+                    return 1
+                fi
+                _s_2_l[$_short]=$_long _s_has_arg[$_short]=$_has_arg
+                _s_repeat[$_short]=$_repeat _short_str+=$_short
+                if ((_has_arg)); then
+                    _short_str+=':'
+                fi
+            fi
+
+            if [[ -n "$_long" ]]; then
+                if [[ -n "${_l_2_s[$_long]+x}" ]]; then
+                    die ERR "opts_parse: duplicate long option --$_long"
+                    return 1
+                fi
+                _l_2_s[$_long]=$_short _l_has_arg[$_long]=$_has_arg
+                _l_repeat[$_long]=$_repeat
+            fi
+        done
+
+        # 解析成功后建立缓存，避免把失败 SPEC 留下的 map 暴露给清理逻辑。
+        _short_str+='-:'
+        if ((_OPTS_CACHE_ENABLED)) ; then
+            ((_OPTS_CACHE_NEXT++))
+            _opts_cid=$_OPTS_CACHE_NEXT
+            declare -gA "_OPTS_CACHE_${_opts_cid}_l2s=()" \
+                        "_OPTS_CACHE_${_opts_cid}_s2l=()"
+            declare -giA "_OPTS_CACHE_${_opts_cid}_l_has_arg=()" \
+                         "_OPTS_CACHE_${_opts_cid}_l_repeat=()" \
+                         "_OPTS_CACHE_${_opts_cid}_s_has_arg=()" \
+                         "_OPTS_CACHE_${_opts_cid}_s_repeat=()"
+            local -n _opts_cl2s="_OPTS_CACHE_${_opts_cid}_l2s" \
+                     _opts_cs2l="_OPTS_CACHE_${_opts_cid}_s2l" \
+                     _opts_cl_has_arg="_OPTS_CACHE_${_opts_cid}_l_has_arg" \
+                     _opts_cl_repeat="_OPTS_CACHE_${_opts_cid}_l_repeat" \
+                     _opts_cs_has_arg="_OPTS_CACHE_${_opts_cid}_s_has_arg" \
+                     _opts_cs_repeat="_OPTS_CACHE_${_opts_cid}_s_repeat"
+            local _opts_ckey
+            for _opts_ckey in "${!_l_2_s[@]}" ; do
+                _opts_cl2s[$_opts_ckey]=${_l_2_s[$_opts_ckey]}
+            done
+            for _opts_ckey in "${!_s_2_l[@]}" ; do
+                _opts_cs2l[$_opts_ckey]=${_s_2_l[$_opts_ckey]}
+            done
+            for _opts_ckey in "${!_l_has_arg[@]}" ; do
+                _opts_cl_has_arg[$_opts_ckey]=${_l_has_arg[$_opts_ckey]}
+            done
+            for _opts_ckey in "${!_l_repeat[@]}" ; do
+                _opts_cl_repeat[$_opts_ckey]=${_l_repeat[$_opts_ckey]}
+            done
+            for _opts_ckey in "${!_s_has_arg[@]}" ; do
+                _opts_cs_has_arg[$_opts_ckey]=${_s_has_arg[$_opts_ckey]}
+            done
+            for _opts_ckey in "${!_s_repeat[@]}" ; do
+                _opts_cs_repeat[$_opts_ckey]=${_s_repeat[$_opts_ckey]}
+            done
+            _OPTS_CACHE_SHORT_STR[$_opts_cid]=$_short_str
+            _OPTS_CACHE_IDS[$_spec]=$_opts_cid
         fi
-    done
+    else
+        _short_str=${_OPTS_CACHE_SHORT_STR[$_opts_cid]}
+    fi
 
     # 双名选项只保留短键；把预置在长键上的默认值迁移到短键。
     # 没有预置默认值时无需遍历选项定义。
@@ -254,7 +341,7 @@ opts_parse ()
 
     # 开头的 ':' 让 getopts 静默返回 '?' / ':'；末尾的 '-:' 把 --name
     # 识别成“选项名为 '-'”的长选项，OPTARG 就是 name 或 name=value。
-    _short_str+='-:'
+    # 这段串已在上面的缓存建立阶段生成并保存。
 
     # ---------------------------------------------------------------- 解析参数
     while getopts "$_short_str" _opt; do
@@ -334,7 +421,8 @@ opts_parse ()
             # 它也负责开头的 #/~ 以及紧跟 :/= 的 ~ 等位置差异。
             printf -v _safe_value '%q' "$_value"
             if [[ "$_safe_value" != "$_value" ]] ; then
-                die ERR "opts_parse: option $_label requires a shell-safe value:" \
+                die ERR "opts_parse: option $_label requires a" \
+                        "shell-safe value:" \
                         "value ${_value@Q}; printf %q gives $_safe_value"
                 return 1
             fi

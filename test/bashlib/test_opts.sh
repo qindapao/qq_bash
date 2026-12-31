@@ -769,6 +769,52 @@ expect_fail 'unknown long option' 'unknown option --nope' \
 expect_fail 'unknown short option' 'unknown option -n' \
     opts_parse 'v|verbose' O R -n
 
+# 选项定义缓存：默认关闭，只有显式 enable 后才复用 metadata。
+cache_spec='z|cache:'
+check 'cache default disabled' 0 "${_OPTS_CACHE_ENABLED}"
+parse "$cache_spec" --cache=before-enable
+check_opt 'cache disabled parse result' z before-enable
+check 'cache stays empty while disabled' 0 "${#_OPTS_CACHE_IDS[@]}"
+
+opts_cache_enable
+check 'cache enabled' 1 "${_OPTS_CACHE_ENABLED}"
+parse "$cache_spec" --cache=first
+check_opt 'cache miss result' z first
+cache_id=${_OPTS_CACHE_IDS[$cache_spec]-}
+if [[ -n "$cache_id" ]] ; then
+    printf '  ok   cache id recorded\n'
+else
+    FAILS=$((FAILS + 1))
+    printf '  FAIL cache id recorded\n'
+fi
+parse "$cache_spec" --cache=second
+check_opt 'cache hit result' z second
+check 'cache id stable' "$cache_id" "${_OPTS_CACHE_IDS[$cache_spec]-}"
+if [[ -n "$cache_id" ]] ; then
+    check 'cache short string stable' ':z:-:' \
+        "${_OPTS_CACHE_SHORT_STR[$cache_id]-}"
+fi
+
+opts_cache_disable
+check 'cache disabled' 0 "${_OPTS_CACHE_ENABLED}"
+parse "$cache_spec" --cache=after-disable
+check_opt 'cache after disable result' z after-disable
+check 'cache retained after disable' "$cache_id" \
+    "${_OPTS_CACHE_IDS[$cache_spec]-}"
+
+opts_cache_clear
+check 'cache clear ids' 0 "${#_OPTS_CACHE_IDS[@]}"
+check 'cache clear counter' 0 "${_OPTS_CACHE_NEXT}"
+parse "$cache_spec" --cache=third
+check_opt 'cache after clear result' z third
+check 'cache stays empty while disabled after clear' 0 \
+    "${#_OPTS_CACHE_IDS[@]}"
+
+opts_cache_enable
+parse "$cache_spec" --cache=fourth
+check_opt 'cache after re-enable result' z fourth
+check 'cache id after clear' 1 "${_OPTS_CACHE_IDS[$cache_spec]-}"
+
 if ((FAILS)) ; then
     printf '%d assertion(s) failed\n' "$FAILS" >&2
     exit 1
